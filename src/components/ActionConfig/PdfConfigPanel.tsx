@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useFileMintStore, formatFileSize } from '../../store/useFileMintStore';
-import { PdfProfile } from '../../types';
+import { PdfProfile, PdfImageFormat } from '../../types';
 import {
   FileText,
   Check,
@@ -14,6 +14,7 @@ import {
   AlertCircle,
   FileCheck,
   Files,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 export const PdfConfigPanel: React.FC = () => {
@@ -29,6 +30,9 @@ export const PdfConfigPanel: React.FC = () => {
     setPdfMergeOutputName,
     pdfSplitAction,
     setPdfSplitAction,
+    pdfToImageOptions,
+    setPdfToImageOptions,
+    activePdfPageSizePt,
     pdfPageRangeInput,
     setPdfPageRangeInput,
     selectedPdfPages,
@@ -77,35 +81,35 @@ export const PdfConfigPanel: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto select-none space-y-5">
-      {/* Top Main PDF Tool Mode Tabs: Compresser | Fusionner | Découper */}
-      <div className="grid grid-cols-3 p-1 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[11px] font-semibold shadow-inner">
+      {/* Top Main PDF Tool Mode Tabs: Compresser | Fusionner | Découper | Images */}
+      <div className="grid grid-cols-4 p-1 gap-0.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner">
         <button
           type="button"
           onClick={() => setPdfToolMode('compress')}
-          className={`py-2 px-2 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
             pdfToolMode === 'compress'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
           <FileDown className="w-3.5 h-3.5 text-mint-500" />
-          <span>{t.tabPdfCompress}</span>
+          <span className="truncate max-w-full">{t.tabPdfCompress}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setPdfToolMode('merge')}
-          className={`py-2 px-2 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 relative ${
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 relative ${
             pdfToolMode === 'merge'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
           <Layers className="w-3.5 h-3.5 text-blue-500" />
-          <span>{t.tabPdfMerge}</span>
+          <span className="truncate max-w-full">{t.tabPdfMerge}</span>
           {pdfFiles.length > 0 && (
             <span
-              className={`text-[9px] px-1.5 py-0.2 rounded-full font-bold font-mono ${
+              className={`absolute top-1 right-1 text-[8px] px-1 py-0 rounded-full font-bold font-mono leading-tight ${
                 pdfFiles.length >= 2
                   ? 'bg-mint-500 text-slate-950'
                   : 'bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
@@ -119,14 +123,27 @@ export const PdfConfigPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setPdfToolMode('split')}
-          className={`py-2 px-2 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
             pdfToolMode === 'split'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
           <Scissors className="w-3.5 h-3.5 text-amber-500" />
-          <span>{t.tabPdfSplit}</span>
+          <span className="truncate max-w-full">{t.tabPdfSplit}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setPdfToolMode('to_image')}
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
+            pdfToolMode === 'to_image'
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
+              : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+          }`}
+        >
+          <ImageIcon className="w-3.5 h-3.5 text-indigo-500" />
+          <span className="truncate max-w-full">{t.tabPdfToImage}</span>
         </button>
       </div>
 
@@ -577,6 +594,214 @@ export const PdfConfigPanel: React.FC = () => {
               </p>
             </div>
           )}
+
+          <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/50 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-mint-500 shrink-0" />
+            <span>{t.pdfSafetyNote}</span>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* 4. PDF TO IMAGE MODE */}
+      {/* ========================================================= */}
+      {pdfToolMode === 'to_image' && (
+        <div className="space-y-5">
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 text-indigo-500" />
+              <h3 className="font-bold text-xs text-slate-800 dark:text-slate-100">
+                {t.pdfToImageTitle}
+              </h3>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              {t.pdfToImageDesc}
+            </p>
+          </div>
+
+          {/* Output format selector: JPG, JPEG, PNG, WebP */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+              {t.pdfToImageFormatLabel}
+            </label>
+            <div className="grid grid-cols-4 gap-1.5">
+              {(['jpg', 'jpeg', 'png', 'webp'] as PdfImageFormat[]).map((fmt) => {
+                const isSelected = pdfToImageOptions.format === fmt;
+                return (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => setPdfToImageOptions({ format: fmt })}
+                    className={`py-2.5 px-2 rounded-xl border text-center font-mono text-xs font-bold uppercase transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-mint-500 bg-mint-500/15 text-mint-600 dark:text-mint-400 shadow-sm ring-1 ring-mint-500/30'
+                        : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-800/40 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {fmt}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* DPI Resolution selector */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+                {t.pdfToImageDpiLabel}
+              </label>
+              <span className="text-[11px] font-mono font-bold text-mint-500 bg-mint-500/10 px-2 py-0.5 rounded-md">
+                {pdfToImageOptions.dpi} DPI
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { dpi: 72, label: t.pdfToImageDpiWeb },
+                { dpi: 150, label: t.pdfToImageDpiStandard },
+                { dpi: 200, label: t.pdfToImageDpiHigh },
+                { dpi: 300, label: t.pdfToImageDpiPrint },
+              ].map((opt) => {
+                const isSelected = pdfToImageOptions.dpi === opt.dpi;
+                return (
+                  <button
+                    key={opt.dpi}
+                    type="button"
+                    onClick={() => setPdfToImageOptions({ dpi: opt.dpi })}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-mint-500 bg-mint-500/10 text-slate-900 dark:text-white shadow-sm ring-1 ring-mint-500/30'
+                        : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-800/40 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="font-mono font-bold text-xs">{opt.dpi} DPI</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      {opt.label}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activePdfPageSizePt && (() => {
+              const rawScale = pdfToImageOptions.dpi / 72;
+              const maxRawEdge = Math.max(
+                activePdfPageSizePt.width * rawScale,
+                activePdfPageSizePt.height * rawScale
+              );
+              const effectiveScale = maxRawEdge > 8192 ? rawScale * (8192 / maxRawEdge) : rawScale;
+              const estW = Math.max(1, Math.round(activePdfPageSizePt.width * effectiveScale));
+              const estH = Math.max(1, Math.round(activePdfPageSizePt.height * effectiveScale));
+              return (
+                <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/60 px-3 py-1.5 rounded-lg flex items-center justify-between">
+                  <span>{t.pdfToImageEstimatedDims}</span>
+                  <span className="font-bold text-slate-700 dark:text-slate-200">
+                    {estW} × {estH} px
+                  </span>
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Quality & transparency options */}
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3.5">
+            {pdfToImageOptions.format === 'webp' && (
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pdfToImageOptions.lossless}
+                  onChange={(e) => setPdfToImageOptions({ lossless: e.target.checked })}
+                  className="rounded text-mint-500 accent-mint-500 mt-0.5"
+                />
+                <div>
+                  <span className="text-xs font-semibold block text-slate-800 dark:text-slate-200">
+                    {t.pdfToImageLossless}
+                  </span>
+                  <span className="text-[10px] text-slate-400">{t.pdfToImageLosslessDesc}</span>
+                </div>
+              </label>
+            )}
+
+            {(pdfToImageOptions.format === 'jpg' ||
+              pdfToImageOptions.format === 'jpeg' ||
+              (pdfToImageOptions.format === 'webp' && !pdfToImageOptions.lossless)) && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    {t.pdfToImageQualityLabel}
+                  </span>
+                  <span className="font-mono font-bold text-mint-500">
+                    {pdfToImageOptions.quality}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  step={1}
+                  value={pdfToImageOptions.quality}
+                  onChange={(e) =>
+                    setPdfToImageOptions({ quality: Number(e.target.value) })
+                  }
+                  className="w-full accent-mint-500 cursor-pointer"
+                />
+              </div>
+            )}
+
+            {pdfToImageOptions.format === 'png' && (
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                {t.pdfToImageLosslessPngNote}
+              </div>
+            )}
+
+            {pdfToImageOptions.format === 'png' || pdfToImageOptions.format === 'webp' ? (
+              <label className="flex items-start gap-2.5 pt-1 border-t border-slate-200/70 dark:border-slate-700/60 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pdfToImageOptions.transparent_bg}
+                  onChange={(e) => setPdfToImageOptions({ transparent_bg: e.target.checked })}
+                  className="rounded text-mint-500 accent-mint-500 mt-0.5"
+                />
+                <div>
+                  <span className="text-xs font-semibold block text-slate-800 dark:text-slate-200">
+                    {t.pdfToImageTransparentBg}
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    {t.pdfToImageTransparentBgDesc}
+                  </span>
+                </div>
+              </label>
+            ) : (
+              <div className="text-[10px] text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/60">
+                {t.pdfToImageWhiteBgNote}
+              </div>
+            )}
+          </div>
+
+          {/* Page Range Input synchronized with PdfPageGrid */}
+          <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+                {t.pdfSplitRangeLabel}
+              </label>
+              <span className="text-[11px] font-mono font-bold text-mint-500 bg-mint-500/10 px-2 py-0.5 rounded-md">
+                {selectedPdfPages.length} / {activePdfTotalPages} pages
+              </span>
+            </div>
+
+            <input
+              type="text"
+              value={pdfPageRangeInput}
+              onChange={(e) => setPdfPageRangeInput(e.target.value)}
+              placeholder={t.pdfSplitRangePlaceholder}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-mint-500/30"
+            />
+
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              {t.pdfSplitRangeHelp}
+            </p>
+          </div>
 
           <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/50 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-mint-500 shrink-0" />

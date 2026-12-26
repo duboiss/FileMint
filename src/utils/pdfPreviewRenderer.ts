@@ -124,6 +124,116 @@ export async function renderPdfPageFromDoc(
   }
 }
 
+export interface RenderedPdfPageBytes {
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+  mimeType: string;
+}
+
+/**
+ * Renders a 1-based PDF page at the requested DPI into image bytes.
+ * When preferLossyWebp is true, attempts native canvas WebP encoding with quality;
+ * otherwise (or if the WebView lacks WebP encoding), outputs lossless PNG bytes
+ * so the Rust backend can perform exact cross-platform encoding.
+ */
+export async function renderPdfPageToImageBytes(
+  pdfDoc: pdfjsLib.PDFDocumentProxy,
+  pageNum: number,
+  dpi: number,
+  options: {
+    transparentBg: boolean;
+    preferLossyWebp?: boolean;
+    quality?: number;
+    maxEdge?: number;
+  }
+): Promise<RenderedPdfPageBytes> {
+  const {
+    transparentBg,
+    preferLossyWebp = false,
+    quality = 90,
+    maxEdge = 8192,
+  } = options;
+  const targetPage = Math.max(1, Math.min(pageNum, pdfDoc.numPages));
+  let page: pdfjsLib.PDFPageProxy | null = null;
+  const canvas = document.createElement('canvas');
+  let context: CanvasRenderingContext2D | null = null;
+
+  try {
+    page = await pdfDoc.getPage(targetPage);
+
+    const baseViewport = page.getViewport({ scale: 1.0 });
+    const rawScale = Math.max(0.2, dpi / 72.0);
+    const maxRawEdge = Math.max(baseViewport.width * rawScale, baseViewport.height * rawScale);
+    const effectiveScale = maxRawEdge > maxEdge ? rawScale * (maxEdge / maxRawEdge) : rawScale;
+    const viewport = page.getViewport({ scale: effectiveScale });
+
+    canvas.width = Math.max(1, Math.round(viewport.width));
+    canvas.height = Math.max(1, Math.round(viewport.height));
+
+    context = canvas.getContext('2d', {
+      alpha: transparentBg,
+      willReadFrequently: false,
+    });
+    if (!context) {
+      throw new Error('Canvas 2D context not available');
+    }
+
+    if (!transparentBg) {
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    await page.render({
+      canvasContext: context,
+      viewport,
+      canvas,
+      intent: 'print',
+    }).promise;
+
+    const toBlobAsync = (type: string, q?: number): Promise<Blob | null> =>
+      new Promise((resolve) => canvas.toBlob(resolve, type, q));
+
+    let blob: Blob | null = null;
+    if (preferLossyWebp) {
+      const clampedQ = Math.max(1, Math.min(100, quality)) / 100;
+      const webpBlob = await toBlobAsync('image/webp', clampedQ);
+      if (webpBlob && webpBlob.type === 'image/webp') {
+        blob = webpBlob;
+      }
+    }
+
+    if (!blob) {
+      blob = await toBlobAsync('image/png');
+    }
+
+    if (!blob) {
+      throw new Error(`Impossible d'encoder la page ${targetPage}`);
+    }
+
+    const arrayBuffer = await blob.arrayBuffer();
+    return {
+      bytes: new Uint8Array(arrayBuffer),
+      width: canvas.width,
+      height: canvas.height,
+      mimeType: blob.type,
+    };
+  } finally {
+    if (page) {
+      try {
+        page.cleanup();
+      } catch {
+        // ignore
+      }
+    }
+    if (context) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    canvas.width = 1;
+    canvas.height = 1;
+  }
+}
+
 /**
  * Gets the total number of pages in a PDF document without rendering them.
  */

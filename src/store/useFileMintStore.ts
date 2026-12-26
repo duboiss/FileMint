@@ -23,6 +23,8 @@ import {
   AppToast,
   PdfToolMode,
   PdfSplitAction,
+  PdfToImageOptions,
+  PdfPageImageResult,
 } from '../types';
 import {
   Language,
@@ -34,6 +36,8 @@ import {
 import packageJson from '../../package.json';
 import {
   renderPdfPage1,
+  loadPdfDocument,
+  renderPdfPageToImageBytes,
   type RenderedPdfPage,
   parsePageRange,
   formatPageRange,
@@ -987,6 +991,8 @@ interface FileMintState {
   pdfMergeOrder: string[];
   pdfMergeOutputName: string;
   pdfSplitAction: PdfSplitAction;
+  pdfToImageOptions: PdfToImageOptions;
+  activePdfPageSizePt: { width: number; height: number } | null;
   selectedPdfPages: number[];
   pdfPageRangeInput: string;
   activePdfTotalPages: number;
@@ -995,6 +1001,8 @@ interface FileMintState {
   reorderPdfMerge: (fromIdx: number, toIdx: number) => void;
   setPdfMergeOutputName: (name: string) => void;
   setPdfSplitAction: (action: PdfSplitAction) => void;
+  setPdfToImageOptions: (options: Partial<PdfToImageOptions>) => void;
+  setActivePdfPageSizePt: (size: { width: number; height: number } | null) => void;
   setSelectedPdfPages: (pages: number[]) => void;
   togglePdfPageSelection: (pageNum: number) => void;
   selectAllPdfPages: () => void;
@@ -1004,6 +1012,7 @@ interface FileMintState {
   setActivePdfTotalPages: (total: number) => void;
   executePdfMerge: () => Promise<boolean>;
   executePdfSplit: () => Promise<boolean>;
+  executePdfToImage: () => Promise<boolean>;
   setDestinationConfig: (config: Partial<DestinationConfig>) => void;
   refreshPreview: () => Promise<void>;
   startBatch: () => Promise<void>;
@@ -1018,6 +1027,7 @@ interface FileMintState {
 
 let previewDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let previewRequestId = 0;
+let pdfToImageCancelled = false;
 let watchToastTimer: ReturnType<typeof setTimeout> | null = null;
 let appToastTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -1156,6 +1166,14 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
     pdfMergeOrder: [],
     pdfMergeOutputName: '{nom}_fusion.pdf',
     pdfSplitAction: 'single_pdf',
+    pdfToImageOptions: {
+      format: 'jpg',
+      dpi: 150,
+      quality: 90,
+      lossless: false,
+      transparent_bg: false,
+    },
+    activePdfPageSizePt: null,
     selectedPdfPages: [],
     pdfPageRangeInput: '',
     activePdfTotalPages: 1,
@@ -1182,6 +1200,20 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
 
     setPdfSplitAction: (action: PdfSplitAction) => {
       set({ pdfSplitAction: action });
+    },
+
+    setPdfToImageOptions: (options: Partial<PdfToImageOptions>) => {
+      set((state) => {
+        const next = { ...state.pdfToImageOptions, ...options };
+        if (next.format === 'jpg' || next.format === 'jpeg') {
+          next.transparent_bg = false;
+        }
+        return { pdfToImageOptions: next };
+      });
+    },
+
+    setActivePdfPageSizePt: (size: { width: number; height: number } | null) => {
+      set({ activePdfPageSizePt: size });
     },
 
     setSelectedPdfPages: (pages: number[]) => {
@@ -2115,6 +2147,18 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
         }
       }
 
+      if (pdfToolMode === 'to_image') {
+        const targetPdf = activeFile?.fileType === 'pdf' ? activeFile : pdfFiles[0];
+        if (targetPdf) {
+          const targetIndex = files.findIndex((f) => f.path === targetPdf.path);
+          if (targetIndex !== -1 && targetIndex !== activePreviewIndex) {
+            set({ activePreviewIndex: targetIndex });
+          }
+          await get().executePdfToImage();
+        }
+        return;
+      }
+
       set({
         batchRunning: true,
         batchProgress: {
@@ -2200,6 +2244,7 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
     },
 
     cancelBatch: async () => {
+      pdfToImageCancelled = true;
       if (!isTauriEnv()) {
         set({ batchRunning: false });
         return;
@@ -2542,6 +2587,228 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
         } catch (err: any) {
           console.error('Erreur lors du découpage PDF :', err);
           return false;
+        }
+      }
+    },
+
+    executePdfToImage: async (): Promise<boolean> => {
+      const {
+        files,
+        activePreviewIndex,
+        pdfToImageOptions,
+        selectedPdfPages,
+        pdfPageRangeInput,
+        activePdfTotalPages,
+        destinationConfig,
+        t,
+      } = get();
+
+      const activeFile = files[activePreviewIndex];
+      if (!activeFile || activeFile.fileType !== 'pdf') return false;
+
+      const pagesToExport =
+        selectedPdfPages.length > 0
+          ? selectedPdfPages
+          : parsePageRange(pdfPageRangeInput, activePdfTotalPages);
+
+      if (pagesToExport.length === 0) return false;
+
+      pdfToImageCancelled = false;
+      const destDir = resolveDestinationDir(activeFile.path, destinationConfig);
+      const baseNameWithoutExt = activeFile.name.replace(/\.[^/.]+$/, '');
+      const sep = activeFile.path.includes('\\') ? '\\' : '/';
+      const ext = pdfToImageOptions.format;
+      const total = pagesToExport.length;
+      const padWidth = Math.max(2, String(Math.max(activePdfTotalPages, ...pagesToExport)).length);
+
+      set({
+        batchRunning: true,
+        batchProgress: {
+          current_index: 0,
+          total_items: total,
+          current_file: activeFile.name,
+          success: true,
+          error_message: null,
+          saved_bytes: 0,
+        },
+        batchSummary: null,
+        screen: 'results',
+      });
+
+      if (!isTauriEnv()) {
+        const mockItems = [];
+        for (let i = 0; i < total; i++) {
+          if (pdfToImageCancelled) break;
+          await new Promise((r) => setTimeout(r, 150));
+          const pageNum = pagesToExport[i];
+          const padded = String(pageNum).padStart(padWidth, '0');
+          const fileName = `${baseNameWithoutExt}_page_${padded}.${ext}`;
+          mockItems.push({
+            file_name: fileName,
+            original_size: 0,
+            final_size: 0,
+            success: true,
+            error: null,
+            output_path: `${destDir}${sep}${fileName}`,
+          });
+          set({
+            batchProgress: {
+              current_index: i + 1,
+              total_items: total,
+              current_file: fileName,
+              success: true,
+              error_message: null,
+              saved_bytes: 0,
+            },
+          });
+        }
+
+        const mockSummary: BatchSummary = {
+          total_items: total,
+          success_count: mockItems.length,
+          failure_count: 0,
+          total_original_bytes: activeFile.sizeBytes,
+          total_final_bytes: 0,
+          total_saved_bytes: 0,
+          cancelled: pdfToImageCancelled,
+          operation: 'pdf_to_image',
+          items: mockItems,
+        };
+        get().recordBatchCompletion(mockSummary);
+        set({ batchRunning: false, batchSummary: mockSummary });
+        return true;
+      }
+
+      let pdfDoc: Awaited<ReturnType<typeof loadPdfDocument>> | null = null;
+      const items: BatchSummary['items'] = [];
+      let totalFinalBytes = 0;
+      let successCount = 0;
+      let failureCount = 0;
+
+      try {
+        const rawBytes = await invoke<number[] | Uint8Array>('load_pdf_bytes', {
+          path: activeFile.path,
+        });
+        const pdfBytes = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
+        pdfDoc = await loadPdfDocument(pdfBytes);
+
+        const docTotalPages = pdfDoc.numPages;
+        const validPages = pagesToExport.filter((p) => p >= 1 && p <= docTotalPages);
+        const effectiveTotal = validPages.length || 1;
+        const effectivePad = Math.max(2, String(Math.max(docTotalPages, 10)).length);
+        const allowTransparent =
+          pdfToImageOptions.transparent_bg && (ext === 'png' || ext === 'webp');
+
+        for (let i = 0; i < validPages.length; i++) {
+          if (pdfToImageCancelled) break;
+
+          const pageNum = validPages[i];
+          const padded = String(pageNum).padStart(effectivePad, '0');
+          const expectedName = `${baseNameWithoutExt}_page_${padded}.${ext}`;
+
+          set({
+            batchProgress: {
+              current_index: i + 1,
+              total_items: effectiveTotal,
+              current_file: expectedName,
+              success: true,
+              error_message: null,
+              saved_bytes: 0,
+            },
+          });
+
+          try {
+            const rendered = await renderPdfPageToImageBytes(pdfDoc, pageNum, pdfToImageOptions.dpi, {
+              transparentBg: allowTransparent,
+              preferLossyWebp: ext === 'webp' && !pdfToImageOptions.lossless,
+              quality: pdfToImageOptions.quality,
+            });
+
+            if (pdfToImageCancelled) break;
+
+            const saved = await invoke<PdfPageImageResult>('save_pdf_page_image', {
+              inputPath: activeFile.path,
+              pageNum,
+              totalPages: docTotalPages,
+              imageBytes: Array.from(rendered.bytes),
+              format: ext,
+              quality: pdfToImageOptions.quality,
+              lossless: pdfToImageOptions.lossless,
+              transparentBg: allowTransparent,
+              destination: destinationConfig,
+            });
+
+            totalFinalBytes += saved.size_bytes;
+            successCount++;
+            items.push({
+              file_name: saved.file_name,
+              original_size: 0,
+              final_size: saved.size_bytes,
+              success: true,
+              error: null,
+              output_path: saved.output_path,
+            });
+          } catch (pageErr) {
+            failureCount++;
+            items.push({
+              file_name: expectedName,
+              original_size: 0,
+              final_size: 0,
+              success: false,
+              error: `${t.pdfToImagePageError} ${pageNum} : ${String(pageErr)}`,
+              output_path: null,
+            });
+          }
+
+          // Yield briefly to keep progress UI responsive
+          await new Promise((r) => setTimeout(r, 0));
+        }
+
+        const summary: BatchSummary = {
+          total_items: validPages.length,
+          success_count: successCount,
+          failure_count: failureCount,
+          total_original_bytes: activeFile.sizeBytes,
+          total_final_bytes: totalFinalBytes,
+          total_saved_bytes: 0,
+          cancelled: pdfToImageCancelled,
+          operation: 'pdf_to_image',
+          items,
+        };
+
+        get().recordBatchCompletion(summary);
+        set({ batchRunning: false, batchSummary: summary });
+        return true;
+      } catch (err) {
+        console.error('Erreur lors de la conversion PDF vers image :', err);
+        set({
+          batchRunning: false,
+          batchSummary: {
+            total_items: total,
+            success_count: 0,
+            failure_count: 1,
+            total_original_bytes: activeFile.sizeBytes,
+            total_final_bytes: 0,
+            total_saved_bytes: 0,
+            cancelled: false,
+            operation: 'pdf_to_image',
+            items: [
+              {
+                file_name: activeFile.name,
+                original_size: activeFile.sizeBytes,
+                final_size: 0,
+                success: false,
+                error: String(err),
+                output_path: null,
+              },
+            ],
+          },
+        });
+        return false;
+      } finally {
+        if (pdfDoc) {
+          await pdfDoc.cleanup().catch(() => {});
+          await pdfDoc.loadingTask.destroy().catch(() => {});
         }
       }
     },

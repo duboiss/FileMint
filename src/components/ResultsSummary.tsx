@@ -10,6 +10,8 @@ export const ResultsSummary: React.FC = () => {
     return null;
   }
 
+  const isPdfToImage = batchSummary.operation === 'pdf_to_image';
+
   const savedPercentage =
     batchSummary.total_original_bytes > 0
       ? Math.max(
@@ -54,39 +56,73 @@ export const ResultsSummary: React.FC = () => {
           {batchSummary.cancelled ? t.batchCancelled : t.batchCompleted}
         </h2>
         <p className="text-xs text-slate-400 mb-6">
-          {batchSummary.success_count} {batchSummary.success_count > 1 ? t.fileCountPlural : t.fileCountSingle}{' '}
-          {t.optimizedLocally}
+          {isPdfToImage
+            ? `${batchSummary.success_count} ${t.pdfToImageResultSubtitle}`
+            : `${batchSummary.success_count} ${batchSummary.success_count > 1 ? t.fileCountPlural : t.fileCountSingle} ${t.optimizedLocally}`}
           {batchSummary.failure_count > 0 && ` • ${batchSummary.failure_count} ${t.failedCount}`}
         </p>
 
         <div className="flex items-center gap-6 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 mb-8">
-          <div className="text-left">
-            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-              {t.spaceSaved}
-            </span>
-            <div className="text-2xl font-black text-mint-500 font-mono mt-0.5 flex items-center gap-1.5">
-              <ArrowDownRight className="w-6 h-6" />
-              <span>{formatFileSize(Math.max(0, batchSummary.total_saved_bytes), language)}</span>
-              <span className="text-sm font-semibold text-emerald-500">(-{savedPercentage}%)</span>
-            </div>
-          </div>
+          {isPdfToImage ? (
+            <>
+              <div className="text-left">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+                  {t.pdfToImageTotalSize}
+                </span>
+                <div className="text-2xl font-black text-mint-500 font-mono mt-0.5 flex items-center gap-1.5">
+                  <ImageIcon className="w-6 h-6" />
+                  <span>{formatFileSize(batchSummary.total_final_bytes, language)}</span>
+                </div>
+              </div>
 
-          <div className="w-[1px] h-10 bg-slate-200 dark:bg-slate-700 mx-2" />
+              <div className="w-[1px] h-10 bg-slate-200 dark:bg-slate-700 mx-2" />
 
-          <div className="text-left text-xs">
-            <div className="text-slate-400">
-              {t.initial}{' '}
-              <span className="font-mono text-slate-700 dark:text-slate-200">
-                {formatFileSize(batchSummary.total_original_bytes, language)}
-              </span>
-            </div>
-            <div className="text-slate-400 mt-1">
-              {t.result}{' '}
-              <span className="font-mono font-bold text-mint-500">
-                {formatFileSize(batchSummary.total_final_bytes, language)}
-              </span>
-            </div>
-          </div>
+              <div className="text-left text-xs">
+                <div className="text-slate-400">
+                  {t.pdfToImageSourceSize}{' '}
+                  <span className="font-mono text-slate-700 dark:text-slate-200">
+                    {formatFileSize(batchSummary.total_original_bytes, language)}
+                  </span>
+                </div>
+                <div className="text-slate-400 mt-1">
+                  {t.totalFiles}{' '}
+                  <span className="font-mono font-bold text-mint-500">
+                    {batchSummary.success_count} / {batchSummary.total_items}
+                  </span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-left">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+                  {t.spaceSaved}
+                </span>
+                <div className="text-2xl font-black text-mint-500 font-mono mt-0.5 flex items-center gap-1.5">
+                  <ArrowDownRight className="w-6 h-6" />
+                  <span>{formatFileSize(Math.max(0, batchSummary.total_saved_bytes), language)}</span>
+                  <span className="text-sm font-semibold text-emerald-500">(-{savedPercentage}%)</span>
+                </div>
+              </div>
+
+              <div className="w-[1px] h-10 bg-slate-200 dark:bg-slate-700 mx-2" />
+
+              <div className="text-left text-xs">
+                <div className="text-slate-400">
+                  {t.initial}{' '}
+                  <span className="font-mono text-slate-700 dark:text-slate-200">
+                    {formatFileSize(batchSummary.total_original_bytes, language)}
+                  </span>
+                </div>
+                <div className="text-slate-400 mt-1">
+                  {t.result}{' '}
+                  <span className="font-mono font-bold text-mint-500">
+                    {formatFileSize(batchSummary.total_final_bytes, language)}
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {lifetimeFilesCount > 0 && (
@@ -201,7 +237,7 @@ export const ResultsSummary: React.FC = () => {
                 {item.success && (
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="flex items-center gap-2 font-mono text-[11px]">
-                      {item.original_size !== item.final_size ? (
+                      {item.original_size > 0 && item.original_size !== item.final_size ? (
                         <>
                           <span className="text-slate-400 line-through">
                             {formatFileSize(item.original_size, language)}
@@ -211,8 +247,8 @@ export const ResultsSummary: React.FC = () => {
                           </span>
                         </>
                       ) : (
-                        <span className="font-semibold text-slate-600 dark:text-slate-300">
-                          {formatFileSize(item.original_size, language)}
+                        <span className="font-bold text-mint-500">
+                          {formatFileSize(item.final_size, language)}
                         </span>
                       )}
                     </div>

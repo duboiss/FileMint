@@ -268,6 +268,30 @@ export interface TranslationDictionary {
   pdfMoveDown: string;
   pdfPageNumber: string;
 
+  // PDF to Image
+  tabPdfToImage: string;
+  pdfToImageTitle: string;
+  pdfToImageDesc: string;
+  pdfToImageFormatLabel: string;
+  pdfToImageDpiLabel: string;
+  pdfToImageDpiWeb: string;
+  pdfToImageDpiStandard: string;
+  pdfToImageDpiHigh: string;
+  pdfToImageDpiPrint: string;
+  pdfToImageQualityLabel: string;
+  pdfToImageLossless: string;
+  pdfToImageLosslessDesc: string;
+  pdfToImageLosslessPngNote: string;
+  pdfToImageTransparentBg: string;
+  pdfToImageTransparentBgDesc: string;
+  pdfToImageWhiteBgNote: string;
+  pdfToImageButton: string;
+  pdfToImageEstimatedDims: string;
+  pdfToImagePageError: string;
+  pdfToImageResultSubtitle: string;
+  pdfToImageTotalSize: string;
+  pdfToImageSourceSize: string;
+
   // Destination & Launch
   destinationFolder: string;
   destinationAndNaming: string;
@@ -711,6 +735,29 @@ export const translations: Record<Language, TranslationDictionary> = {
     pdfMoveDown: 'Descendre',
     pdfPageNumber: 'Page',
 
+    tabPdfToImage: 'Images',
+    pdfToImageTitle: 'Convertir en images',
+    pdfToImageDesc: 'Exportez tout ou partie des pages de ce PDF en fichiers image haute fidélité.',
+    pdfToImageFormatLabel: 'Format de sortie',
+    pdfToImageDpiLabel: 'Résolution (DPI)',
+    pdfToImageDpiWeb: 'Web / Écran',
+    pdfToImageDpiStandard: 'Équilibré',
+    pdfToImageDpiHigh: 'Haute netteté',
+    pdfToImageDpiPrint: 'Impression',
+    pdfToImageQualityLabel: 'Qualité d\'encodage',
+    pdfToImageLossless: 'Compression sans perte',
+    pdfToImageLosslessDesc: 'Préserve chaque pixel à l\'identique (fichier plus lourd).',
+    pdfToImageLosslessPngNote: 'PNG est un format sans perte optimisé automatiquement.',
+    pdfToImageTransparentBg: 'Conserver la transparence',
+    pdfToImageTransparentBgDesc: 'Laisse l\'arrière-plan des pages transparent au lieu du blanc.',
+    pdfToImageWhiteBgNote: 'Fond blanc appliqué automatiquement (format sans transparence).',
+    pdfToImageButton: 'Convertir en',
+    pdfToImageEstimatedDims: 'Dimensions page 1 :',
+    pdfToImagePageError: 'Impossible de convertir la page',
+    pdfToImageResultSubtitle: 'image(s) générée(s) localement',
+    pdfToImageTotalSize: 'Taille totale',
+    pdfToImageSourceSize: 'PDF source',
+
     destinationFolder: 'Dossier de destination',
     destinationAndNaming: 'Dossier & Renommage',
     namingPatternTitle: 'Règle de renommage par lot (Masques)',
@@ -1121,7 +1168,7 @@ export const translations: Record<Language, TranslationDictionary> = {
 
     tabPdfCompress: 'Compress',
     tabPdfMerge: 'Merge',
-    tabPdfSplit: 'Split & Extract',
+    tabPdfSplit: 'Split',
     pdfMergeTitle: 'Merge PDFs',
     pdfMergeDesc: 'Combine multiple PDF files into a single ordered document.',
     pdfMergeNeedsTwo: 'Import at least 2 PDF files to enable merging.',
@@ -1149,6 +1196,29 @@ export const translations: Record<Language, TranslationDictionary> = {
     pdfMoveUp: 'Move up',
     pdfMoveDown: 'Move down',
     pdfPageNumber: 'Page',
+
+    tabPdfToImage: 'Images',
+    pdfToImageTitle: 'Convert to images',
+    pdfToImageDesc: 'Export selected or all pages of this PDF as high-fidelity image files.',
+    pdfToImageFormatLabel: 'Output format',
+    pdfToImageDpiLabel: 'Resolution (DPI)',
+    pdfToImageDpiWeb: 'Web / Screen',
+    pdfToImageDpiStandard: 'Balanced',
+    pdfToImageDpiHigh: 'High sharpness',
+    pdfToImageDpiPrint: 'Print',
+    pdfToImageQualityLabel: 'Encoding quality',
+    pdfToImageLossless: 'Lossless compression',
+    pdfToImageLosslessDesc: 'Preserves every pixel identically (larger file size).',
+    pdfToImageLosslessPngNote: 'PNG is a lossless format optimized automatically.',
+    pdfToImageTransparentBg: 'Keep transparent background',
+    pdfToImageTransparentBgDesc: 'Keeps page backgrounds transparent instead of white.',
+    pdfToImageWhiteBgNote: 'White background applied automatically (no alpha support).',
+    pdfToImageButton: 'Convert to',
+    pdfToImageEstimatedDims: 'Page 1 dimensions:',
+    pdfToImagePageError: 'Failed to convert page',
+    pdfToImageResultSubtitle: 'image(s) generated locally',
+    pdfToImageTotalSize: 'Total size',
+    pdfToImageSourceSize: 'Source PDF',
 
     destinationFolder: 'Destination folder',
     destinationAndNaming: 'Folder & Renaming',

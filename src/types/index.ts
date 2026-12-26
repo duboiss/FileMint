@@ -64,8 +64,23 @@ export interface PdfCompressionOptions {
   target_size_kb?: number | null;
 }
 
-export type PdfToolMode = 'compress' | 'merge' | 'split';
+export type PdfToolMode = 'compress' | 'merge' | 'split' | 'to_image';
 export type PdfSplitAction = 'single_pdf' | 'separate_pdfs';
+export type PdfImageFormat = 'jpg' | 'jpeg' | 'png' | 'webp';
+
+export interface PdfToImageOptions {
+  format: PdfImageFormat;
+  dpi: number; // 72 | 150 | 200 | 300
+  quality: number; // 1 - 100
+  lossless: boolean;
+  transparent_bg: boolean;
+}
+
+export interface PdfPageImageResult {
+  output_path: string;
+  file_name: string;
+  size_bytes: number;
+}
 
 export interface PdfDocumentInfo {
   path: string;
@@ -135,6 +150,7 @@ export interface BatchSummary {
   total_saved_bytes: number;
   items: ItemSummary[];
   cancelled: boolean;
+  operation?: 'optimize' | 'pdf_to_image';
 }
 
 export interface UpdateInfo {

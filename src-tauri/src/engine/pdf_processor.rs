@@ -1070,6 +1070,166 @@ pub fn parse_page_ranges(input: &str, total_pages: u32) -> Vec<u32> {
     pages.into_iter().collect()
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PdfPageImageResult {
+    pub output_path: String,
+    pub file_name: String,
+    pub size_bytes: u64,
+}
+
+fn flatten_alpha_to_white(img: image::DynamicImage) -> image::DynamicImage {
+    if !img.color().has_alpha() {
+        return img;
+    }
+    let (w, h) = (img.width(), img.height());
+    let rgba = img.to_rgba8();
+    let mut rgb = image::ImageBuffer::new(w, h);
+    for (x, y, pixel) in rgba.enumerate_pixels() {
+        let alpha = (pixel[3] as f32) / 255.0;
+        let r = ((pixel[0] as f32) * alpha + 255.0 * (1.0 - alpha)) as u8;
+        let g = ((pixel[1] as f32) * alpha + 255.0 * (1.0 - alpha)) as u8;
+        let b = ((pixel[2] as f32) * alpha + 255.0 * (1.0 - alpha)) as u8;
+        rgb.put_pixel(x, y, image::Rgb([r, g, b]));
+    }
+    image::DynamicImage::ImageRgb8(rgb)
+}
+
+fn is_webp_bytes(bytes: &[u8]) -> bool {
+    bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP"
+}
+
+fn resolve_pdf_image_target_dir(
+    input_path: &Path,
+    destination: &super::file_manager::DestinationConfig,
+) -> Result<PathBuf> {
+    let parent_dir = input_path.parent().unwrap_or_else(|| Path::new("."));
+    match &destination.mode {
+        super::file_manager::DestinationMode::FileMintSubfolder => {
+            let folder_name = destination
+                .subfolder_name
+                .as_deref()
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .unwrap_or("FileMint");
+            if folder_name.contains('/') || folder_name.contains('\\') || folder_name.contains("..")
+            {
+                return Err(anyhow!(
+                    "Nom de sous-dossier invalide : les séparateurs de chemin et '..' sont interdits"
+                ));
+            }
+            let subfolder = parent_dir.join(folder_name);
+            if !subfolder.exists() {
+                std::fs::create_dir_all(&subfolder)?;
+            }
+            Ok(subfolder)
+        }
+        super::file_manager::DestinationMode::SameAsOriginal => Ok(parent_dir.to_path_buf()),
+        super::file_manager::DestinationMode::Custom(path_str) => {
+            super::file_manager::validate_and_sanitize_destination_dir(path_str)
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn save_pdf_page_image(
+    input_path: &Path,
+    page_num: u32,
+    total_pages: u32,
+    image_bytes: &[u8],
+    format: &str,
+    quality: u8,
+    lossless: bool,
+    transparent_bg: bool,
+    destination: &super::file_manager::DestinationConfig,
+) -> Result<PdfPageImageResult> {
+    let normalized_ext = match format.trim().to_ascii_lowercase().as_str() {
+        "jpg" => "jpg",
+        "jpeg" => "jpeg",
+        "png" => "png",
+        "webp" => "webp",
+        other => {
+            return Err(anyhow!(
+                "Format d'image non supporté : '{}' (attendu : jpg, jpeg, png ou webp)",
+                other
+            ));
+        }
+    };
+
+    if image_bytes.is_empty() {
+        return Err(anyhow!("Données d'image vides pour la page {}", page_num));
+    }
+
+    let target_dir = resolve_pdf_image_target_dir(input_path, destination)?;
+    let stem = input_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
+
+    let pad_width = total_pages.max(page_num).max(10).to_string().len().max(2);
+    let base_name = format!("{}_page_{:0width$}", stem, page_num, width = pad_width);
+
+    let mut candidate = target_dir.join(format!("{}.{}", base_name, normalized_ext));
+    if !destination.overwrite_existing {
+        let mut counter = 1;
+        while candidate.exists() {
+            candidate = target_dir.join(format!("{} ({}).{}", base_name, counter, normalized_ext));
+            counter += 1;
+        }
+    }
+
+    let effective_quality = quality.clamp(1, 100);
+
+    let output_bytes: Vec<u8> =
+        if normalized_ext == "webp" && !lossless && is_webp_bytes(image_bytes) {
+            // WebView already encoded true lossy WebP with requested quality
+            image_bytes.to_vec()
+        } else {
+            let mut img = image::load_from_memory(image_bytes).map_err(|e| {
+                anyhow!(
+                    "Impossible de décoder le rendu de la page {} : {}",
+                    page_num,
+                    e
+                )
+            })?;
+
+            let target_format = match normalized_ext {
+                "jpg" | "jpeg" => image::ImageFormat::Jpeg,
+                "png" => image::ImageFormat::Png,
+                "webp" => image::ImageFormat::WebP,
+                _ => unreachable!(),
+            };
+
+            if !transparent_bg && !matches!(target_format, image::ImageFormat::Jpeg) {
+                img = flatten_alpha_to_white(img);
+            }
+
+            let (encoded, _) = super::image_processor::encode_single_image(
+                &img,
+                target_format,
+                effective_quality,
+                lossless || target_format == image::ImageFormat::Png,
+                true,
+            )?;
+            encoded
+        };
+
+    let (temp_path, guard) = super::file_manager::create_temp_target(&candidate)?;
+    std::fs::write(&temp_path, &output_bytes)?;
+    super::file_manager::commit_temp_file(&temp_path, &candidate, guard)?;
+
+    let file_name = candidate
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("")
+        .to_string();
+
+    Ok(PdfPageImageResult {
+        output_path: candidate.to_string_lossy().to_string(),
+        file_name,
+        size_bytes: output_bytes.len() as u64,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1793,5 +1953,130 @@ startxref
         assert_eq!(prev.saved_percentage, res.saved_percentage);
         assert!(res.compressed_bytes < res.original_bytes);
         assert!(res.image_count_optimized > 0);
+    }
+
+    fn make_transparent_test_png() -> Vec<u8> {
+        let img = image::RgbaImage::from_fn(4, 4, |x, _y| {
+            if x < 2 {
+                image::Rgba([0, 128, 255, 255])
+            } else {
+                image::Rgba([0, 0, 0, 0])
+            }
+        });
+        let mut bytes = Vec::new();
+        image::DynamicImage::ImageRgba8(img)
+            .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Png)
+            .unwrap();
+        bytes
+    }
+
+    #[test]
+    fn test_save_pdf_page_image_all_formats_and_padding() {
+        let dir = std::env::temp_dir().join(format!(
+            "filemint_test_pdf2img_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let fake_pdf = dir.join("rapport.pdf");
+        std::fs::write(&fake_pdf, b"%PDF-1.4").unwrap();
+
+        let png_bytes = make_transparent_test_png();
+        let dest = crate::engine::file_manager::DestinationConfig {
+            mode: crate::engine::file_manager::DestinationMode::Custom(
+                dir.to_string_lossy().to_string(),
+            ),
+            custom_suffix: None,
+            naming_pattern: None,
+            overwrite_existing: false,
+            subfolder_name: None,
+        };
+
+        // Test jpg, jpeg, png, webp extensions & 2-digit padding
+        for fmt in ["jpg", "jpeg", "png", "webp"] {
+            let res = save_pdf_page_image(
+                &fake_pdf,
+                1,
+                5,
+                &png_bytes,
+                fmt,
+                85,
+                false,
+                fmt == "png" || fmt == "webp",
+                &dest,
+            )
+            .unwrap();
+            assert_eq!(res.file_name, format!("rapport_page_01.{}", fmt));
+            assert!(Path::new(&res.output_path).exists());
+            assert!(res.size_bytes > 0);
+        }
+
+        // Verify transparency preserved for PNG and flattened to white for JPG
+        let saved_png = image::open(dir.join("rapport_page_01.png"))
+            .unwrap()
+            .to_rgba8();
+        assert_eq!(saved_png.get_pixel(3, 0)[3], 0);
+        let saved_jpg = image::open(dir.join("rapport_page_01.jpg"))
+            .unwrap()
+            .to_rgb8();
+        let white_px = saved_jpg.get_pixel(3, 0);
+        assert!(white_px[0] > 240 && white_px[1] > 240 && white_px[2] > 240);
+
+        // Verify PNG flattened to white when transparent_bg = false
+        let res_flat =
+            save_pdf_page_image(&fake_pdf, 2, 120, &png_bytes, "png", 90, true, false, &dest)
+                .unwrap();
+        assert_eq!(res_flat.file_name, "rapport_page_002.png");
+        let saved_flat = image::open(&res_flat.output_path).unwrap().to_rgba8();
+        assert_eq!(saved_flat.get_pixel(3, 0)[3], 255);
+        assert_eq!(saved_flat.get_pixel(3, 0)[0], 255);
+
+        // Verify collision avoidance (" (1)")
+        let res_dup =
+            save_pdf_page_image(&fake_pdf, 1, 5, &png_bytes, "jpg", 85, false, false, &dest)
+                .unwrap();
+        assert_eq!(res_dup.file_name, "rapport_page_01 (1).jpg");
+
+        // Verify invalid format is rejected
+        let err = save_pdf_page_image(&fake_pdf, 1, 5, &png_bytes, "bmp", 85, false, false, &dest);
+        assert!(err.is_err());
+
+        // Cleanup
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_save_pdf_page_image_webp_passthrough() {
+        let dir = std::env::temp_dir().join(format!(
+            "filemint_test_pdf2img_webp_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let fake_pdf = dir.join("doc.pdf");
+        std::fs::write(&fake_pdf, b"%PDF-1.4").unwrap();
+
+        let fake_webp = b"RIFF\x10\x00\x00\x00WEBPVP8 \x04\x00\x00\x00\x01\x02\x03\x04";
+        let dest = crate::engine::file_manager::DestinationConfig {
+            mode: crate::engine::file_manager::DestinationMode::Custom(
+                dir.to_string_lossy().to_string(),
+            ),
+            custom_suffix: None,
+            naming_pattern: None,
+            overwrite_existing: true,
+            subfolder_name: None,
+        };
+
+        let res = save_pdf_page_image(&fake_pdf, 3, 12, fake_webp, "webp", 75, false, false, &dest)
+            .unwrap();
+        assert_eq!(res.file_name, "doc_page_03.webp");
+        let saved = std::fs::read(&res.output_path).unwrap();
+        assert_eq!(saved, fake_webp);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

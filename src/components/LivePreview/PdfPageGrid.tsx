@@ -28,6 +28,7 @@ export const PdfPageGrid: React.FC = () => {
     setSelectedPdfPages,
     activePdfTotalPages,
     setActivePdfTotalPages,
+    setActivePdfPageSizePt,
     t,
   } = useFileMintStore();
 
@@ -76,6 +77,20 @@ export const PdfPageGrid: React.FC = () => {
         setPdfDoc(localDoc);
         const total = localDoc.numPages;
         setActivePdfTotalPages(total);
+
+        // Read page 1 dimensions in points for accurate DPI pixel preview
+        try {
+          const firstPage = await localDoc.getPage(1);
+          const vp = firstPage.getViewport({ scale: 1.0 });
+          if (!isCancelled) {
+            setActivePdfPageSizePt({ width: vp.width, height: vp.height });
+          }
+          firstPage.cleanup();
+        } catch {
+          if (!isCancelled) {
+            setActivePdfPageSizePt(null);
+          }
+        }
 
         // If no pages currently selected, default to select all
         if (selectedPdfPages.length === 0) {

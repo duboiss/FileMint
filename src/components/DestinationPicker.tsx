@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useFileMintStore, hasActiveImageChanges } from '../store/useFileMintStore';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors } from 'lucide-react';
+import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors, Image as ImageIcon } from 'lucide-react';
 import { FileItem, ImageTransformOptions, PdfCompressionOptions, PreviewResult } from '../types';
 
 export const formatPreviewName = (
@@ -125,6 +125,7 @@ export const DestinationPicker: React.FC = () => {
     imageOptions,
     pdfOptions,
     pdfToolMode,
+    pdfToImageOptions,
     selectedPdfPages,
     pdfSplitAction,
     activePdfTotalPages,
@@ -168,6 +169,11 @@ export const DestinationPicker: React.FC = () => {
       canLaunch = activePdfTotalPages > 0;
       launchButtonLabel = `${t.pdfSplitAllButton} (${activePdfTotalPages} ${language === 'en' ? 'files' : 'fichiers'})`;
     }
+  } else if (isPdfActive && pdfToolMode === 'to_image') {
+    launchButtonIcon = ImageIcon;
+    canLaunch = selectedPdfPages.length > 0;
+    const fmtLabel = pdfToImageOptions.format.toUpperCase();
+    launchButtonLabel = `${t.pdfToImageButton} ${fmtLabel} (${selectedPdfPages.length} ${selectedPdfPages.length > 1 ? 'pages' : 'page'})`;
   } else {
     canLaunch =
       files.length > 0 &&
@@ -199,15 +205,18 @@ export const DestinationPicker: React.FC = () => {
   const isPdfContext = sampleFile ? sampleFile.fileType === 'pdf' : isAllPdf;
   const isSingleFile = files.length <= 1;
 
-  const previewGeneratedName = formatPreviewName(
-    currentPattern,
-    sampleFile,
-    imageOptions,
-    pdfOptions,
-    preview,
-    1,
-    language
-  );
+  const previewGeneratedName =
+    isPdfActive && pdfToolMode === 'to_image'
+      ? `${(sampleFile?.name || 'Document-2026').replace(/\.[^/.]+$/, '')}_page_${'1'.padStart(Math.max(2, String(activePdfTotalPages).length), '0')}.${pdfToImageOptions.format}`
+      : formatPreviewName(
+          currentPattern,
+          sampleFile,
+          imageOptions,
+          pdfOptions,
+          preview,
+          1,
+          language
+        );
 
   const handleSelectCustomFolder = async () => {
     try {

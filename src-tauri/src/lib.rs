@@ -49,6 +49,7 @@ pub fn run() {
             commands::split_pdf_all,
             commands::get_pdf_info,
             commands::load_pdf_bytes,
+            commands::save_pdf_page_image,
             commands::start_batch_processing,
             commands::cancel_batch_processing,
             commands::open_path_in_explorer,

@@ -90,7 +90,7 @@ export const SideBySidePreview: React.FC = () => {
 
   const isPdf = activeFile.fileType === 'pdf';
 
-  if (isPdf && pdfToolMode === 'split') {
+  if (isPdf && (pdfToolMode === 'split' || pdfToolMode === 'to_image')) {
     return <PdfPageGrid />;
   }
 

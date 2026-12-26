@@ -192,6 +192,38 @@ pub async fn load_pdf_bytes(path: String) -> Result<tauri::ipc::Response, String
     .map_err(|e| e.to_string())?
 }
 
+#[allow(clippy::too_many_arguments)]
+#[tauri::command]
+pub async fn save_pdf_page_image(
+    input_path: String,
+    page_num: u32,
+    total_pages: u32,
+    image_bytes: Vec<u8>,
+    format: String,
+    quality: u8,
+    lossless: bool,
+    transparent_bg: bool,
+    destination: file_manager::DestinationConfig,
+) -> Result<pdf_processor::PdfPageImageResult, String> {
+    tokio::task::spawn_blocking(move || {
+        let input = PathBuf::from(input_path);
+        pdf_processor::save_pdf_page_image(
+            &input,
+            page_num,
+            total_pages,
+            &image_bytes,
+            &format,
+            quality,
+            lossless,
+            transparent_bg,
+            &destination,
+        )
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub async fn start_batch_processing(
     app: AppHandle,

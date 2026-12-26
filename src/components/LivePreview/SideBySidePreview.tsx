@@ -217,8 +217,8 @@ export const SideBySidePreview: React.FC = () => {
                     {imageOptions.target_size_kb >= 1024
                       ? `${(imageOptions.target_size_kb / 1024).toFixed(
                           imageOptions.target_size_kb % 1024 === 0 ? 0 : 1
-                        )} ${language === 'en' ? 'MB' : 'Mo'}`
-                      : `${imageOptions.target_size_kb} ${language === 'en' ? 'KB' : 'Ko'}`}
+                        )} ${t.mbUnit}`
+                      : `${imageOptions.target_size_kb} ${t.kbUnit}`}
                   </span>
                 </span>
               )}

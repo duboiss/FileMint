@@ -169,14 +169,17 @@ export const getDefaultProfiles = (dict?: TranslationDictionary): CustomProfile[
   },
 ];
 
+const BUILTIN_QUALITY_NAMES = ['Quality', 'Qualité', 'Calidad', 'Qualität'];
+const BUILTIN_LIGHT_NAMES = ['Light', 'Léger', 'Ligero', 'Leicht'];
+
 export const getProfileDisplayName = (
   profile: CustomProfile,
   t: TranslationDictionary
 ): string => {
   if (profile.id === 'preset_none') return t.presetNone;
   if (profile.id === 'preset_web' && (profile.name === 'Web' || !profile.name)) return t.presetWeb;
-  if (profile.id === 'preset_quality' && (profile.name === 'Quality' || profile.name === 'Qualité' || !profile.name)) return t.presetQuality;
-  if (profile.id === 'preset_light' && (profile.name === 'Light' || profile.name === 'Léger' || !profile.name)) return t.presetLight;
+  if (profile.id === 'preset_quality' && (BUILTIN_QUALITY_NAMES.includes(profile.name) || !profile.name)) return t.presetQuality;
+  if (profile.id === 'preset_light' && (BUILTIN_LIGHT_NAMES.includes(profile.name) || !profile.name)) return t.presetLight;
   return profile.name;
 };
 
@@ -506,7 +509,7 @@ const createPdfPlaceholderSvg = (title: string, subtitle: string) => {
 const getInitialLanguageData = (): { language: Language; showWelcome: boolean } => {
   try {
     const saved = localStorage.getItem('filemint_language');
-    if (saved === 'fr' || saved === 'en') {
+    if (saved === 'fr' || saved === 'en' || saved === 'es' || saved === 'de') {
       return { language: saved as Language, showWelcome: false };
     }
   } catch {
@@ -658,10 +661,10 @@ const loadCustomProfilesFromStorage = (dict?: TranslationDictionary): CustomProf
             if (p.id === 'preset_web' && (p.name === 'Web' || !p.name)) {
               return { ...p, name: dict?.presetWeb || 'Web' };
             }
-            if (p.id === 'preset_quality' && (p.name === 'Quality' || p.name === 'Qualité' || !p.name)) {
+            if (p.id === 'preset_quality' && (BUILTIN_QUALITY_NAMES.includes(p.name) || !p.name)) {
               return { ...p, name: dict?.presetQuality || 'Qualité' };
             }
-            if (p.id === 'preset_light' && (p.name === 'Light' || p.name === 'Léger' || !p.name)) {
+            if (p.id === 'preset_light' && (BUILTIN_LIGHT_NAMES.includes(p.name) || !p.name)) {
               return { ...p, name: dict?.presetLight || 'Léger' };
             }
             return p;
@@ -1448,8 +1451,8 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
       const updatedProfiles = get().customProfiles.map((p) => {
         if (p.id === 'preset_none') return { ...p, name: newT.presetNone };
         if (p.id === 'preset_web' && (p.name === 'Web' || !p.name)) return { ...p, name: newT.presetWeb };
-        if (p.id === 'preset_quality' && (p.name === 'Quality' || p.name === 'Qualité' || !p.name)) return { ...p, name: newT.presetQuality };
-        if (p.id === 'preset_light' && (p.name === 'Light' || p.name === 'Léger' || !p.name)) return { ...p, name: newT.presetLight };
+        if (p.id === 'preset_quality' && (BUILTIN_QUALITY_NAMES.includes(p.name) || !p.name)) return { ...p, name: newT.presetQuality };
+        if (p.id === 'preset_light' && (BUILTIN_LIGHT_NAMES.includes(p.name) || !p.name)) return { ...p, name: newT.presetLight };
         return p;
       });
       saveCustomProfilesToStorage(updatedProfiles);
@@ -2996,7 +2999,12 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
           const updates: Partial<FileMintState> = {};
 
           // Language & Welcome modal
-          if (diskConfig.language === 'fr' || diskConfig.language === 'en') {
+          if (
+            diskConfig.language === 'fr' ||
+            diskConfig.language === 'en' ||
+            diskConfig.language === 'es' ||
+            diskConfig.language === 'de'
+          ) {
             const lang = diskConfig.language as Language;
             updates.language = lang;
             updates.showWelcomeModal = false;
@@ -3118,8 +3126,8 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
               const localizedDiskProfiles = diskConfig.custom_profiles.map((p: CustomProfile) => {
                 if (p.id === 'preset_none') return { ...p, name: currentT.presetNone || 'Aucun' };
                 if (p.id === 'preset_web' && (p.name === 'Web' || !p.name)) return { ...p, name: currentT.presetWeb || 'Web' };
-                if (p.id === 'preset_quality' && (p.name === 'Quality' || p.name === 'Qualité' || !p.name)) return { ...p, name: currentT.presetQuality || 'Qualité' };
-                if (p.id === 'preset_light' && (p.name === 'Light' || p.name === 'Léger' || !p.name)) return { ...p, name: currentT.presetLight || 'Léger' };
+                if (p.id === 'preset_quality' && (BUILTIN_QUALITY_NAMES.includes(p.name) || !p.name)) return { ...p, name: currentT.presetQuality || 'Qualité' };
+                if (p.id === 'preset_light' && (BUILTIN_LIGHT_NAMES.includes(p.name) || !p.name)) return { ...p, name: currentT.presetLight || 'Léger' };
                 return p;
               });
               updates.customProfiles = localizedDiskProfiles;

@@ -215,9 +215,7 @@ export const ResultsSummary: React.FC = () => {
                         >
                           {outputName && outputName.match(/\(\d+\)/)
                             ? outputName.match(/\(\d+\)/)?.[0]
-                            : language === 'en'
-                            ? 'renamed'
-                            : 'renommé'}
+                            : t.renamedTag}
                         </span>
                       )}
                     </div>

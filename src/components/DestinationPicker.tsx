@@ -51,9 +51,9 @@ export const formatPreviewName = (
     res = res.replace(/_?\{ext\}/g, '');
 
     const profileSlug = pdfOptions.profile === 'Readable'
-      ? (language === 'en' ? 'readable' : 'lisible')
+      ? (language === 'fr' ? 'lisible' : language === 'es' ? 'legible' : language === 'de' ? 'lesbar' : 'readable')
       : pdfOptions.profile === 'Balanced'
-      ? (language === 'en' ? 'balanced' : 'equilibre')
+      ? (language === 'fr' ? 'equilibre' : language === 'es' ? 'equilibrado' : language === 'de' ? 'ausgewogen' : 'balanced')
       : 'compact';
 
     res = res.split('{profil}').join(profileSlug);
@@ -164,16 +164,16 @@ export const DestinationPicker: React.FC = () => {
     launchButtonIcon = Scissors;
     if (pdfSplitAction === 'single_pdf') {
       canLaunch = selectedPdfPages.length > 0;
-      launchButtonLabel = `${t.pdfExtractButton} (${selectedPdfPages.length} ${language === 'en' ? 'pages' : 'pages'})`;
+      launchButtonLabel = `${t.pdfExtractButton} (${selectedPdfPages.length} ${selectedPdfPages.length === 1 ? t.pageWord : t.pagesWord})`;
     } else {
       canLaunch = activePdfTotalPages > 0;
-      launchButtonLabel = `${t.pdfSplitAllButton} (${activePdfTotalPages} ${language === 'en' ? 'files' : 'fichiers'})`;
+      launchButtonLabel = `${t.pdfSplitAllButton} (${activePdfTotalPages} ${t.filesWord})`;
     }
   } else if (isPdfActive && pdfToolMode === 'to_image') {
     launchButtonIcon = ImageIcon;
     canLaunch = selectedPdfPages.length > 0;
     const fmtLabel = pdfToImageOptions.format.toUpperCase();
-    launchButtonLabel = `${t.pdfToImageButton} ${fmtLabel} (${selectedPdfPages.length} ${selectedPdfPages.length > 1 ? 'pages' : 'page'})`;
+    launchButtonLabel = `${t.pdfToImageButton} ${fmtLabel} (${selectedPdfPages.length} ${selectedPdfPages.length === 1 ? t.pageWord : t.pagesWord})`;
   } else {
     canLaunch =
       files.length > 0 &&
@@ -340,7 +340,7 @@ export const DestinationPicker: React.FC = () => {
             className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 sm:px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/40 transition-colors cursor-pointer shrink-0"
           >
             <span className="hidden sm:inline">{t.destinationAndNaming}</span>
-            <span className="sm:hidden">{language === 'en' ? 'Destination' : 'Dossier'}</span>
+            <span className="sm:hidden">{t.destinationShort}</span>
             {showAdvanced ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
 

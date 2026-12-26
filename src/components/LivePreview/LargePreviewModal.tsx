@@ -952,7 +952,7 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
             </span>
             <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
               <kbd className="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 font-mono text-[10px] text-slate-300">
-                {language === 'en' ? 'Space' : 'Espace'}
+                {t.spaceKey}
               </kbd>
               <span>200%/400%</span>
             </span>

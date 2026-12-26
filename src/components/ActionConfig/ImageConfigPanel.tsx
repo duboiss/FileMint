@@ -59,7 +59,6 @@ export const ImageConfigPanel: React.FC = () => {
     activePreviewIndex,
     preview,
     t,
-    language,
   } = useFileMintStore();
 
   const [activeTab, setActiveTab] = useState<ImageConfigTab>(defaultImageTab);
@@ -359,15 +358,16 @@ export const ImageConfigPanel: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as ImageConfigTab)}
-              className={`flex-auto py-2 px-2 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none ${
+              title={tab.label}
+              className={`flex-auto min-w-0 py-2 px-1.5 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none ${
                 isActive
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold shadow-sm shadow-slate-900/10 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-700/90 ring-1 ring-slate-200 dark:ring-slate-800'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-700/40 font-medium'
               }`}
             >
-              <span className="tracking-tight whitespace-nowrap">{tab.label}</span>
+              <span className="tracking-tight truncate text-[10.5px] xl:text-[11px]">{tab.label}</span>
               {tab.hasBadge && (
-                <span className="ml-1.5 w-1.5 h-1.5 rounded-full bg-mint-500 animate-pulse shrink-0" />
+                <span className="ml-1 w-1.5 h-1.5 rounded-full bg-mint-500 animate-pulse shrink-0" />
               )}
             </button>
           );
@@ -1267,8 +1267,8 @@ export const ImageConfigPanel: React.FC = () => {
                       ≤ {(imageOptions.target_size_kb || 500) >= 1024
                         ? `${((imageOptions.target_size_kb || 500) / 1024).toFixed(
                             (imageOptions.target_size_kb || 500) % 1024 === 0 ? 0 : 1
-                          )} ${language === 'en' ? 'MB' : 'Mo'}`
-                        : `${imageOptions.target_size_kb || 500} ${language === 'en' ? 'KB' : 'Ko'}`}
+                          )} ${t.mbUnit}`
+                        : `${imageOptions.target_size_kb || 500} ${t.kbUnit}`}
                     </span>
                   </div>
 
@@ -1279,11 +1279,11 @@ export const ImageConfigPanel: React.FC = () => {
                     </span>
                     <div className="grid grid-cols-5 gap-1.5">
                       {[
-                        { label: language === 'en' ? '200 KB' : '200 Ko', kb: 200 },
-                        { label: language === 'en' ? '500 KB' : '500 Ko', kb: 500 },
-                        { label: language === 'en' ? '1 MB' : '1 Mo', kb: 1024 },
-                        { label: language === 'en' ? '2 MB' : '2 Mo', kb: 2048 },
-                        { label: language === 'en' ? '5 MB' : '5 Mo', kb: 5120 },
+                        { label: `200 ${t.kbUnit}`, kb: 200 },
+                        { label: `500 ${t.kbUnit}`, kb: 500 },
+                        { label: `1 ${t.mbUnit}`, kb: 1024 },
+                        { label: `2 ${t.mbUnit}`, kb: 2048 },
+                        { label: `5 ${t.mbUnit}`, kb: 5120 },
                       ].map((item) => {
                         const isSelected = imageOptions.target_size_kb === item.kb;
                         return (
@@ -1337,7 +1337,7 @@ export const ImageConfigPanel: React.FC = () => {
                               : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                           }`}
                         >
-                          {language === 'en' ? 'KB' : 'Ko'}
+                          {t.kbUnit}
                         </button>
                         <button
                           type="button"
@@ -1348,7 +1348,7 @@ export const ImageConfigPanel: React.FC = () => {
                               : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                           }`}
                         >
-                          {language === 'en' ? 'MB' : 'Mo'}
+                          {t.mbUnit}
                         </button>
                       </div>
                     </div>

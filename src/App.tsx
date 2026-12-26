@@ -65,7 +65,7 @@ export const App: React.FC = () => {
       const langParam = params.get('lang');
       const themeParam = params.get('theme');
 
-      if (langParam === 'en' || langParam === 'fr') {
+      if (langParam === 'en' || langParam === 'fr' || langParam === 'es' || langParam === 'de') {
         useFileMintStore.getState().setLanguage(langParam);
       }
       if (themeParam === 'dark' || themeParam === 'light') {

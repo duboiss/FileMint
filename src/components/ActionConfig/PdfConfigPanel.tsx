@@ -86,26 +86,28 @@ export const PdfConfigPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setPdfToolMode('compress')}
-          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
+          title={t.tabPdfCompress}
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 ${
             pdfToolMode === 'compress'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
-          <FileDown className="w-3.5 h-3.5 text-mint-500" />
+          <FileDown className="w-3.5 h-3.5 text-mint-500 shrink-0" />
           <span className="truncate max-w-full">{t.tabPdfCompress}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setPdfToolMode('merge')}
-          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 relative ${
+          title={t.tabPdfMerge}
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 relative min-w-0 ${
             pdfToolMode === 'merge'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
-          <Layers className="w-3.5 h-3.5 text-blue-500" />
+          <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
           <span className="truncate max-w-full">{t.tabPdfMerge}</span>
           {pdfFiles.length > 0 && (
             <span
@@ -123,26 +125,28 @@ export const PdfConfigPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setPdfToolMode('split')}
-          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
+          title={t.tabPdfSplit}
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 ${
             pdfToolMode === 'split'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
-          <Scissors className="w-3.5 h-3.5 text-amber-500" />
+          <Scissors className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           <span className="truncate max-w-full">{t.tabPdfSplit}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setPdfToolMode('to_image')}
-          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
+          title={t.tabPdfToImage}
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 ${
             pdfToolMode === 'to_image'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
-          <ImageIcon className="w-3.5 h-3.5 text-indigo-500" />
+          <ImageIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
           <span className="truncate max-w-full">{t.tabPdfToImage}</span>
         </button>
       </div>
@@ -194,8 +198,8 @@ export const PdfConfigPanel: React.FC = () => {
                   ≤ {(pdfOptions.target_size_kb || 1024) >= 1024
                     ? `${((pdfOptions.target_size_kb || 1024) / 1024).toFixed(
                         (pdfOptions.target_size_kb || 1024) % 1024 === 0 ? 0 : 1
-                      )} ${language === 'en' ? 'MB' : 'Mo'}`
-                    : `${pdfOptions.target_size_kb || 1024} ${language === 'en' ? 'KB' : 'Ko'}`}
+                      )} ${t.mbUnit}`
+                    : `${pdfOptions.target_size_kb || 1024} ${t.kbUnit}`}
                 </span>
               </div>
 
@@ -206,11 +210,11 @@ export const PdfConfigPanel: React.FC = () => {
                 </span>
                 <div className="grid grid-cols-5 gap-1.5">
                   {[
-                    { label: language === 'en' ? '500 KB' : '500 Ko', kb: 500 },
-                    { label: language === 'en' ? '1 MB' : '1 Mo', kb: 1024 },
-                    { label: language === 'en' ? '2 MB' : '2 Mo', kb: 2048 },
-                    { label: language === 'en' ? '5 MB' : '5 Mo', kb: 5120 },
-                    { label: language === 'en' ? '10 MB' : '10 Mo', kb: 10240 },
+                    { label: `500 ${t.kbUnit}`, kb: 500 },
+                    { label: `1 ${t.mbUnit}`, kb: 1024 },
+                    { label: `2 ${t.mbUnit}`, kb: 2048 },
+                    { label: `5 ${t.mbUnit}`, kb: 5120 },
+                    { label: `10 ${t.mbUnit}`, kb: 10240 },
                   ].map((item) => {
                     const isSelected = pdfOptions.target_size_kb === item.kb;
                     return (
@@ -264,7 +268,7 @@ export const PdfConfigPanel: React.FC = () => {
                           : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                       }`}
                     >
-                      {language === 'en' ? 'KB' : 'Ko'}
+                      {t.kbUnit}
                     </button>
                     <button
                       type="button"
@@ -275,7 +279,7 @@ export const PdfConfigPanel: React.FC = () => {
                           : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                       }`}
                     >
-                      {language === 'en' ? 'MB' : 'Mo'}
+                      {t.mbUnit}
                     </button>
                   </div>
                 </div>
@@ -576,8 +580,7 @@ export const PdfConfigPanel: React.FC = () => {
                   {t.pdfSplitRangeLabel}
                 </label>
                 <span className="text-[11px] font-mono font-bold text-mint-500 bg-mint-500/10 px-2 py-0.5 rounded-md">
-                  {selectedPdfPages.length} / {activePdfTotalPages}{' '}
-                  {language === 'en' ? 'pages' : 'pages'}
+                  {selectedPdfPages.length} / {activePdfTotalPages} {t.pagesWord}
                 </span>
               </div>
 
@@ -786,7 +789,7 @@ export const PdfConfigPanel: React.FC = () => {
                 {t.pdfSplitRangeLabel}
               </label>
               <span className="text-[11px] font-mono font-bold text-mint-500 bg-mint-500/10 px-2 py-0.5 rounded-md">
-                {selectedPdfPages.length} / {activePdfTotalPages} pages
+                {selectedPdfPages.length} / {activePdfTotalPages} {t.pagesWord}
               </span>
             </div>
 

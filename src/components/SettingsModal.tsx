@@ -375,7 +375,7 @@ export const SettingsModal: React.FC = () => {
             </h4>
             <div className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 divide-y divide-slate-200/70 dark:divide-slate-800/70">
               
-              <div className="flex items-center justify-between gap-3 pb-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-mint-500/10 text-mint-500 flex items-center justify-center shrink-0">
                     <Languages className="w-3.5 h-3.5" />
@@ -385,35 +385,40 @@ export const SettingsModal: React.FC = () => {
                       {t.languageSection}
                     </span>
                     <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
-                      {language === 'fr' ? t.french : t.english}
+                      {language === 'fr'
+                        ? t.french
+                        : language === 'es'
+                        ? t.spanish
+                        : language === 'de'
+                        ? t.german
+                        : t.english}
                       {systemLang === language && ` • ${t.systemLanguage}`}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center rounded-xl bg-slate-200/70 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700/80 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setLanguage('fr')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      language === 'fr'
-                        ? 'border border-slate-200/50 dark:border-slate-600 bg-white dark:bg-slate-700 text-mint-600 dark:text-mint-400 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    {t.french}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLanguage('en')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                      language === 'en'
-                        ? 'border border-slate-200/50 dark:border-slate-600 bg-white dark:bg-slate-700 text-mint-600 dark:text-mint-400 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    {t.english}
-                  </button>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-0.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700/80 shrink-0">
+                  {(
+                    [
+                      { code: 'fr', label: t.french },
+                      { code: 'en', label: t.english },
+                      { code: 'es', label: t.spanish },
+                      { code: 'de', label: t.german },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => setLanguage(item.code)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                        language === item.code
+                          ? 'border border-slate-200/50 dark:border-slate-600 bg-white dark:bg-slate-700 text-mint-600 dark:text-mint-400 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -1254,12 +1259,12 @@ export const SettingsModal: React.FC = () => {
                   <strong className="text-mint-600 dark:text-mint-400 font-mono font-semibold">
                     {formatFileSize(lifetimeSavedBytes, language)}
                   </strong>{' '}
-                  {language === 'fr' ? "d'espace économisé" : 'disk space saved'} •{' '}
+                  {t.lifetimeSavedInline} •{' '}
                   <strong className="text-slate-700 dark:text-slate-200 font-mono font-semibold">
                     {lifetimeFilesCount}
                   </strong>{' '}
-                  {lifetimeFilesCount <= 1 && language === 'fr'
-                    ? 'fichier optimisé'
+                  {lifetimeFilesCount <= 1
+                    ? t.lifetimeFilesSingleInline
                     : t.lifetimeFilesOptimized.toLowerCase()}
                 </span>
               </div>

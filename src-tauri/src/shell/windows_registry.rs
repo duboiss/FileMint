@@ -162,7 +162,7 @@ pub fn register_context_menu(mode: &str, lang: Option<&str>) -> Result<()> {
 fn register_classic_keys(exe_path_str: &str, lang: Option<&str>) -> Result<()> {
     let command_str = format!("\"{}\" \"%1\"", exe_path_str);
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let is_en = lang == Some("en");
+    let lang_code = lang.unwrap_or("en");
 
     for target in SUPPORTED_EXTENSIONS {
         let subkey_path = format!(
@@ -172,16 +172,18 @@ fn register_classic_keys(exe_path_str: &str, lang: Option<&str>) -> Result<()> {
         let (key, _) = hkcu.create_subkey(&subkey_path)?;
 
         let label = if *target == ".pdf" {
-            if is_en {
-                "Compress with FileMint"
-            } else {
-                "Compresser avec FileMint"
+            match lang_code {
+                "fr" => "Compresser avec FileMint",
+                "es" => "Comprimir con FileMint",
+                "de" => "Mit FileMint komprimieren",
+                _ => "Compress with FileMint",
             }
         } else {
-            if is_en {
-                "Optimize / Convert with FileMint"
-            } else {
-                "Optimiser / Convertir avec FileMint"
+            match lang_code {
+                "fr" => "Optimiser / Convertir avec FileMint",
+                "es" => "Optimizar / Convertir con FileMint",
+                "de" => "Mit FileMint optimieren / konvertieren",
+                _ => "Optimize / Convert with FileMint",
             }
         };
 

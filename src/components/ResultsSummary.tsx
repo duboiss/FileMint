@@ -6,6 +6,17 @@ import { CheckCircle2, AlertCircle, FolderOpen, RotateCcw, ArrowDownRight, FileT
 export const ResultsSummary: React.FC = () => {
   const { batchSummary, resetToHome, t, language, lifetimeSavedBytes, lifetimeFilesCount } = useFileMintStore();
 
+  useEffect(() => {
+    if (!batchSummary) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        resetToHome();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [batchSummary, resetToHome]);
+
   if (!batchSummary) {
     return null;
   }
@@ -24,16 +35,6 @@ export const ResultsSummary: React.FC = () => {
 
   const hasSuccessfulFiles =
     batchSummary.success_count > 0 && batchSummary.items.some((item) => item.output_path);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        resetToHome();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [resetToHome]);
 
   const handleOpenFolder = () => {
     if (!hasSuccessfulFiles) return;

@@ -80,6 +80,25 @@ export const SideBySidePreview: React.FC = () => {
     }
   };
 
+  const isPdf = activeFile?.fileType === 'pdf';
+
+  // Fast preliminary estimate for PDFs: ONLY used if target_size_kb is explicitly requested.
+  // We NEVER invent an arbitrary hardcoded percentage (e.g. -45%) while loading because CAD/vector
+  // PDFs only compress by ~14% whereas photo albums compress by 60%.
+  // Must stay before any early return to obey React's Rules of Hooks.
+  const pdfEstimate = React.useMemo(() => {
+    if (!activeFile || !isPdf || pdfToolMode !== 'compress') return null;
+    if (pdfOptions.target_size_kb && pdfOptions.target_size_kb > 0) {
+      const targetBytes = pdfOptions.target_size_kb * 1024;
+      const est = Math.min(activeFile.sizeBytes, targetBytes);
+      const pct = activeFile.sizeBytes > 0
+        ? Math.max(0, Math.round(((activeFile.sizeBytes - est) / activeFile.sizeBytes) * 100))
+        : 0;
+      return { bytes: est, percent: pct };
+    }
+    return null;
+  }, [activeFile, isPdf, pdfToolMode, pdfOptions.target_size_kb]);
+
   if (!activeFile) {
     return (
       <div className="flex-1 flex items-center justify-center text-slate-400 text-xs">
@@ -87,8 +106,6 @@ export const SideBySidePreview: React.FC = () => {
       </div>
     );
   }
-
-  const isPdf = activeFile.fileType === 'pdf';
 
   if (isPdf && (pdfToolMode === 'split' || pdfToolMode === 'to_image')) {
     return <PdfPageGrid />;
@@ -100,22 +117,6 @@ export const SideBySidePreview: React.FC = () => {
     preview.estimated_bytes &&
     preview.estimated_bytes !== activeFile.sizeBytes
   );
-
-  // Fast preliminary estimate for PDFs: ONLY used if target_size_kb is explicitly requested.
-  // We NEVER invent an arbitrary hardcoded percentage (e.g. -45%) while loading because CAD/vector
-  // PDFs only compress by ~14% whereas photo albums compress by 60%.
-  const pdfEstimate = React.useMemo(() => {
-    if (!isPdf || pdfToolMode !== 'compress') return null;
-    if (pdfOptions.target_size_kb && pdfOptions.target_size_kb > 0) {
-      const targetBytes = pdfOptions.target_size_kb * 1024;
-      const est = Math.min(activeFile.sizeBytes, targetBytes);
-      const pct = activeFile.sizeBytes > 0
-        ? Math.max(0, Math.round(((activeFile.sizeBytes - est) / activeFile.sizeBytes) * 100))
-        : 0;
-      return { bytes: est, percent: pct };
-    }
-    return null;
-  }, [isPdf, pdfToolMode, pdfOptions, activeFile.sizeBytes]);
 
   const estimatedBytes = preview?.estimated_bytes ?? pdfEstimate?.bytes;
   const savedPercentage = preview?.saved_percentage !== undefined && preview?.estimated_bytes !== undefined

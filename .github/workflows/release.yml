@@ -14,6 +14,8 @@ jobs:
   prepare:
     name: Prepare Draft Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       release_id: ${{ steps.get_or_create.outputs.release_id }}
     steps:
@@ -55,16 +57,27 @@ jobs:
 
             echo "release_id=${PRIMARY_ID}" >> "$GITHUB_OUTPUT"
           else
-            # Create a single draft release upfront so parallel matrix jobs never race
-            RELEASE_ID=$(gh api "repos/${REPO}/releases" \
-              -X POST \
-              -f "tag_name=${TAG}" \
-              -f "target_commitish=${{ github.sha }}" \
-              -f "name=FileMint ${TAG}" \
-              -F "draft=true" \
-              -F "prerelease=false" \
-              -F "generate_release_notes=true" \
-              --jq '.id')
+            # Create a single draft release upfront (with retries) so parallel matrix jobs never race
+            RELEASE_ID=""
+            for i in 1 2 3; do
+              if RELEASE_ID=$(gh api "repos/${REPO}/releases" \
+                -X POST \
+                -f "tag_name=${TAG}" \
+                -f "target_commitish=${{ github.sha }}" \
+                -f "name=FileMint ${TAG}" \
+                -F "draft=true" \
+                -F "prerelease=false" \
+                -F "generate_release_notes=true" \
+                --jq '.id'); then
+                break
+              fi
+              echo "Attempt $i failed creating draft release. Retrying in 5s..."
+              sleep 5
+            done
+            if [ -z "$RELEASE_ID" ]; then
+              echo "Failed to create draft release after 3 attempts."
+              exit 1
+            fi
             echo "Created single draft release ID: ${RELEASE_ID}"
             echo "release_id=${RELEASE_ID}" >> "$GITHUB_OUTPUT"
           fi
@@ -73,6 +86,8 @@ jobs:
     name: Build & Release (${{ matrix.platform }})
     needs: prepare
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:

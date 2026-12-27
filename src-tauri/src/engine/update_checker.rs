@@ -433,7 +433,9 @@ pub fn launch_installer_detached(installer_path: &Path) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
-        const DETACHED_PROCESS: u32 = 0x00000008;
+        // Do not combine DETACHED_PROCESS with CREATE_NO_WINDOW (Win32 ignores CREATE_NO_WINDOW).
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x00000200;
 
         let ext = installer_path
             .extension()
@@ -441,18 +443,90 @@ pub fn launch_installer_detached(installer_path: &Path) -> Result<(), String> {
             .unwrap_or("")
             .to_lowercase();
 
-        let mut cmd = std::process::Command::new(installer_path);
-        cmd.creation_flags(DETACHED_PROCESS);
+        let current_exe = std::env::current_exe().map_err(|e| {
+            format!(
+                "Impossible de déterminer le chemin de l'application : {}",
+                e
+            )
+        })?;
+        let pid = std::process::id().to_string();
+        let log_path = update_dir.join("update.log");
 
-        if ext == "msi" {
-            cmd.args(["/passive", "/norestart"]);
-        } else {
-            // NSIS executable: /S runs silent install without wizard blocks
-            cmd.arg("/S");
-        }
+        // Pass paths via environment variables to avoid any PowerShell quoting/escaping issues
+        // (spaces, quotes, accented characters, etc.).
+        let ps_script = r#"
+$ErrorActionPreference = 'Continue'
+$pidToWait = [int]$env:FILEMINT_UPD_PID
+$installer = $env:FILEMINT_UPD_INSTALLER
+$exePath   = $env:FILEMINT_UPD_EXE
+$ext       = $env:FILEMINT_UPD_EXT
+$logPath   = $env:FILEMINT_UPD_LOG
+
+function Log($msg) {
+  try {
+    Add-Content -Path $logPath -Value ("[{0}] {1}" -f (Get-Date -Format 'o'), $msg) -Encoding UTF8
+  } catch {}
+}
+
+Log "Updater helper started (waiting for PID $pidToWait)"
+try {
+  Wait-Process -Id $pidToWait -Timeout 30 -ErrorAction SilentlyContinue
+} catch {}
+Start-Sleep -Milliseconds 400
+
+Log "Launching installer: $installer ($ext)"
+try {
+  if ($ext -eq 'msi') {
+    Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', $installer, '/passive', '/norestart') -Wait
+  } else {
+    Start-Process -FilePath $installer -ArgumentList @('/S') -Wait
+  }
+  Log "Installer exited."
+} catch {
+  Log "Installer error: $($_.Exception.Message)"
+  exit 1
+}
+
+Start-Sleep -Milliseconds 500
+try {
+  if (Test-Path -LiteralPath $installer) {
+    Remove-Item -LiteralPath $installer -Force -ErrorAction SilentlyContinue
+  }
+} catch {}
+
+if (Test-Path -LiteralPath $exePath) {
+  Log "Relaunching $exePath"
+  try {
+    Start-Process -FilePath $exePath -WorkingDirectory (Split-Path -Parent $exePath)
+    Log "Relaunch command issued."
+  } catch {
+    Log "Relaunch error: $($_.Exception.Message)"
+  }
+} else {
+  Log "ERROR: executable not found at $exePath"
+}
+"#;
+
+        let mut cmd = std::process::Command::new("powershell.exe");
+        cmd.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP)
+            .args([
+                "-NoProfile",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                ps_script,
+            ])
+            .env("FILEMINT_UPD_PID", &pid)
+            .env("FILEMINT_UPD_INSTALLER", installer_path)
+            .env("FILEMINT_UPD_EXE", &current_exe)
+            .env("FILEMINT_UPD_EXT", &ext)
+            .env("FILEMINT_UPD_LOG", &log_path)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
 
         cmd.spawn()
-            .map_err(|e| format!("Impossible de lancer l'installeur : {}", e))?;
+            .map_err(|e| format!("Impossible de lancer l'assistant de mise à jour : {}", e))?;
         Ok(())
     }
 
@@ -470,14 +544,20 @@ pub fn launch_installer_detached(installer_path: &Path) -> Result<(), String> {
                     if let Some(parent_dir) = app_bundle.parent() {
                         if is_dir_writable(parent_dir) {
                             let pid = std::process::id().to_string();
-                            // Positional args ($1=pid, $2=dmg, $3=target .app) avoid any shell escaping issues
+                            let log_path = update_dir.join("update.log");
+                            // Positional args ($1=pid, $2=dmg, $3=target .app, $4=log) avoid shell escaping issues
                             let script = r#"
 PID="$1"
 DMG="$2"
 DEST="$3"
+LOG="$4"
 BACKUP="${DEST}.bak"
 STAGING="${DEST}.new"
 MNT="$(mktemp -d /tmp/filemint-update.XXXXXX)" || { open "$DMG"; exit 1; }
+
+log() {
+  printf '[%s] %s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$1" >> "$LOG" 2>/dev/null || true
+}
 
 cleanup() {
   hdiutil detach "$MNT" -quiet >/dev/null 2>&1 || hdiutil detach "$MNT" -force -quiet >/dev/null 2>&1 || true
@@ -485,25 +565,35 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Wait until the running FileMint process exits completely
-while kill -0 "$PID" 2>/dev/null; do
+log "Updater helper started (waiting for PID $PID)"
+
+# Wait up to 30s until the running FileMint process exits completely
+WAITED=0
+while kill -0 "$PID" 2>/dev/null && [ "$WAITED" -lt 150 ]; do
   sleep 0.2
+  WAITED=$((WAITED + 1))
 done
+sleep 0.5
 
 # Mount the DMG silently without Finder window
-if ! hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG" >/dev/null 2>&1; then
+log "Mounting DMG: $DMG"
+if ! hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG" >> "$LOG" 2>&1; then
+  log "ERROR: hdiutil attach failed, falling back to open DMG"
   open "$DMG"
   exit 1
 fi
 
 SRC="$(find "$MNT" -maxdepth 2 -name "*.app" -type d | head -n 1)"
 if [ -z "$SRC" ]; then
+  log "ERROR: no .app bundle found inside DMG"
   open "$DMG"
   exit 1
 fi
 
+log "Copying $SRC to staging $STAGING"
 rm -rf "$STAGING" "$BACKUP"
-if ! ditto "$SRC" "$STAGING" >/dev/null 2>&1; then
+if ! ditto "$SRC" "$STAGING" >> "$LOG" 2>&1; then
+  log "ERROR: ditto failed"
   rm -rf "$STAGING"
   open "$DMG"
   exit 1
@@ -511,13 +601,35 @@ fi
 
 # Atomic-like swap with backup rollback on failure
 if mv "$DEST" "$BACKUP" && mv "$STAGING" "$DEST"; then
+  log "Swapped app bundle successfully"
   rm -rf "$BACKUP"
   xattr -cr "$DEST" >/dev/null 2>&1 || true
+  touch "$DEST" >/dev/null 2>&1 || true
   rm -f "$DMG" >/dev/null 2>&1 || true
-  open -n "$DEST" >/dev/null 2>&1 || true
-  exit 0
+  sleep 0.5
+
+  # Detach DMG before relaunching so LaunchServices sees a clean state
+  hdiutil detach "$MNT" -quiet >/dev/null 2>&1 || hdiutil detach "$MNT" -force -quiet >/dev/null 2>&1 || true
+
+  log "Relaunching $DEST"
+  if /usr/bin/open "$DEST" >> "$LOG" 2>&1; then
+    log "Relaunched via open"
+    exit 0
+  elif /usr/bin/open -n "$DEST" >> "$LOG" 2>&1; then
+    log "Relaunched via open -n"
+    exit 0
+  else
+    BIN="$(find "$DEST/Contents/MacOS" -maxdepth 1 -type f -perm +111 | head -n 1)"
+    if [ -n "$BIN" ]; then
+      log "Fallback relaunch via direct binary: $BIN"
+      nohup "$BIN" >/dev/null 2>&1 &
+      exit 0
+    fi
+    log "ERROR: all relaunch methods failed"
+    exit 1
+  fi
 else
-  # Roll back if swap failed
+  log "ERROR: bundle swap failed, rolling back"
   if [ -d "$BACKUP" ] && [ ! -d "$DEST" ]; then
     mv "$BACKUP" "$DEST" >/dev/null 2>&1 || true
   fi
@@ -527,13 +639,16 @@ else
 fi
 "#;
 
-                            if std::process::Command::new("/bin/sh")
+                            // Use nohup so the updater survives parent exit/SIGHUP cleanly
+                            if std::process::Command::new("/usr/bin/nohup")
+                                .arg("/bin/sh")
                                 .arg("-c")
                                 .arg(script)
                                 .arg("--")
                                 .arg(&pid)
                                 .arg(installer_path)
                                 .arg(&app_bundle)
+                                .arg(&log_path)
                                 .stdin(std::process::Stdio::null())
                                 .stdout(std::process::Stdio::null())
                                 .stderr(std::process::Stdio::null())

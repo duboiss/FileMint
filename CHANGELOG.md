@@ -4,6 +4,20 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.63](https://github.com/duboiss/FileMint/compare/v1.7.62...v1.7.63) - 2026-12-27
+
+### Fixed
+
+- [fix(updater): automatically relaunch app after silent update on Windows and macOS](https://github.com/duboiss/FileMint/commit/f99d28e76c368281a46bbb75526765214c1113ef)
+
+### Documentation
+
+- [docs(security): add SECURITY.md vulnerability reporting and security policy](https://github.com/duboiss/FileMint/commit/0997ea44c971a9147661221a6e546ac2b0d658fd)
+
+### Changed
+
+- [chore(dx): add npm run release automation script and CHANGELOG.md](https://github.com/duboiss/FileMint/commit/45fc64a4c1f9062bf5077f4777b75db8576460bd)
+
 ## [1.7.62](https://github.com/duboiss/FileMint/compare/v1.7.61...v1.7.62) - 2026-12-27
 
 ### Added

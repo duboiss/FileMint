@@ -1356,7 +1356,7 @@ dependencies = [
 
 [[package]]
 name = "filemint"
-version = "1.7.62"
+version = "1.7.63"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1388,7 +1388,7 @@ dependencies = [
 
 [[package]]
 name = "filemint-shell-ext"
-version = "1.7.62"
+version = "1.7.63"
 dependencies = [
  "serde_json",
  "windows 0.58.0",

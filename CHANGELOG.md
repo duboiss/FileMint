@@ -4,6 +4,16 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.67](https://github.com/duboiss/FileMint/compare/v1.7.66...v1.7.67) - 2026-12-27
+
+### Fixed
+
+- [fix(ui): show per-file folder icons only when outputs span multiple folders](https://github.com/duboiss/FileMint/commit/c3265081f32f88c3f3eae82eed44c385e555f1ae)
+
+### Changed
+
+- [ci: upgrade GitHub Actions to Node.js 24 versions (checkout v7, setup-node v7, codeql v4)](https://github.com/duboiss/FileMint/commit/dc08360ee09d386dc27dd33224d00e5571cdb8ce)
+
 ## [1.7.66](https://github.com/duboiss/FileMint/compare/v1.7.65...v1.7.66) - 2026-12-27
 
 ### Fixed

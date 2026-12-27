@@ -34,7 +34,7 @@ function parseArgs(argv) {
 Options:
   --dry-run      Simulate version bump and changelog generation without modifying files
   --no-push      Commit and tag locally without pushing to origin
-  --skip-tests   Skip cargo test (still runs lint, build, fmt and clippy)
+  --skip-tests   Skip frontend and cargo tests (still runs lint, build, fmt and clippy)
   -h, --help     Show this help message`);
       process.exit(0);
     } else if (!arg.startsWith('-')) {
@@ -49,11 +49,14 @@ Options:
 function run(cmd, args, options = {}) {
   const display = `${cmd} ${args.join(' ')}`;
   console.log(`\n> ${display}`);
-  return execFileSync(cmd, args, {
+  const isWinNpm = process.platform === 'win32' && cmd === 'npm';
+  const executable = isWinNpm ? 'cmd.exe' : cmd;
+  const execArgs = isWinNpm ? ['/d', '/s', '/c', 'npm', ...args] : args;
+  return execFileSync(executable, execArgs, {
     cwd: ROOT,
     stdio: options.capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
     encoding: 'utf8',
-    shell: process.platform === 'win32' && cmd === 'npm',
+    shell: false,
   });
 }
 
@@ -242,6 +245,9 @@ function main() {
     console.log(section);
     console.log('\n--- Checks that would run ---');
     console.log('  - npm run lint');
+    if (!opts.skipTests) {
+      console.log('  - npm test');
+    }
     console.log('  - npm run build');
     console.log('  - cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check');
     console.log('  - cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings');
@@ -254,6 +260,9 @@ function main() {
 
   // 1. Run quality checks before mutating any version files
   run('npm', ['run', 'lint']);
+  if (!opts.skipTests) {
+    run('npm', ['test']);
+  }
   run('npm', ['run', 'build']);
   run('cargo', ['fmt', '--manifest-path', 'src-tauri/Cargo.toml', '--all', '--', '--check']);
   run('cargo', [

@@ -27,8 +27,6 @@ export const PdfPageGrid: React.FC = () => {
     invertPdfPageSelection,
     setSelectedPdfPages,
     activePdfTotalPages,
-    setActivePdfTotalPages,
-    setActivePdfPageSizePt,
     t,
   } = useFileMintStore();
 
@@ -40,13 +38,18 @@ export const PdfPageGrid: React.FC = () => {
   const renderedPagesRef = useRef<Set<number>>(new Set());
 
   // Load the PDF document proxy when active file changes
+  const activeFilePath = activeFile?.path;
+  const activeFileType = activeFile?.fileType;
+  const activeFileName = activeFile?.name ?? '';
+
   useEffect(() => {
     let isCancelled = false;
     let localDoc: pdfjsLib.PDFDocumentProxy | null = null;
 
     async function loadDocument() {
-      if (!activeFile || activeFile.fileType !== 'pdf') return;
+      if (!activeFilePath || activeFileType !== 'pdf') return;
 
+      const store = useFileMintStore.getState();
       setLoading(true);
       setError(null);
       setPageThumbnails({});
@@ -56,14 +59,14 @@ export const PdfPageGrid: React.FC = () => {
         let pdfBytes: Uint8Array;
         try {
           const rawBytes = await invoke<number[] | Uint8Array>('load_pdf_bytes', {
-            path: activeFile.path,
+            path: activeFilePath,
           });
           pdfBytes = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
         } catch {
           if (!isTauriEnv()) {
-            const total = Math.max(1, activePdfTotalPages || 3);
+            const total = Math.max(1, store.activePdfTotalPages || 3);
             const demoThumbs: Record<number, string> = {};
-            const safeTitle = activeFile.name.replace(/[<>&"]/g, '');
+            const safeTitle = activeFileName.replace(/[<>&"]/g, '');
             for (let p = 1; p <= total; p++) {
               const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="594" viewBox="0 0 420 594">
                 <rect width="420" height="594" fill="#ffffff"/>
@@ -85,12 +88,12 @@ export const PdfPageGrid: React.FC = () => {
             }
             if (!isCancelled) {
               setPageThumbnails(demoThumbs);
-              setActivePdfTotalPages(total);
+              store.setActivePdfTotalPages(total);
               setLoading(false);
             }
             return;
           }
-          const res = await fetch(activeFile.path);
+          const res = await fetch(activeFilePath);
           const buf = await res.arrayBuffer();
           pdfBytes = new Uint8Array(buf);
         }
@@ -105,25 +108,25 @@ export const PdfPageGrid: React.FC = () => {
 
         setPdfDoc(localDoc);
         const total = localDoc.numPages;
-        setActivePdfTotalPages(total);
+        store.setActivePdfTotalPages(total);
 
         // Read page 1 dimensions in points for accurate DPI pixel preview
         try {
           const firstPage = await localDoc.getPage(1);
           const vp = firstPage.getViewport({ scale: 1.0 });
           if (!isCancelled) {
-            setActivePdfPageSizePt({ width: vp.width, height: vp.height });
+            store.setActivePdfPageSizePt({ width: vp.width, height: vp.height });
           }
           firstPage.cleanup();
         } catch {
           if (!isCancelled) {
-            setActivePdfPageSizePt(null);
+            store.setActivePdfPageSizePt(null);
           }
         }
 
         // If no pages currently selected, default to select all
-        if (selectedPdfPages.length === 0) {
-          setSelectedPdfPages(Array.from({ length: total }, (_, i) => i + 1));
+        if (useFileMintStore.getState().selectedPdfPages.length === 0) {
+          store.setSelectedPdfPages(Array.from({ length: total }, (_, i) => i + 1));
         }
 
         setLoading(false);
@@ -146,7 +149,7 @@ export const PdfPageGrid: React.FC = () => {
         localDoc.loadingTask.destroy().catch(() => {});
       }
     };
-  }, [activeFile?.path]);
+  }, [activeFilePath, activeFileType, activeFileName]);
 
   // Render visible or requested pages progressively with batched state updates
   useEffect(() => {

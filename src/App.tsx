@@ -23,9 +23,6 @@ export const App: React.FC = () => {
     files,
     activePreviewIndex,
     batchRunning,
-    addFiles,
-    checkUpdates,
-    initSettings,
     watchToastVisible,
     lastWatchEvent,
     dismissWatchToast,
@@ -47,15 +44,15 @@ export const App: React.FC = () => {
     }
 
     // Check for updates and load context menu status on startup
-    checkUpdates();
-    initSettings();
+    useFileMintStore.getState().checkUpdates();
+    useFileMintStore.getState().initSettings();
 
     // Retrieve files passed via initial CLI argument (Windows context menu / launch)
     if (isTauriEnv()) {
       invoke<string[]>('get_cli_files')
         .then((cliFiles) => {
           if (cliFiles && cliFiles.length > 0) {
-            addFiles(cliFiles);
+            useFileMintStore.getState().addFiles(cliFiles);
           }
         })
         .catch((err) => console.warn('Error reading initial CLI files:', err));
@@ -156,14 +153,14 @@ export const App: React.FC = () => {
     // Listen to files received via CLI or context menu while running
     const unlistenCli = listen<string[]>('filemint://cli-files', (event) => {
       if (event.payload && event.payload.length > 0) {
-        addFiles(event.payload);
+        useFileMintStore.getState().addFiles(event.payload);
       }
     });
 
     // Listen to native window drag-and-drop events
     const unlistenDrop = listen<{ paths: string[] }>('tauri://drag-drop', (event) => {
       if (event.payload.paths && event.payload.paths.length > 0) {
-        addFiles(event.payload.paths);
+        useFileMintStore.getState().addFiles(event.payload.paths);
       }
     });
 

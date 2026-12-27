@@ -195,7 +195,7 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, setImageOptions, isLoupeActive]);
+  }, [isOpen, onClose, setImageOptions, isLoupeActive, canAdjustQuality]);
 
   if (!isOpen || !activeFile) return null;
 

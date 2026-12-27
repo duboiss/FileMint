@@ -75,12 +75,17 @@ export const WelcomeLanguageModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md animate-fadeIn select-none p-4">
-      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-7 text-slate-800 dark:text-slate-100 flex flex-col items-center text-center">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="welcome-modal-title"
+        className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-7 text-slate-800 dark:text-slate-100 flex flex-col items-center text-center"
+      >
         <div className="h-12 w-12 rounded-2xl bg-gradient-to-tr from-mint-500/20 to-emerald-500/20 text-mint-500 flex items-center justify-center mb-3 shadow-inner">
           <Languages className="w-6 h-6" />
         </div>
 
-        <h2 className="text-xl font-extrabold tracking-tight mb-1">
+        <h2 id="welcome-modal-title" className="text-xl font-extrabold tracking-tight mb-1">
           {wt.welcomeTitle}
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
@@ -89,11 +94,12 @@ export const WelcomeLanguageModal: React.FC = () => {
 
         {/* 1. Language */}
         <div className="w-full text-left space-y-1.5 mb-4">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+          <label htmlFor="welcome-language-select" className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
             {wt.chooseLanguage}
           </label>
           <div className="relative">
             <select
+              id="welcome-language-select"
               value={selectedLang}
               onChange={(e) => setSelectedLang(e.target.value as Language)}
               className="w-full py-2 px-3 pr-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm font-medium focus:outline-none focus:border-mint-500 transition-colors cursor-pointer appearance-none text-slate-800 dark:text-slate-100"
@@ -172,11 +178,12 @@ export const WelcomeLanguageModal: React.FC = () => {
         {/* 3. OS Integration Section */}
         {platform === 'windows' ? (
           <div className="w-full text-left space-y-1.5 mb-4">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+            <label htmlFor="welcome-context-menu-select" className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
               {wt.contextMenuWelcomeTitle}
             </label>
             <div className="relative">
               <select
+                id="welcome-context-menu-select"
                 value={selectedContextMenu}
                 onChange={(e) => setSelectedContextMenu(e.target.value as ContextMenuMode)}
                 className="w-full py-2 px-3 pr-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm font-medium focus:outline-none focus:border-mint-500 transition-colors cursor-pointer appearance-none text-slate-800 dark:text-slate-100"

@@ -111,8 +111,10 @@ export const Header: React.FC = () => {
         )}
 
         <button
+          type="button"
           onClick={() => setSettingsOpen(true)}
-          className="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
+          aria-label={t.settingsTooltip}
+          className="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
           title={t.settingsTooltip}
         >
           <Settings className="w-4 h-4" />

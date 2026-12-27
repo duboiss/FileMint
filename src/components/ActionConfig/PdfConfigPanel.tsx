@@ -82,12 +82,18 @@ export const PdfConfigPanel: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto select-none space-y-5">
       {/* Top Main PDF Tool Mode Tabs: Compresser | Fusionner | Découper | Images */}
-      <div className="grid grid-cols-4 p-1 gap-0.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner">
+      <div
+        role="tablist"
+        aria-label="PDF"
+        className="grid grid-cols-4 p-1 gap-0.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={pdfToolMode === 'compress'}
           onClick={() => setPdfToolMode('compress')}
           title={t.tabPdfCompress}
-          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 ${
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'compress'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -99,9 +105,11 @@ export const PdfConfigPanel: React.FC = () => {
 
         <button
           type="button"
+          role="tab"
+          aria-selected={pdfToolMode === 'merge'}
           onClick={() => setPdfToolMode('merge')}
           title={t.tabPdfMerge}
-          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 relative min-w-0 ${
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 relative min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'merge'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -124,9 +132,11 @@ export const PdfConfigPanel: React.FC = () => {
 
         <button
           type="button"
+          role="tab"
+          aria-selected={pdfToolMode === 'split'}
           onClick={() => setPdfToolMode('split')}
           title={t.tabPdfSplit}
-          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 ${
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'split'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -138,9 +148,11 @@ export const PdfConfigPanel: React.FC = () => {
 
         <button
           type="button"
+          role="tab"
+          aria-selected={pdfToolMode === 'to_image'}
           onClick={() => setPdfToolMode('to_image')}
           title={t.tabPdfToImage}
-          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 ${
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'to_image'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'

@@ -286,8 +286,10 @@ export const SideBySidePreview: React.FC = () => {
 
           {/* Zoom controls */}
           <button
+            type="button"
+            aria-label={t.zoomOut}
             onClick={() => setZoomLevel((z) => Math.max(0.5, z - 0.25))}
-            className="p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+            className="p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
             title={t.zoomOut}
           >
             <ZoomOut className="w-3.5 h-3.5" />
@@ -301,15 +303,19 @@ export const SideBySidePreview: React.FC = () => {
             {Math.round(zoomLevel * 100)}%
           </button>
           <button
+            type="button"
+            aria-label={t.zoomIn}
             onClick={() => setZoomLevel((z) => Math.min(3, z + 0.25))}
-            className="p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+            className="p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
             title={t.zoomIn}
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
           <button
+            type="button"
+            aria-label={t.resetZoom}
             onClick={() => setZoomLevel(1)}
-            className="p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"
+            className="p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
             title={t.resetZoom}
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -319,8 +325,10 @@ export const SideBySidePreview: React.FC = () => {
 
           {/* Enlarge */}
           <button
+            type="button"
+            aria-label={t.enlarge}
             onClick={() => setIsLargeModalOpen(true)}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-200/60 dark:bg-slate-800/80 hover:bg-mint-500 hover:text-slate-950 dark:hover:bg-mint-500 dark:hover:text-slate-950 transition-all border border-slate-300/60 dark:border-slate-700/60 shadow-sm cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-200/60 dark:bg-slate-800/80 hover:bg-mint-500 hover:text-slate-950 dark:hover:bg-mint-500 dark:hover:text-slate-950 transition-all border border-slate-300/60 dark:border-slate-700/60 shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
             title={t.enlarge}
           >
             <Maximize2 className="w-3 h-3" />

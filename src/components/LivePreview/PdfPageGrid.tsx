@@ -322,8 +322,18 @@ export const PdfPageGrid: React.FC = () => {
               return (
                 <div
                   key={pageNum}
+                  role="checkbox"
+                  aria-checked={isSelected}
+                  aria-label={`Page ${pageNum}`}
+                  tabIndex={0}
                   onClick={() => togglePdfPageSelection(pageNum)}
-                  className={`group relative rounded-2xl border-2 transition-all cursor-pointer overflow-hidden flex flex-col select-none bg-white dark:bg-slate-900 shadow-sm ${
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      togglePdfPageSelection(pageNum);
+                    }
+                  }}
+                  className={`group relative rounded-2xl border-2 transition-all cursor-pointer overflow-hidden flex flex-col select-none bg-white dark:bg-slate-900 shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-mint-500/50 ${
                     isSelected
                       ? 'border-mint-500 ring-4 ring-mint-500/20 shadow-md scale-[1.01]'
                       : 'border-slate-200 dark:border-slate-800 opacity-60 hover:opacity-100 hover:border-slate-300 dark:hover:border-slate-700'

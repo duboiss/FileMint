@@ -343,7 +343,11 @@ export const ImageConfigPanel: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 px-4 pt-4 pb-5 overflow-y-auto select-none">
-      <div className="flex items-center gap-1.5 p-1.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl mb-5 text-[11px] font-semibold border border-slate-300/40 dark:border-slate-700/50 shadow-inner">
+      <div
+        role="tablist"
+        aria-label={t.tabPresets}
+        className="flex items-center gap-1.5 p-1.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl mb-5 text-[11px] font-semibold border border-slate-300/40 dark:border-slate-700/50 shadow-inner"
+      >
         {(
           [
             { id: 'presets', label: t.tabPresets },
@@ -357,9 +361,12 @@ export const ImageConfigPanel: React.FC = () => {
           return (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id as ImageConfigTab)}
               title={tab.label}
-              className={`flex-auto min-w-0 py-2 px-1.5 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none ${
+              className={`flex-auto min-w-0 py-2 px-1.5 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
                 isActive
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold shadow-sm shadow-slate-900/10 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-700/90 ring-1 ring-slate-200 dark:ring-slate-800'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-700/40 font-medium'

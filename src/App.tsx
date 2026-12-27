@@ -266,7 +266,12 @@ export const App: React.FC = () => {
       <WelcomeLanguageModal />
 
       {/* Floating Notifications Container */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2.5 pointer-events-none">
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="false"
+        className="fixed bottom-6 right-6 z-50 flex flex-col gap-2.5 pointer-events-none"
+      >
         {/* Watch Folder Toast */}
         {watchToastVisible && lastWatchEvent && (
           <div className="pointer-events-auto p-4 rounded-2xl bg-slate-900/95 dark:bg-slate-800/95 text-white shadow-2xl border border-slate-700/70 backdrop-blur-md flex items-center gap-3 animate-fadeIn">

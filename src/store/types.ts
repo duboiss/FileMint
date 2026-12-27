@@ -1,0 +1,159 @@
+import type { StateCreator } from 'zustand';
+import {
+  FileItem,
+  ColorFilter,
+  ImageConfigTab,
+  ImageTransformOptions,
+  CustomProfile,
+  PdfCompressionOptions,
+  DestinationConfig,
+  PreviewResult,
+  ProgressEventPayload,
+  BatchSummary,
+  UpdateInfo,
+  ContextMenuMode,
+  ThemeMode,
+  WatchFolderConfig,
+  WatchFolderRule,
+  WatchProcessedEvent,
+  AppToast,
+  PdfToolMode,
+  PdfSplitAction,
+  PdfToImageOptions,
+} from '../types';
+import type { Language, TranslationDictionary } from '../i18n/translations';
+
+export interface FileMintState {
+  screen: 'home' | 'config' | 'results';
+  files: FileItem[];
+  activePreviewIndex: number;
+  preview: PreviewResult | null;
+  previewLoading: boolean;
+
+  defaultImageTab: ImageConfigTab;
+  defaultImagePreset: string;
+
+  imageOptions: ImageTransformOptions;
+  selectedImagePreset: string;
+  customProfiles: CustomProfile[];
+  activeCustomProfileId: string | null;
+
+  pdfOptions: PdfCompressionOptions;
+  destinationConfig: DestinationConfig;
+
+  batchRunning: boolean;
+  batchProgress: ProgressEventPayload | null;
+  batchSummary: BatchSummary | null;
+
+  lifetimeSavedBytes: number;
+  lifetimeFilesCount: number;
+  recordBatchCompletion: (summary: BatchSummary) => void;
+  resetLifetimeStats: () => void;
+
+  watchFolders: WatchFolderRule[];
+  watchFolderConfig: WatchFolderConfig;
+  lastWatchEvent: WatchProcessedEvent | null;
+  watchToastVisible: boolean;
+  setWatchFolders: (rules: WatchFolderRule[]) => Promise<void>;
+  addWatchFolder: (rule?: Partial<WatchFolderRule>) => Promise<string>;
+  updateWatchFolder: (id: string, update: Partial<WatchFolderRule>) => Promise<void>;
+  removeWatchFolder: (id: string) => Promise<void>;
+  toggleWatchFolder: (id: string, enabled?: boolean) => Promise<void>;
+  setWatchFolderConfig: (config: Partial<WatchFolderConfig>) => Promise<void>;
+  recordWatchProcessed: (event: WatchProcessedEvent) => void;
+  dismissWatchToast: () => void;
+
+  appToast: AppToast | null;
+  showAppToast: (title: string, description?: string, type?: 'success' | 'info' | 'error') => void;
+  dismissAppToast: () => void;
+
+  language: Language;
+  showWelcomeModal: boolean;
+  t: TranslationDictionary;
+
+  settingsOpen: boolean;
+  updateCheckEnabled: boolean;
+  autoSwitchToFile: boolean;
+  updateInfo: UpdateInfo | null;
+  updateDownloading: boolean;
+  updateDownloaded: boolean;
+  updateInstalling: boolean;
+  updateProgress: number;
+  updateError: string | null;
+  contextMenuEnabled: boolean;
+  contextMenuMode: ContextMenuMode;
+  contextMenuLoading: boolean;
+  theme: ThemeMode;
+
+  setLanguage: (lang: Language) => void;
+  setWelcomeModalOpen: (open: boolean) => void;
+  setScreen: (screen: 'home' | 'config' | 'results') => void;
+  setSettingsOpen: (open: boolean) => void;
+  setUpdateCheckEnabled: (enabled: boolean) => void;
+  setAutoSwitchToFile: (enabled: boolean) => void;
+  setTheme: (theme: ThemeMode) => void;
+  setDefaultImageTab: (tab: ImageConfigTab) => void;
+  setDefaultImagePreset: (presetId: string) => void;
+  setContextMenuMode: (mode: ContextMenuMode) => Promise<void>;
+  addFiles: (paths: string[]) => Promise<void>;
+  addDemoFiles: () => void;
+  removeFile: (index: number) => void;
+  clearFiles: () => void;
+  setActivePreviewIndex: (index: number) => void;
+  setImageOptions: (options: Partial<ImageTransformOptions>) => void;
+  setRotation: (rotation: number) => void;
+  rotateClockwise: () => void;
+  toggleFlipHorizontal: () => void;
+  toggleFlipVertical: () => void;
+  toggleGrayscale: () => void;
+  setColorFilter: (filter: ColorFilter) => void;
+  resetManipulations: () => void;
+  applyImagePreset: (presetId: string) => void;
+  saveCustomProfile: (name: string) => boolean;
+  applyCustomProfile: (id: string) => void;
+  deleteCustomProfile: (id: string) => void;
+  renameCustomProfile: (id: string, newName: string) => boolean;
+  updateCustomProfileOptions: (id: string) => boolean;
+  restoreDefaultProfiles: () => void;
+  importCustomProfiles: (profiles: CustomProfile[]) => boolean;
+  setPdfOptions: (options: Partial<PdfCompressionOptions>) => void;
+  pdfToolMode: PdfToolMode;
+  pdfMergeOrder: string[];
+  pdfMergeOutputName: string;
+  pdfSplitAction: PdfSplitAction;
+  pdfToImageOptions: PdfToImageOptions;
+  activePdfPageSizePt: { width: number; height: number } | null;
+  selectedPdfPages: number[];
+  pdfPageRangeInput: string;
+  activePdfTotalPages: number;
+  setPdfToolMode: (mode: PdfToolMode) => void;
+  setPdfMergeOrder: (order: string[]) => void;
+  reorderPdfMerge: (fromIdx: number, toIdx: number) => void;
+  setPdfMergeOutputName: (name: string) => void;
+  setPdfSplitAction: (action: PdfSplitAction) => void;
+  setPdfToImageOptions: (options: Partial<PdfToImageOptions>) => void;
+  setActivePdfPageSizePt: (size: { width: number; height: number } | null) => void;
+  setSelectedPdfPages: (pages: number[]) => void;
+  togglePdfPageSelection: (pageNum: number) => void;
+  selectAllPdfPages: () => void;
+  deselectAllPdfPages: () => void;
+  invertPdfPageSelection: () => void;
+  setPdfPageRangeInput: (input: string) => void;
+  setActivePdfTotalPages: (total: number) => void;
+  executePdfMerge: () => Promise<boolean>;
+  executePdfSplit: () => Promise<boolean>;
+  executePdfToImage: () => Promise<boolean>;
+  setDestinationConfig: (config: Partial<DestinationConfig>) => void;
+  refreshPreview: () => Promise<void>;
+  startBatch: () => Promise<void>;
+  cancelBatch: () => Promise<void>;
+  resetToHome: () => void;
+  checkUpdates: () => Promise<void>;
+  downloadUpdate: () => Promise<void>;
+  installAndRestart: () => Promise<void>;
+  toggleContextMenu: (enable: boolean, mode?: ContextMenuMode) => Promise<void>;
+  initSettings: () => Promise<void>;
+}
+
+export type StoreSet = Parameters<StateCreator<FileMintState>>[0];
+export type StoreGet = Parameters<StateCreator<FileMintState>>[1];

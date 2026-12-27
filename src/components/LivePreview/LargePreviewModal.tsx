@@ -287,6 +287,9 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="large-preview-modal-title"
         className="w-[96vw] h-[94vh] rounded-3xl bg-slate-900 border border-slate-700/80 shadow-2xl flex flex-col overflow-hidden text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
@@ -297,6 +300,7 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
             </div>
             <div className="min-w-0 flex-1 flex flex-col justify-center">
               <span
+                id="large-preview-modal-title"
                 className="font-bold text-sm text-slate-100 truncate cursor-help leading-tight"
                 title={activeFile.path}
               >

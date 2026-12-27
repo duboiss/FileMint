@@ -21,6 +21,7 @@ import {
   hasActiveImageChanges,
   validateAndSanitizeProfiles,
   MAX_CUSTOM_PROFILES,
+  useFileMintStore,
 } from './useFileMintStore';
 import { translations } from '../i18n/translations';
 import type { CustomProfile, FileItem } from '../types';
@@ -215,5 +216,22 @@ describe('validateAndSanitizeProfiles', () => {
     }));
     const result = validateAndSanitizeProfiles(input);
     expect(result).toHaveLength(MAX_CUSTOM_PROFILES);
+  });
+});
+
+describe('useFileMintStore composition', () => {
+  it('exposes initial state from every slice without missing keys', () => {
+    const state = useFileMintStore.getState();
+    expect(state.screen).toBe('home');
+    expect(state.defaultImageTab).toBeDefined();
+    expect(state.defaultImagePreset).toBeDefined();
+    expect(state.customProfiles.length).toBeGreaterThanOrEqual(4);
+    expect(state.pdfToolMode).toBe('compress');
+    expect(state.pdfOptions.profile).toBe('Balanced');
+    expect(state.destinationConfig.mode).toBe('FileMintSubfolder');
+    expect(state.t).toBeDefined();
+    expect(typeof state.checkUpdates).toBe('function');
+    expect(typeof state.refreshPreview).toBe('function');
+    expect(typeof state.executePdfToImage).toBe('function');
   });
 });

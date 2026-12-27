@@ -42,9 +42,18 @@ export const FileList: React.FC = () => {
           return (
             <div
               key={file.path}
+              role="button"
+              tabIndex={0}
+              aria-current={isActive ? 'true' : undefined}
               onClick={() => setActivePreviewIndex(index)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActivePreviewIndex(index);
+                }
+              }}
               title={file.path}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs cursor-pointer shrink-0 transition-all ${
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs cursor-pointer shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
                 isActive
                   ? 'border-mint-500 bg-mint-500/15 text-slate-900 dark:text-white font-medium shadow-sm'
                   : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -70,11 +79,13 @@ export const FileList: React.FC = () => {
                 </span>
               )}
               <button
+                type="button"
+                aria-label={t.removeFileTooltip}
                 onClick={(e) => {
                   e.stopPropagation();
                   removeFile(index);
                 }}
-                className="p-0.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-red-500 transition-colors ml-1 cursor-pointer"
+                className="p-0.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-red-500 transition-colors ml-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
                 title={t.removeFileTooltip}
               >
                 <X className="w-3 h-3" />
@@ -89,8 +100,10 @@ export const FileList: React.FC = () => {
           {files.length} {files.length === 1 || (language === 'fr' && files.length === 0) ? t.fileCountSingle : t.fileCountPlural}
         </span>
         <button
+          type="button"
           onClick={clearFiles}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors"
+          aria-label={t.clearAll}
+          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
           title={t.clearAll}
         >
           <Trash2 className="w-3.5 h-3.5" />

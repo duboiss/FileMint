@@ -253,12 +253,14 @@ export const ResultsSummary: React.FC = () => {
                     </div>
                     {item.output_path && (
                       <button
+                        type="button"
+                        aria-label={t.openDestination}
                         onClick={() =>
                           invoke('open_path_in_explorer', { path: item.output_path }).catch((err) =>
                             console.warn('Could not open file in explorer:', err)
                           )
                         }
-                        className="p-1 rounded-lg text-slate-400 hover:text-mint-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="p-1 rounded-lg text-slate-400 hover:text-mint-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
                         title={t.openDestination}
                       >
                         <FolderOpen className="w-3.5 h-3.5" />

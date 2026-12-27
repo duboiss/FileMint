@@ -1,0 +1,122 @@
+import { invoke } from '@tauri-apps/api/core';
+import type {
+  AppConfig,
+  CustomProfile,
+  ImageTransformOptions,
+  PdfCompressionOptions,
+  WatchFolderRule,
+} from '../types';
+import type { FileMintState } from './types';
+import { isTauriEnv } from './helpers';
+
+let stateGetter: (() => FileMintState) | null = null;
+export const registerStoreGetter = (getter: () => FileMintState) => {
+  stateGetter = getter;
+};
+
+let pdfToImageCancelled = false;
+export const isPdfToImageCancelled = () => pdfToImageCancelled;
+export const setPdfToImageCancelled = (cancelled: boolean) => {
+  pdfToImageCancelled = cancelled;
+};
+
+let previewDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+export const clearPreviewDebounce = () => {
+  if (previewDebounceTimer) {
+    clearTimeout(previewDebounceTimer);
+    previewDebounceTimer = null;
+  }
+};
+export const schedulePreview = (fn: () => void, delayMs: number) => {
+  clearPreviewDebounce();
+  previewDebounceTimer = setTimeout(() => {
+    previewDebounceTimer = null;
+    fn();
+  }, delayMs);
+};
+
+let previewRequestId = 0;
+export const nextPreviewRequestId = () => {
+  previewRequestId += 1;
+  return previewRequestId;
+};
+export const getPreviewRequestId = () => previewRequestId;
+
+export const syncWatchFoldersToBackend = async (
+  rules: WatchFolderRule[],
+  store: {
+    defaultImagePreset: string;
+    customProfiles: CustomProfile[];
+    imageOptions: ImageTransformOptions;
+    pdfOptions: PdfCompressionOptions;
+  }
+) => {
+  if (!isTauriEnv()) return;
+  const resolved = rules.map((r) => {
+    const profileId = r.profile_id || store.defaultImagePreset;
+    const profile =
+      store.customProfiles.find((p) => p.id === profileId) ||
+      store.customProfiles[0];
+    const imageOptions =
+      r.image_options || (profile ? profile.options : store.imageOptions);
+    return {
+      ...r,
+      image_options: imageOptions,
+      pdf_options: store.pdfOptions,
+    };
+  });
+  try {
+    await invoke('set_watch_folder_rules', { rules: resolved });
+  } catch (err) {
+    console.error('Erreur synchronisation dossiers surveillés :', err);
+  }
+};
+
+let saveConfigTimer: ReturnType<typeof setTimeout> | null = null;
+export const persistConfigToDisk = () => {
+  if (!isTauriEnv()) return;
+  if (saveConfigTimer) clearTimeout(saveConfigTimer);
+  saveConfigTimer = setTimeout(() => {
+    try {
+      const state = stateGetter ? stateGetter() : null;
+      if (!state) return;
+      let defaultDestModeStr = 'subfolder';
+      if (typeof state.destinationConfig.mode === 'string') {
+        if (state.destinationConfig.mode === 'SameAsOriginal') {
+          defaultDestModeStr = 'original';
+        } else {
+          defaultDestModeStr = 'subfolder';
+        }
+      } else if (
+        state.destinationConfig.mode &&
+        typeof state.destinationConfig.mode === 'object' &&
+        'Custom' in state.destinationConfig.mode
+      ) {
+        defaultDestModeStr = 'custom';
+      }
+
+      const config: AppConfig = {
+        language: state.language,
+        theme: state.theme,
+        context_menu_mode: state.contextMenuMode,
+        naming_pattern: state.destinationConfig.naming_pattern || '{nom}',
+        subfolder_name: state.destinationConfig.subfolder_name || 'FileMint',
+        default_dest_mode: defaultDestModeStr,
+        custom_folder: localStorage.getItem('filemint_custom_folder') || null,
+        default_tab: state.defaultImageTab,
+        default_preset: state.defaultImagePreset,
+        update_check: state.updateCheckEnabled,
+        auto_switch_to_file: state.autoSwitchToFile,
+        lifetime_saved_bytes: state.lifetimeSavedBytes,
+        lifetime_files_count: state.lifetimeFilesCount,
+        custom_profiles: state.customProfiles,
+        watch_folders: state.watchFolders,
+      };
+      invoke('save_app_config', { config }).catch((err) => {
+        console.warn('Failed to persist config to disk:', err);
+      });
+    } catch (e) {
+      console.warn('Failed to prepare config for disk persistence:', e);
+    }
+  }, 300);
+};

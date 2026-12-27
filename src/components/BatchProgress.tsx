@@ -20,7 +20,7 @@ export const BatchProgress: React.FC = () => {
           {t.processingTitle}
         </h3>
 
-        <p className="text-xs text-slate-400 font-mono mb-6 max-w-sm truncate">
+        <p aria-live="polite" className="text-xs text-slate-400 font-mono mb-6 max-w-sm truncate">
           {batchProgress?.current_file || t.initializing}
         </p>
 

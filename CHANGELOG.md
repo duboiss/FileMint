@@ -4,6 +4,12 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.65](https://github.com/duboiss/FileMint/compare/v1.7.64...v1.7.65) - 2026-12-27
+
+### Changed
+
+- [refactor: deduplicate SECURITY.md, add .editorconfig, split UI panels, lazy-load bundle](https://github.com/duboiss/FileMint/commit/9f252274ed435232edcf3d9ede1835ea25a8e473)
+
 ## [1.7.64](https://github.com/duboiss/FileMint/compare/v1.7.63...v1.7.64) - 2026-12-27
 
 ### Changed

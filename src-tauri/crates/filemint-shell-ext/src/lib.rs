@@ -201,7 +201,7 @@ mod shell_ext {
                                 }
                             }
                             windows::Win32::System::Com::CoTaskMemFree(Some(
-                                pwstr.as_ptr() as *const c_void,
+                                pwstr.as_ptr() as *const c_void
                             ));
                         }
                     }

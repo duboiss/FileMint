@@ -4,6 +4,12 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.66](https://github.com/duboiss/FileMint/compare/v1.7.65...v1.7.66) - 2026-12-27
+
+### Fixed
+
+- [fix(windows): format explorer /select raw_arg properly for spaced paths](https://github.com/duboiss/FileMint/commit/59b59397f978b255378bb939c6ab83708f18e8e3)
+
 ## [1.7.65](https://github.com/duboiss/FileMint/compare/v1.7.64...v1.7.65) - 2026-12-27
 
 ### Changed

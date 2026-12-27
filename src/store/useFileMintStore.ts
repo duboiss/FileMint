@@ -2886,6 +2886,7 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
           downloadUrl: info.download_url,
           assetName: info.asset_name,
           version: info.latest_version,
+          expectedSha256: info.sha256 ?? null,
         });
         set({
           updateDownloading: false,

@@ -160,6 +160,7 @@ export interface UpdateInfo {
   download_url?: string | null;
   asset_name?: string | null;
   asset_size?: number | null;
+  sha256?: string | null;
   is_downloaded?: boolean;
 }
 

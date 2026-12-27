@@ -1356,7 +1356,7 @@ dependencies = [
 
 [[package]]
 name = "filemint"
-version = "1.7.61"
+version = "1.7.62"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1372,6 +1372,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -1387,7 +1388,7 @@ dependencies = [
 
 [[package]]
 name = "filemint-shell-ext"
-version = "1.7.61"
+version = "1.7.62"
 dependencies = [
  "serde_json",
  "windows 0.58.0",

@@ -264,8 +264,16 @@ pub async fn download_update(
     download_url: String,
     asset_name: String,
     version: String,
+    expected_sha256: Option<String>,
 ) -> Result<(), String> {
-    update_checker::download_update(&app, &download_url, &asset_name, &version).await
+    update_checker::download_update(
+        &app,
+        &download_url,
+        &asset_name,
+        &version,
+        expected_sha256.as_deref(),
+    )
+    .await
 }
 
 #[tauri::command]
@@ -279,9 +287,17 @@ pub async fn download_and_install_update(
     download_url: String,
     asset_name: String,
     version: Option<String>,
+    expected_sha256: Option<String>,
 ) -> Result<(), String> {
     let ver = version.as_deref().unwrap_or("");
-    update_checker::download_and_install(&app, &download_url, &asset_name, ver).await
+    update_checker::download_and_install(
+        &app,
+        &download_url,
+        &asset_name,
+        ver,
+        expected_sha256.as_deref(),
+    )
+    .await
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1,4 +1,6 @@
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
@@ -13,6 +15,8 @@ pub struct UpdateInfo {
     pub download_url: Option<String>,
     pub asset_name: Option<String>,
     pub asset_size: Option<u64>,
+    #[serde(default)]
+    pub sha256: Option<String>,
     pub is_downloaded: bool,
 }
 
@@ -20,6 +24,8 @@ pub struct UpdateInfo {
 pub struct PendingUpdate {
     pub version: String,
     pub installer_path: String,
+    #[serde(default)]
+    pub sha256: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -70,14 +76,90 @@ pub fn read_pending_update() -> Option<PendingUpdate> {
     None
 }
 
-pub fn save_pending_update(version: &str, installer_path: &Path) {
+pub fn save_pending_update(version: &str, installer_path: &Path, sha256: Option<&str>) {
     let pending = PendingUpdate {
         version: version.to_string(),
         installer_path: installer_path.to_string_lossy().to_string(),
+        sha256: sha256.map(|s| s.to_ascii_lowercase()),
     };
     if let Ok(json) = serde_json::to_string(&pending) {
         let _ = std::fs::write(get_pending_update_file(), json);
     }
+}
+
+pub fn is_valid_sha256_hex(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Parses standard `sha256sum` output (`<hash>  <filename>` or `<hash> *<filename>`)
+/// and returns the lowercased SHA-256 hex digest matching `asset_name`.
+pub fn parse_checksum_for_asset(checksums_text: &str, asset_name: &str) -> Option<String> {
+    let target = Path::new(asset_name)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or(asset_name);
+
+    for raw_line in checksums_text.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let mut parts = line.splitn(2, char::is_whitespace);
+        let hash = parts.next()?.trim();
+        let file_part = parts.next()?.trim().trim_start_matches('*');
+        let normalized_file = file_part.trim_start_matches("./").trim_start_matches(".\\");
+        let file_base = Path::new(normalized_file)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or(normalized_file);
+
+        if is_valid_sha256_hex(hash) && (normalized_file == target || file_base == target) {
+            return Some(hash.to_ascii_lowercase());
+        }
+    }
+    None
+}
+
+fn bytes_to_hex(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        let _ = write!(&mut out, "{:02x}", b);
+    }
+    out
+}
+
+pub fn compute_file_sha256(path: &Path) -> Result<String, String> {
+    let mut file =
+        std::fs::File::open(path).map_err(|e| format!("Impossible d'ouvrir le fichier : {}", e))?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("Erreur de lecture lors du calcul SHA-256 : {}", e))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(bytes_to_hex(&hasher.finalize()))
+}
+
+fn verify_file_sha256(path: &Path, expected_sha256: &str) -> Result<(), String> {
+    let expected = expected_sha256.trim().to_ascii_lowercase();
+    if !is_valid_sha256_hex(&expected) {
+        return Err("Empreinte SHA-256 attendue invalide.".to_string());
+    }
+    let actual = compute_file_sha256(path)?;
+    if actual != expected {
+        return Err(format!(
+            "Vérification d'intégrité SHA-256 échouée (attendu: {}..., reçu: {}...).",
+            &expected[..12],
+            &actual[..12]
+        ));
+    }
+    Ok(())
 }
 
 pub fn clear_pending_update() {
@@ -135,6 +217,41 @@ pub async fn check_for_updates(current_version: &str) -> Option<UpdateInfo> {
         }
     });
 
+    let sha256 = if let Some(asset) = target_asset {
+        let checksum_asset = release.assets.iter().find(|a| {
+            matches!(
+                a.name.to_ascii_lowercase().as_str(),
+                "checksums.txt" | "sha256sums.txt" | "sha256sums"
+            )
+        });
+        if let Some(cs) = checksum_asset {
+            if cs
+                .browser_download_url
+                .starts_with("https://github.com/duboiss/FileMint/releases/")
+            {
+                if let Ok(cs_res) = client.get(&cs.browser_download_url).send().await {
+                    if cs_res.status().is_success() {
+                        if let Ok(cs_text) = cs_res.text().await {
+                            parse_checksum_for_asset(&cs_text, &asset.name)
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
     Some(UpdateInfo {
         has_update,
         latest_version: latest_tag.to_string(),
@@ -142,6 +259,7 @@ pub async fn check_for_updates(current_version: &str) -> Option<UpdateInfo> {
         download_url: target_asset.map(|a| a.browser_download_url.clone()),
         asset_name: target_asset.map(|a| a.name.clone()),
         asset_size: target_asset.map(|a| a.size),
+        sha256,
         is_downloaded,
     })
 }
@@ -151,6 +269,7 @@ pub async fn download_update(
     download_url: &str,
     asset_name: &str,
     version: &str,
+    expected_sha256: Option<&str>,
 ) -> Result<(), String> {
     // [SEC-03] Validate download URL strictly
     if !download_url.starts_with("https://github.com/duboiss/FileMint/releases/") {
@@ -190,6 +309,7 @@ pub async fn download_update(
 
     let total_bytes = response.content_length().unwrap_or(0);
     let mut downloaded_bytes: u64 = 0;
+    let mut hasher = Sha256::new();
 
     let update_dir = get_update_dir();
     let installer_path = update_dir.join(file_name);
@@ -212,6 +332,7 @@ pub async fn download_update(
             .await
             .map_err(|e| format!("Erreur lors de la réception des données : {}", e))?
         {
+            hasher.update(&chunk);
             file.write_all(&chunk)
                 .await
                 .map_err(|e| format!("Erreur lors de l'écriture du fichier : {}", e))?;
@@ -242,7 +363,20 @@ pub async fn download_update(
         drop(file);
     }
 
-    save_pending_update(version, &installer_path);
+    let actual_sha256 = bytes_to_hex(&hasher.finalize());
+    if let Some(expected_raw) = expected_sha256 {
+        let expected = expected_raw.trim().to_ascii_lowercase();
+        if !expected.is_empty() && (!is_valid_sha256_hex(&expected) || actual_sha256 != expected) {
+            let _ = std::fs::remove_file(&installer_path);
+            clear_pending_update();
+            return Err(format!(
+                "Vérification d'intégrité SHA-256 échouée : le fichier téléchargé a été supprimé (reçu: {}...).",
+                &actual_sha256[..12]
+            ));
+        }
+    }
+
+    save_pending_update(version, &installer_path, Some(&actual_sha256));
 
     let _ = app.emit(
         "filemint://update-download-progress",
@@ -453,6 +587,14 @@ pub fn install_update_and_restart(app: &AppHandle) -> Result<(), String> {
         return Err("Le fichier d'installation est introuvable.".to_string());
     }
 
+    if let Some(ref expected) = pending.sha256 {
+        if let Err(err) = verify_file_sha256(&installer_path, expected) {
+            clear_pending_update();
+            let _ = std::fs::remove_file(&installer_path);
+            return Err(err);
+        }
+    }
+
     clear_pending_update();
 
     launch_installer_detached(&installer_path)?;
@@ -469,6 +611,13 @@ pub fn apply_pending_update_on_startup() -> bool {
             let installer_path = PathBuf::from(&pending.installer_path);
             let update_dir = get_update_dir();
             if installer_path.starts_with(&update_dir) && installer_path.exists() {
+                if let Some(ref expected) = pending.sha256 {
+                    if verify_file_sha256(&installer_path, expected).is_err() {
+                        clear_pending_update();
+                        let _ = std::fs::remove_file(&installer_path);
+                        return false;
+                    }
+                }
                 clear_pending_update();
                 if launch_installer_detached(&installer_path).is_ok() {
                     return true;
@@ -489,6 +638,7 @@ pub async fn download_and_install(
     download_url: &str,
     asset_name: &str,
     version: &str,
+    expected_sha256: Option<&str>,
 ) -> Result<(), String> {
     let ver = if !version.trim().is_empty() {
         version.trim()
@@ -501,7 +651,7 @@ pub async fn download_and_install(
             .next()
             .unwrap_or("")
     };
-    download_update(app, download_url, asset_name, ver).await?;
+    download_update(app, download_url, asset_name, ver, expected_sha256).await?;
     install_update_and_restart(app)
 }
 
@@ -565,5 +715,55 @@ mod tests {
 
         let dev_exe = Path::new("/Users/alice/projects/filemint/target/debug/filemint");
         assert_eq!(find_macos_app_bundle(dev_exe), None);
+    }
+
+    #[test]
+    fn test_parse_checksum_for_asset() {
+        let valid_hash = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
+        let valid_hash_upper = "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855";
+        let text = format!(
+            "# SHA256 checksums\n\
+             {}  FileMint_1.7.62_x64-setup.exe\n\
+             {} *./FileMint_1.7.62_aarch64.dmg\n\
+             not_a_hash  FileMint_bad.AppImage\n",
+            valid_hash, valid_hash_upper
+        );
+
+        assert_eq!(
+            parse_checksum_for_asset(&text, "FileMint_1.7.62_x64-setup.exe"),
+            Some(valid_hash.to_string())
+        );
+        assert_eq!(
+            parse_checksum_for_asset(&text, "FileMint_1.7.62_aarch64.dmg"),
+            Some(valid_hash_upper.to_ascii_lowercase())
+        );
+        assert_eq!(
+            parse_checksum_for_asset(&text, "FileMint_bad.AppImage"),
+            None
+        );
+        assert_eq!(parse_checksum_for_asset(&text, "missing.exe"), None);
+    }
+
+    #[test]
+    fn test_compute_and_verify_file_sha256() {
+        let path = std::env::temp_dir().join(format!(
+            "filemint_sha256_test_{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        std::fs::write(&path, b"hello").unwrap();
+
+        let expected = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
+        assert_eq!(compute_file_sha256(&path).unwrap(), expected);
+        assert!(verify_file_sha256(&path, expected).is_ok());
+        assert!(verify_file_sha256(
+            &path,
+            "0000000000000000000000000000000000000000000000000000000000000000"
+        )
+        .is_err());
+
+        let _ = std::fs::remove_file(&path);
     }
 }

@@ -6,7 +6,7 @@ members = [
 
 [package]
 name = "filemint"
-version = "1.7.61"
+version = "1.7.62"
 description = "FileMint - Local file optimizer and converter"
 authors = ["FileMint Team"]
 license = "MIT"
@@ -37,6 +37,7 @@ flate2 = "1.0"
 chrono = "0.4"
 dirs = "6.0"
 semver = "1.0"
+sha2 = "0.11"
 
 # Image processing (pure Rust codecs)
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "tiff", "avif"] }

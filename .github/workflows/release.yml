@@ -158,6 +158,54 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Generate and Upload SHA-256 Checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          rm -rf release_assets checksums.txt
+          mkdir -p release_assets
+
+          # Download all non-checksum assets uploaded to this exact release ID
+          ASSET_LIST=$(gh api "repos/${REPO}/releases/${RELEASE_ID}/assets" \
+            --jq '.[] | select((.name | ascii_downcase) != "checksums.txt") | "\(.id)\t\(.name)"')
+
+          if [ -z "$ASSET_LIST" ]; then
+            echo "No release assets found for release ${RELEASE_ID}."
+            exit 0
+          fi
+
+          while IFS=$'\t' read -r asset_id asset_name; do
+            echo "Downloading ${asset_name} (ID: ${asset_id})..."
+            gh api -H "Accept: application/octet-stream" \
+              "repos/${REPO}/releases/assets/${asset_id}" > "release_assets/${asset_name}"
+          done <<< "$ASSET_LIST"
+
+          (cd release_assets && sha256sum -- * > ../checksums.txt)
+          echo "=== Generated checksums.txt ==="
+          cat checksums.txt
+
+          # Remove any stale checksums.txt asset before uploading the fresh one
+          OLD_CS_ID=$(gh api "repos/${REPO}/releases/${RELEASE_ID}/assets" \
+            --jq '.[] | select((.name | ascii_downcase) == "checksums.txt") | .id' | head -n 1 || true)
+          if [ -n "$OLD_CS_ID" ]; then
+            gh api -X DELETE "repos/${REPO}/releases/assets/${OLD_CS_ID}" || true
+          fi
+
+          UPLOAD_URL=$(gh api "repos/${REPO}/releases/${RELEASE_ID}" \
+            --jq '.upload_url' | sed 's/{?name,label}//')
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: text/plain; charset=utf-8" \
+            --data-binary @checksums.txt \
+            "${UPLOAD_URL}?name=checksums.txt" > /dev/null
+          echo "Uploaded checksums.txt to release ${RELEASE_ID}."
+
       - name: Publish Draft Release with Commits Changelog
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -195,6 +243,17 @@ jobs:
             if [ -n "$COMMIT_LIST" ] && [[ "$CURRENT_BODY" != *"### Commits"* ]]; then
               echo "### Commits"
               echo "$COMMIT_LIST"
+              echo ""
+            fi
+
+            if [ -s checksums.txt ] && [[ "$CURRENT_BODY" != *"SHA-256 Checksums"* ]]; then
+              echo "<details>"
+              echo "<summary>SHA-256 Checksums</summary>"
+              echo ""
+              echo '```text'
+              cat checksums.txt
+              echo '```'
+              echo "</details>"
             fi
           } > release_notes.md
 

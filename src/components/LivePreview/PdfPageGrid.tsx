@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useFileMintStore } from '../../store/useFileMintStore';
+import { useFileMintStore, isTauriEnv } from '../../store/useFileMintStore';
 import {
   loadPdfDocument,
   renderPdfPageFromDoc,
@@ -60,7 +60,36 @@ export const PdfPageGrid: React.FC = () => {
           });
           pdfBytes = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
         } catch {
-          // Mock / Fallback if running outside Tauri
+          if (!isTauriEnv()) {
+            const total = Math.max(1, activePdfTotalPages || 3);
+            const demoThumbs: Record<number, string> = {};
+            const safeTitle = activeFile.name.replace(/[<>&"]/g, '');
+            for (let p = 1; p <= total; p++) {
+              const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="594" viewBox="0 0 420 594">
+                <rect width="420" height="594" fill="#ffffff"/>
+                <rect x="36" y="42" width="348" height="28" rx="6" fill="#e2e8f0"/>
+                <rect x="36" y="92" width="220" height="14" rx="4" fill="#cbd5e1"/>
+                <rect x="36" y="122" width="348" height="10" rx="3" fill="#f1f5f9"/>
+                <rect x="36" y="142" width="320" height="10" rx="3" fill="#f1f5f9"/>
+                <rect x="36" y="162" width="340" height="10" rx="3" fill="#f1f5f9"/>
+                <rect x="36" y="198" width="348" height="180" rx="10" fill="${p === 1 ? '#e0f2fe' : p === 2 ? '#dcfce7' : '#f3e8ff'}"/>
+                <text x="210" y="286" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#475569" text-anchor="middle">${safeTitle}</text>
+                <text x="210" y="312" font-family="system-ui,sans-serif" font-size="13" fill="#64748b" text-anchor="middle">Page ${p} / ${total}</text>
+                <rect x="36" y="408" width="348" height="10" rx="3" fill="#f1f5f9"/>
+                <rect x="36" y="428" width="290" height="10" rx="3" fill="#f1f5f9"/>
+                <rect x="36" y="448" width="330" height="10" rx="3" fill="#f1f5f9"/>
+                <rect x="36" y="468" width="260" height="10" rx="3" fill="#f1f5f9"/>
+                <text x="210" y="556" font-family="monospace" font-size="11" fill="#94a3b8" text-anchor="middle">— ${p} —</text>
+              </svg>`;
+              demoThumbs[p] = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+            }
+            if (!isCancelled) {
+              setPageThumbnails(demoThumbs);
+              setActivePdfTotalPages(total);
+              setLoading(false);
+            }
+            return;
+          }
           const res = await fetch(activeFile.path);
           const buf = await res.arrayBuffer();
           pdfBytes = new Uint8Array(buf);

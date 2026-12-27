@@ -87,6 +87,11 @@ server.listen(PORT, async () => {
       desc: 'PDF optimization profiles',
     },
     {
+      name: 'pdf-to-image.png',
+      url: `http://localhost:${PORT}/?demo=pdf-to-image&lang=en`,
+      desc: 'PDF to image conversion (JPG, JPEG, PNG, WebP)',
+    },
+    {
       name: 'results-summary.png',
       url: `http://localhost:${PORT}/?demo=results&lang=en`,
       desc: 'Batch processing results and savings summary',

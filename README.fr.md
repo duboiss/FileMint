@@ -12,6 +12,8 @@
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/Language-English-lightgrey" alt="English version" /></a>
   <a href="README.fr.md"><img src="https://img.shields.io/badge/Langue-Français-10b981" alt="Version française" /></a>
+  <a href="README.es.md"><img src="https://img.shields.io/badge/Idioma-Español-lightgrey" alt="Versión en español" /></a>
+  <a href="README.de.md"><img src="https://img.shields.io/badge/Sprache-Deutsch-lightgrey" alt="Deutsche Version" /></a>
 </p>
 
 <p align="center">
@@ -20,8 +22,8 @@
   <a href="https://github.com/duboiss/FileMint/actions/workflows/codeql.yml"><img src="https://github.com/duboiss/FileMint/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
   <img src="https://img.shields.io/badge/Vibe%20Coded-with%20AI-8b5cf6?logo=sparkles&logoColor=white" alt="Vibe Coded" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
-  <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-v2-24c8db?logo=tauri&logoColor=white" alt="Tauri v2" /></a>
-  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.80+-orange?logo=rust&logoColor=white" alt="Rust 1.80+" /></a>
+  <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-2.13-24c8db?logo=tauri&logoColor=white" alt="Tauri 2.13" /></a>
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.99-orange?logo=rust&logoColor=white" alt="Rust 1.99" /></a>
 </p>
 
 <p align="center">
@@ -38,16 +40,19 @@
 - **🔒 100 % Local & Privé :** Zéro cloud, aucun compte, aucune télémétrie. Vos fichiers ne quittent jamais votre machine.
 - **⚡ Performance Native :** Moteur d'optimisation d'images et PDF multi-threadé en Rust (`image`, `oxipng`, `lopdf`, `rayon`).
 - **🛡️ Non Destructif :** Vos originaux restent intacts ; sorties vers des sous-dossiers dédiés avec gestion anti-écrasement.
-- **👁️ Comparateur Temps Réel :** Curseur avant/après interactif et calcul instantané du gain en mémoire.
-- **🪟 Intégration Système Complète :** Menu contextuel Windows (moderne & classique), dossiers surveillés, macOS et Linux.
+- **👁️ Comparateur Temps Réel :** Affichage côte à côte véritable et curseur avant/après interactif avec estimation en mémoire.
+- **🌍 Interface Multilingue :** Disponible en **français**, **anglais**, **espagnol** et **allemand**.
+- **🪟 Intégration Système Complète :** Menu contextuel Windows (moderne & classique), mise à jour automatique `.app` sur macOS, dossiers surveillés et support Linux.
 
 ---
 
 ## 📸 Aperçu de l'Interface
 
-| Écran d'accueil & Dépôt | Profils de compression PDF | Bilan & Économies disque |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/dropzone.png" alt="Dépôt" width="280" /> | <img src="docs/screenshots/pdf-compression.png" alt="Profils PDF" width="280" /> | <img src="docs/screenshots/results-summary.png" alt="Bilan" width="280" /> |
+| Écran d'accueil & Dépôt | Profils de compression PDF |
+|:---:|:---:|
+| <img src="docs/screenshots/dropzone.png" alt="Dépôt" width="420" /> | <img src="docs/screenshots/pdf-compression.png" alt="Profils de compression PDF" width="420" /> |
+| **Conversion PDF vers Image** | **Bilan & Économies disque** |
+| <img src="docs/screenshots/pdf-to-image.png" alt="Conversion PDF vers image" width="420" /> | <img src="docs/screenshots/results-summary.png" alt="Bilan" width="420" /> |
 
 ---
 
@@ -55,19 +60,24 @@
 
 ### 🖼️ Optimisation & Conversion d'Images
 - **Dimensions & Géométrie Intelligente :** Pixels, pourcentages, limitation maximale (*Max bounds*) avec synchronisation du ratio, rotations (90°/180°/270°), miroirs et effets de couleur (Niveaux de gris, Sépia, Négatif / Inversé, Noir & Blanc pur seuillé). La détection sémantique reconnaît intelligemment 100% et les dimensions d'origine.
-- **Estimation Empirique en Direct :** Calcul en temps réel par encodage en mémoire sous Rust fournissant une prévision précise du poids (`~413.5 Ko [-58%]`) avec infobulle explicative au survol.
+- **Estimation Empirique en Direct :** Calcul en temps réel par encodage en mémoire sous Rust fournissant une prévision fiable du poids avec infobulle explicative au survol.
 - **Mode Taille Cible (Ko / Mo max) :** Fixez un plafond strict (200 Ko, 500 Ko, 1 Mo, 2 Mo, 5 Mo, sur-mesure). FileMint détermine la qualité optimale et le sous-échantillonnage Lanczos par dichotomie.
 - **Qualité & Sans perte :** Curseur 10–100, préréglages rapides (Aucun, Web, Qualité, Léger), mode sans perte (PNG/WebP), ou débrayage complet de la compression pour les conversions bit-à-bit.
 - **Profils Personnalisés (Import / Export) :** Sauvegardez vos propres préréglages, exportez-les au format JSON et importez-les d'une machine à l'autre.
-- **Vie privée & Métadonnées :** Suppression sélective des coordonnées GPS ou nettoyage EXIF intégral.
+- **Vie privée & Métadonnées :** Suppression sélective des coordonnées GPS ou nettoyage EXIF intégral, avec préservation EXIF sur WebP.
 - **Formats :** JPEG, PNG (avec transparence), WebP, AVIF, BMP, GIF et TIFF.
 
-### 📄 Suite Complète PDF (Compression, Fusion, Découpage)
+### 📄 Suite Complète PDF (Compression, Fusion, Découpage & Conversion en Images)
 - **3 Profils Dédiés :** *Lisible* (~200–250 DPI), *Équilibré* (~150 DPI) et *Compact* (~100 DPI).
 - **Compression par Taille Cible :** Respectez les limites de poids imposées par les portails administratifs et courriels.
 - **Optimisation Structurelle :** Recompression FlateDecode et nettoyage d'objets sans altérer les textes sélectionnables ni les liens vectoriels.
 - **Fusion de PDF :** Combinez plusieurs documents PDF en un fichier unique ordonné avec nommage personnalisé et décompte des pages en direct.
-- **Découpage & Extraction de Pages :** Grille visuelle de vignettes des pages, sélection par plages (ex: `1, 3-5`), extraction dans un PDF dédié ou découpage de toutes les pages en fichiers distincts.
+- **Découpage & Extraction de Pages :** Grille visuelle de vignettes des pages, sélection par plages (ex : `1, 3-5, pairs, impairs`), extraction dans un PDF dédié ou découpage de toutes les pages en fichiers distincts.
+- **Conversion PDF vers Image (`JPG`, `JPEG`, `PNG`, `WebP`) :** Exportez tout ou partie des pages du PDF actif en fichiers image haute fidélité :
+  - Extension exacte au choix : **`JPG`**, **`JPEG`**, **`PNG`** ou **`WebP`**.
+  - Choix de la résolution (**72 / 150 / 200 / 300 DPI**) avec aperçu des dimensions réelles en pixels.
+  - Réglage de la qualité (10–100 %), mode **WebP sans perte**, et option **fond transparent** (`PNG` / `WebP`).
+  - Nommage automatique avec zéro initial (`{nom}_page_01.{ext}`) pour un tri naturel dans l'Explorateur.
 
 ### 📂 Dossiers de Surveillance Automatique
 - **Surveillance Multi-Dossiers :** Configurez autant de dossiers surveillés que vous le souhaitez, avec exécution asynchrone indépendante en arrière-plan.
@@ -89,17 +99,17 @@ Téléchargez la dernière version sur la page [**GitHub Releases**](https://git
 | Système d'exploitation | Formats disponibles |
 |---|---|
 | **Windows** (10 / 11) | Installateur NSIS (`.exe`) |
-| **macOS** (Apple Silicon & Intel) | Image disque (`.dmg`) |
+| **macOS** (Apple Silicon & Intel) | Image disque (`.dmg`) avec mise à jour automatique intégrée |
 | **Linux** (Debian, Ubuntu, etc.) | Paquet `.deb` & binaire autonome `.AppImage` |
 
 > [!TIP]
 > **Avertissement Windows SmartScreen :** En tant que logiciel open source sans certificat payant d'entreprise, Windows peut afficher un écran bleu au premier lancement. Cliquez sur **« Informations complémentaires »** puis **« Exécuter quand même »**.
 >
-> **Avertissement macOS Gatekeeper (Message « L'application est endommagée ») :** En l'absence de certificat payant Apple Developer ID, macOS place l'application téléchargée en quarantaine et peut afficher *"FileMint.app est endommagé et ne peut pas être ouvert"*. Pour la débloquer, ouvrez le Terminal et exécutez simplement :
+> **Avertissement macOS Gatekeeper (Première installation) :** En l'absence de certificat payant Apple Developer ID, macOS place l'application téléchargée en quarantaine lors de la première installation. Si macOS affiche *"FileMint.app est endommagé et ne peut pas être ouvert"*, ouvrez le Terminal et exécutez :
 > ```bash
 > xattr -cr /Applications/FileMint.app
 > ```
-> Puis relancez FileMint normalement.
+> Les mises à jour suivantes remplacent ensuite automatiquement `FileMint.app` depuis le DMG, retirent la quarantaine et relancent l'application sans glisser-déposer manuel.
 
 ---
 

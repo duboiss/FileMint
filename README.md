@@ -12,6 +12,8 @@
 <p align="center">
   <a href="README.md"><img src="https://img.shields.io/badge/Language-English-10b981" alt="English version" /></a>
   <a href="README.fr.md"><img src="https://img.shields.io/badge/Langue-Français-lightgrey" alt="Version française" /></a>
+  <a href="README.es.md"><img src="https://img.shields.io/badge/Idioma-Español-lightgrey" alt="Versión en español" /></a>
+  <a href="README.de.md"><img src="https://img.shields.io/badge/Sprache-Deutsch-lightgrey" alt="Deutsche Version" /></a>
 </p>
 
 <p align="center">
@@ -20,8 +22,8 @@
   <a href="https://github.com/duboiss/FileMint/actions/workflows/codeql.yml"><img src="https://github.com/duboiss/FileMint/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
   <img src="https://img.shields.io/badge/Vibe%20Coded-with%20AI-8b5cf6?logo=sparkles&logoColor=white" alt="Vibe Coded" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
-  <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-v2-24c8db?logo=tauri&logoColor=white" alt="Tauri v2" /></a>
-  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.80+-orange?logo=rust&logoColor=white" alt="Rust 1.80+" /></a>
+  <a href="https://tauri.app/"><img src="https://img.shields.io/badge/Tauri-2.13-24c8db?logo=tauri&logoColor=white" alt="Tauri 2.13" /></a>
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-1.99-orange?logo=rust&logoColor=white" alt="Rust 1.99" /></a>
 </p>
 
 <p align="center">
@@ -38,16 +40,19 @@
 - **🔒 100% Local & Private:** No cloud, no account, zero telemetry. Files never leave your machine.
 - **⚡ Native Rust Engine:** Multi-threaded image & PDF optimization (`image`, `oxipng`, `lopdf`, `rayon`).
 - **🛡️ Non-Destructive:** Source files are untouched; outputs go to dedicated subfolders with collision detection.
-- **👁️ Live Visual Diff:** Real-time side-by-side comparison slider with in-memory savings calculation.
-- **🪟 Deep OS Integration:** Windows context menu (modern & classic), watch folders, macOS & Linux support.
+- **👁️ Live Visual Diff:** True side-by-side preview and interactive comparison slider with in-memory savings calculation.
+- **🌍 Multilingual Interface:** Available in **English**, **French**, **Spanish**, and **German**.
+- **🪟 Deep OS Integration:** Windows context menu (modern & classic), automatic macOS in-app `.app` updates, watch folders, and Linux support.
 
 ---
 
 ## 📸 Interface Overview
 
-| Drag & Drop Home | PDF Compression Profiles | Batch Results & Savings |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/dropzone.png" alt="Dropzone" width="280" /> | <img src="docs/screenshots/pdf-compression.png" alt="PDF Profiles" width="280" /> | <img src="docs/screenshots/results-summary.png" alt="Batch Results" width="280" /> |
+| Drag & Drop Home | PDF Compression Profiles |
+|:---:|:---:|
+| <img src="docs/screenshots/dropzone.png" alt="Dropzone" width="420" /> | <img src="docs/screenshots/pdf-compression.png" alt="PDF Compression Profiles" width="420" /> |
+| **PDF to Image Conversion** | **Batch Results & Savings** |
+| <img src="docs/screenshots/pdf-to-image.png" alt="PDF to Image Conversion" width="420" /> | <img src="docs/screenshots/results-summary.png" alt="Batch Results" width="420" /> |
 
 ---
 
@@ -55,19 +60,24 @@
 
 ### 🖼️ Image Optimization & Conversion
 - **Smart Sizing & Semantic Geometry:** Pixel dimensions, percentages, max bounds with aspect ratio sync, rotations (90°/180°/270°), flips, and color effects (Grayscale, Sepia, Invert, Pure B&W thresholding). Intelligent semantic detection recognizes 100% and matching original dimensions as non-resizing.
-- **Live Empirical Weight Estimation:** Real-time in-memory encoding in Rust provides responsive, empirical size forecasts (`~413.5 KB [-58%]`) with informative hover tooltips.
+- **Live Empirical Weight Estimation:** Real-time in-memory encoding in Rust provides responsive, empirical size forecasts with informative hover tooltips.
 - **Target Size Mode (Max KB/MB):** Set a strict file ceiling (200 KB, 500 KB, 1 MB, 2 MB, 5 MB, or custom). FileMint automatically determines optimal quality and Lanczos downscaling via binary search.
 - **Quality & Lossless:** Continuous slider (10–100), quick presets (None, Web, Quality, Light), lossless PNG/WebP, or bypass compression toggle for bit-exact conversions.
 - **Custom Profiles (Import / Export):** Save personal workflows, export presets to JSON, and import them across machines.
-- **Privacy Sanitization:** Selective GPS stripping (keeps camera settings) or complete EXIF scrub.
+- **Privacy Sanitization:** Selective GPS stripping (keeps camera settings) or complete EXIF scrub, including WebP EXIF preservation.
 - **Formats:** JPEG, PNG (with alpha), WebP, AVIF, BMP, GIF, and TIFF.
 
-### 📄 Comprehensive PDF Suite (Compress, Merge, Split)
+### 📄 Comprehensive PDF Suite (Compress, Merge, Split & Convert to Images)
 - **3 Compression Profiles:** *Readable* (~200–250 DPI), *Balanced* (~150 DPI), and *Compact* (~100 DPI).
 - **Target Size Optimization:** Fit PDFs under upload thresholds for government or career portals.
 - **Structural Optimization:** FlateDecode recompression and object cleanup without altering selectable text or vector typography.
 - **PDF Merge:** Merge multiple PDF files into a single ordered document with custom naming and real-time page count.
-- **PDF Split & Page Extraction:** Visual interactive page thumbnail grid, custom page ranges (e.g. `1, 3-5`), and one-click split-all or single-document extraction.
+- **PDF Split & Page Extraction:** Visual interactive page thumbnail grid, custom page ranges (e.g. `1, 3-5, even, odd`), and one-click split-all or single-document extraction.
+- **PDF to Image Conversion (`JPG`, `JPEG`, `PNG`, `WebP`):** Export selected or all pages of the active PDF as high-fidelity images:
+  - Choose exact output extension: **`JPG`**, **`JPEG`**, **`PNG`**, or **`WebP`**.
+  - Select rendering resolution (**72 / 150 / 200 / 300 DPI**) with real-time pixel dimension preview.
+  - Adjust encoding quality (10–100%), enable **lossless WebP**, or preserve **transparent backgrounds** (`PNG` / `WebP`).
+  - Automatic zero-padded naming (`{name}_page_01.{ext}`) for clean explorer sorting.
 
 ### 📂 Automatic Watch Folders
 - **Multi-Folder Background Monitoring:** Configure unlimited watched folders running concurrently in the background.
@@ -89,17 +99,17 @@ Visit [**GitHub Releases**](https://github.com/duboiss/FileMint/releases) to dow
 | Operating System | Available Formats |
 |---|---|
 | **Windows** (10 / 11) | NSIS Installer (`.exe`) |
-| **macOS** (Apple Silicon & Intel) | Disk Image (`.dmg`) |
+| **macOS** (Apple Silicon & Intel) | Disk Image (`.dmg`) with automatic in-app update |
 | **Linux** (Debian, Ubuntu, etc.) | `.deb` package & standalone `.AppImage` |
 
 > [!TIP]
 > **Windows SmartScreen Notice:** As open-source software without an expensive enterprise certificate, Windows may show a standard SmartScreen prompt on first run. Click **"More info"** then **"Run anyway"**.
 >
-> **macOS Gatekeeper Notice ("App is damaged" message):** As FileMint is free and open-source without an expensive Apple Developer ID signature, macOS quarantines downloaded apps. If macOS displays *"FileMint.app is damaged and can't be opened"*, open Terminal and run:
+> **macOS Gatekeeper Notice (First Install):** As FileMint is free and open-source without an expensive Apple Developer ID signature, macOS quarantines downloaded apps on first install. If macOS displays *"FileMint.app is damaged and can't be opened"*, open Terminal and run:
 > ```bash
 > xattr -cr /Applications/FileMint.app
 > ```
-> Then launch FileMint normally.
+> Subsequent in-app updates automatically mount the DMG, replace `FileMint.app`, clear the quarantine flag, and relaunch the app without manual drag-and-drop.
 
 ---
 

@@ -81,9 +81,26 @@ export const App: React.FC = () => {
       } else if (demo === 'image' || demo === 'config') {
         useFileMintStore.getState().addDemoFiles();
         useFileMintStore.setState({ showWelcomeModal: false, activePreviewIndex: 0 });
+        useFileMintStore.getState().applyCustomProfile('preset_web');
       } else if (demo === 'pdf') {
         useFileMintStore.getState().addDemoFiles();
-        useFileMintStore.setState({ showWelcomeModal: false, activePreviewIndex: 1 });
+        useFileMintStore.setState({
+          showWelcomeModal: false,
+          activePreviewIndex: 1,
+          pdfToolMode: 'compress',
+        });
+        useFileMintStore.getState().refreshPreview();
+      } else if (demo === 'pdf-to-image') {
+        useFileMintStore.getState().addDemoFiles();
+        useFileMintStore.setState({
+          showWelcomeModal: false,
+          activePreviewIndex: 1,
+          pdfToolMode: 'to_image',
+          activePdfTotalPages: 3,
+          selectedPdfPages: [1, 2, 3],
+          pdfPageRangeInput: '1-3',
+          activePdfPageSizePt: { width: 595, height: 842 },
+        });
       } else if (demo === 'results') {
         useFileMintStore.getState().addDemoFiles();
         useFileMintStore.setState({

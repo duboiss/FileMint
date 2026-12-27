@@ -380,17 +380,38 @@ pub fn commit_temp_file(temp_path: &Path, final_path: &Path, guard: TempFileGuar
     Ok(())
 }
 
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn normalize_windows_path(path: &Path) -> String {
+    let raw = path.to_string_lossy();
+    let stripped = raw.strip_prefix(r"\\?\").unwrap_or(&raw);
+    stripped.replace('/', "\\").replace('"', "")
+}
+
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn build_windows_explorer_raw_arg(path: &Path, is_file: bool) -> String {
+    let normalized = normalize_windows_path(path);
+    if is_file {
+        // explorer.exe expects /select,"C:\path with spaces\file.jpg" — NOT "/select,C:\..."
+        format!("/select,\"{}\"", normalized)
+    } else {
+        format!("\"{}\"", normalized)
+    }
+}
+
 pub fn open_directory_in_explorer(path: &Path) -> Result<()> {
     #[cfg(target_os = "windows")]
     {
+        use std::os::windows::process::CommandExt;
         use std::process::Command;
-        if path.is_file() {
-            Command::new("explorer")
-                .arg(format!("/select,{}", path.to_string_lossy()))
-                .spawn()?;
+
+        let target = if path.exists() {
+            path
         } else {
-            Command::new("explorer").arg(path).spawn()?;
-        }
+            // Fall back to parent folder if the file was moved/deleted since processing
+            path.parent().unwrap_or(path)
+        };
+        let raw_arg = build_windows_explorer_raw_arg(target, target.is_file());
+        Command::new("explorer.exe").raw_arg(raw_arg).spawn()?;
     }
 
     #[cfg(target_os = "macos")]
@@ -561,5 +582,26 @@ mod tests {
         // Colon, question mark, slash should be sanitized to '_'
         let expanded = expand_naming_pattern("{nom}:version?/{index}", "file", "jpg", &ctx);
         assert_eq!(expanded, "file_version_01");
+    }
+
+    #[test]
+    fn test_windows_explorer_raw_arg_formatting() {
+        let spaced = Path::new(r"\\?\C:/Users/Steven/Mon Dossier/FileMint/Mon PDF_page_01.jpg");
+        assert_eq!(
+            build_windows_explorer_raw_arg(spaced, true),
+            r#"/select,"C:\Users\Steven\Mon Dossier\FileMint\Mon PDF_page_01.jpg""#
+        );
+
+        let dir = Path::new(r"C:/Users/Steven/Mon Dossier/FileMint");
+        assert_eq!(
+            build_windows_explorer_raw_arg(dir, false),
+            r#""C:\Users\Steven\Mon Dossier\FileMint""#
+        );
+
+        let with_comma = Path::new(r"C:\Users\Steven\Documents\Rapport, 2026 (final)_page_02.jpg");
+        assert_eq!(
+            build_windows_explorer_raw_arg(with_comma, true),
+            r#"/select,"C:\Users\Steven\Documents\Rapport, 2026 (final)_page_02.jpg""#
+        );
     }
 }

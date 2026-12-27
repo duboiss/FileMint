@@ -177,7 +177,7 @@ export const PdfConfigPanel: React.FC = () => {
                 })
               }
               className={`py-2 px-3 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                Boolean(pdfOptions.target_size_kb)
+                pdfOptions.target_size_kb
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
                   : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
@@ -187,7 +187,7 @@ export const PdfConfigPanel: React.FC = () => {
           </div>
 
           {/* Target Size mode card */}
-          {Boolean(pdfOptions.target_size_kb) ? (
+          {pdfOptions.target_size_kb ? (
             <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-4">
               <div className="flex justify-between items-center text-xs font-medium">
                 <span className="text-slate-600 dark:text-slate-300 font-semibold flex items-center gap-1.5">

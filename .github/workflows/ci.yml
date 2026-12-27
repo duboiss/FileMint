@@ -29,6 +29,7 @@ jobs:
           node-version: 26
           cache: 'npm'
       - run: npm ci
+      - run: npm run lint
       - run: npm run build
 
   rust-checks:
@@ -81,7 +82,7 @@ jobs:
           workspaces: src-tauri
 
       - name: Cargo Format Check
-        run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
+        run: cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
 
       - name: Cargo Clippy
         run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings

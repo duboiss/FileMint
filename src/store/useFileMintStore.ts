@@ -277,7 +277,7 @@ export const createProfilesExportJson = (profiles: CustomProfile[]): string => {
 };
 
 export const validateAndSanitizeProfiles = (data: unknown): CustomProfile[] | null => {
-  let list: unknown[] = [];
+  let list: unknown[];
   if (Array.isArray(data)) {
     list = data;
   } else if (data && typeof data === 'object' && Array.isArray((data as Record<string, unknown>).profiles)) {
@@ -765,7 +765,7 @@ const generateLocalBrowserPreview = (
     imageOptions.rotation ? `rotate(${imageOptions.rotation}deg)` : ''
   }`;
 
-  let graphicContent = '';
+  let graphicContent: string;
   if (isLogo) {
     graphicContent = `
       <rect width="100%" height="100%" fill="${bgFill}"/>

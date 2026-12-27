@@ -488,6 +488,12 @@ export interface TranslationDictionary {
   watchFolderDisableTooltip: string;
   watchFolderEnableTooltip: string;
   watchFolderSameAsInputError: string;
+  errorBoundaryTitle: string;
+  errorBoundaryDesc: string;
+  errorBoundaryDetails: string;
+  errorBoundaryCopy: string;
+  errorBoundaryCopied: string;
+  errorBoundaryReload: string;
 }
 
 export const translations: Record<Language, TranslationDictionary> = {
@@ -966,6 +972,12 @@ export const translations: Record<Language, TranslationDictionary> = {
     watchFolderDisableTooltip: 'Désactiver ce dossier surveillé',
     watchFolderEnableTooltip: 'Activer ce dossier surveillé',
     watchFolderSameAsInputError: 'Le dossier de sortie ne peut pas être identique au dossier surveillé.',
+    errorBoundaryTitle: 'Une erreur inattendue est survenue',
+    errorBoundaryDesc: 'L’interface a rencontré un problème. Vos fichiers originaux n’ont pas été modifiés.',
+    errorBoundaryDetails: 'Détails techniques',
+    errorBoundaryCopy: 'Copier les détails',
+    errorBoundaryCopied: 'Copié !',
+    errorBoundaryReload: 'Recharger l’application',
   },
 
   en: {
@@ -1443,6 +1455,12 @@ export const translations: Record<Language, TranslationDictionary> = {
     watchFolderDisableTooltip: 'Disable this watched folder',
     watchFolderEnableTooltip: 'Enable this watched folder',
     watchFolderSameAsInputError: 'The output folder cannot be identical to the watched folder.',
+    errorBoundaryTitle: 'An unexpected error occurred',
+    errorBoundaryDesc: 'The interface ran into a problem. Your original files have not been modified.',
+    errorBoundaryDetails: 'Technical details',
+    errorBoundaryCopy: 'Copy details',
+    errorBoundaryCopied: 'Copied!',
+    errorBoundaryReload: 'Reload application',
   },
 
   es: {
@@ -1920,6 +1938,12 @@ export const translations: Record<Language, TranslationDictionary> = {
     watchFolderDisableTooltip: 'Desactivar esta carpeta vigilada',
     watchFolderEnableTooltip: 'Activar esta carpeta vigilada',
     watchFolderSameAsInputError: 'La carpeta de salida no puede ser igual a la carpeta vigilada.',
+    errorBoundaryTitle: 'Se ha producido un error inesperado',
+    errorBoundaryDesc: 'La interfaz encontró un problema. Tus archivos originales no han sido modificados.',
+    errorBoundaryDetails: 'Detalles técnicos',
+    errorBoundaryCopy: 'Copiar detalles',
+    errorBoundaryCopied: '¡Copiado!',
+    errorBoundaryReload: 'Recargar aplicación',
   },
 
   de: {
@@ -2397,6 +2421,12 @@ export const translations: Record<Language, TranslationDictionary> = {
     watchFolderDisableTooltip: 'Überwachten Ordner deaktivieren',
     watchFolderEnableTooltip: 'Überwachten Ordner aktivieren',
     watchFolderSameAsInputError: 'Zielordner darf nicht identisch mit dem überwachten Ordner sein.',
+    errorBoundaryTitle: 'Ein unerwarteter Fehler ist aufgetreten',
+    errorBoundaryDesc: 'In der Oberfläche ist ein Problem aufgetreten. Ihre Originaldateien wurden nicht verändert.',
+    errorBoundaryDetails: 'Technische Details',
+    errorBoundaryCopy: 'Details kopieren',
+    errorBoundaryCopied: 'Kopiert!',
+    errorBoundaryReload: 'Anwendung neu laden',
   },
 };
 

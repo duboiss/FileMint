@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "lint": "eslint .",
+    "release": "node scripts/release.cjs",
     "preview": "vite preview",
     "tauri": "tauri"
   },

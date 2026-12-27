@@ -4,6 +4,13 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.64](https://github.com/duboiss/FileMint/compare/v1.7.63...v1.7.64) - 2026-12-27
+
+### Changed
+
+- [refactor: split i18n locales, modularize store into slices, improve a11y](https://github.com/duboiss/FileMint/commit/473ea77057fc5d59e19fa5114cebbd882c626aa0)
+- [test: add Vitest frontend suite, clear ESLint warnings, fix DEP0190](https://github.com/duboiss/FileMint/commit/fbc114c1e5aa50d390e9af56bceee19d850cc173)
+
 ## [1.7.63](https://github.com/duboiss/FileMint/compare/v1.7.62...v1.7.63) - 2026-12-27
 
 ### Fixed

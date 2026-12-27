@@ -33,9 +33,10 @@ Please **do not** open a public GitHub issue for security vulnerabilities.
 Instead, report vulnerabilities privately via one of the following channels:
 
 1. **GitHub Security Advisories (preferred):** [Report a vulnerability](https://github.com/duboiss/FileMint/security/advisories/new)
-2. Include as much detail as possible:
+2. **Email:** `git@duboiss.fr`
+3. Include as much detail as possible:
    - Affected FileMint version and operating system (Windows / macOS / Linux)
    - Steps to reproduce or a minimal proof of concept
    - Potential impact and suggested remediation (if any)
 
-You can expect an initial acknowledgment within a few days, followed by investigation and a coordinated fix in a patch release when confirmed.
+You can expect an initial acknowledgment within 48 hours, followed by investigation and a coordinated fix in a patch release when confirmed.

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { useFileMintStore, isTauriEnv } from './store/useFileMintStore';
 import { listen } from '@tauri-apps/api/event';
 import { invoke } from '@tauri-apps/api/core';
@@ -6,16 +6,31 @@ import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { Header } from './components/Header';
 import { Dropzone } from './components/Dropzone';
 import { FileList } from './components/FileList';
-import { ImageConfigPanel } from './components/ActionConfig/ImageConfigPanel';
-import { PdfConfigPanel } from './components/ActionConfig/PdfConfigPanel';
-import { SideBySidePreview } from './components/LivePreview/SideBySidePreview';
 import { DestinationPicker } from './components/DestinationPicker';
-import { BatchProgress } from './components/BatchProgress';
-import { ResultsSummary } from './components/ResultsSummary';
-import { SettingsModal } from './components/SettingsModal';
-import { WelcomeLanguageModal } from './components/WelcomeLanguageModal';
 import { ProgressEventPayload, WatchProcessedEvent, UpdateProgressPayload } from './types';
 import { Sparkles, X, CheckCircle2 } from 'lucide-react';
+
+const ImageConfigPanel = lazy(() =>
+  import('./components/ActionConfig/ImageConfigPanel').then((m) => ({ default: m.ImageConfigPanel }))
+);
+const PdfConfigPanel = lazy(() =>
+  import('./components/ActionConfig/PdfConfigPanel').then((m) => ({ default: m.PdfConfigPanel }))
+);
+const SideBySidePreview = lazy(() =>
+  import('./components/LivePreview/SideBySidePreview').then((m) => ({ default: m.SideBySidePreview }))
+);
+const BatchProgress = lazy(() =>
+  import('./components/BatchProgress').then((m) => ({ default: m.BatchProgress }))
+);
+const ResultsSummary = lazy(() =>
+  import('./components/ResultsSummary').then((m) => ({ default: m.ResultsSummary }))
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
+);
+const WelcomeLanguageModal = lazy(() =>
+  import('./components/WelcomeLanguageModal').then((m) => ({ default: m.WelcomeLanguageModal }))
+);
 
 export const App: React.FC = () => {
   const {
@@ -23,6 +38,8 @@ export const App: React.FC = () => {
     files,
     activePreviewIndex,
     batchRunning,
+    settingsOpen,
+    showWelcomeModal,
     watchToastVisible,
     lastWatchEvent,
     dismissWatchToast,
@@ -241,14 +258,18 @@ export const App: React.FC = () => {
 
             <div className="flex-1 flex overflow-hidden">
               <div className="w-[360px] xl:w-[390px] shrink-0 border-r border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
-                {activeFile?.fileType === 'pdf' ? (
-                  <PdfConfigPanel />
-                ) : (
-                  <ImageConfigPanel />
-                )}
+                <Suspense fallback={null}>
+                  {activeFile?.fileType === 'pdf' ? (
+                    <PdfConfigPanel />
+                  ) : (
+                    <ImageConfigPanel />
+                  )}
+                </Suspense>
               </div>
 
-              <SideBySidePreview />
+              <Suspense fallback={null}>
+                <SideBySidePreview />
+              </Suspense>
             </div>
 
             <DestinationPicker />
@@ -257,13 +278,23 @@ export const App: React.FC = () => {
 
         {screen === 'results' && (
           <div className="flex-1 flex flex-col overflow-hidden">
-            {batchRunning ? <BatchProgress /> : <ResultsSummary />}
+            <Suspense fallback={null}>
+              {batchRunning ? <BatchProgress /> : <ResultsSummary />}
+            </Suspense>
           </div>
         )}
       </main>
 
-      <SettingsModal />
-      <WelcomeLanguageModal />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal />
+        </Suspense>
+      )}
+      {showWelcomeModal && (
+        <Suspense fallback={null}>
+          <WelcomeLanguageModal />
+        </Suspense>
+      )}
 
       {/* Floating Notifications Container */}
       <div

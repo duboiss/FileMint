@@ -18,6 +18,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ["react", "react-dom", "zustand", "lucide-react"],
+          pdfjs: ["pdfjs-dist"],
         },
       },
     },

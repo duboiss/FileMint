@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useFileMintStore, formatFileSize, hasActiveImageChanges } from '../../store/useFileMintStore';
 import {
   Loader2,
@@ -11,8 +11,13 @@ import {
   Columns,
   SplitSquareVertical,
 } from 'lucide-react';
-import { LargePreviewModal } from './LargePreviewModal';
-import { PdfPageGrid } from './PdfPageGrid';
+
+const LargePreviewModal = lazy(() =>
+  import('./LargePreviewModal').then((m) => ({ default: m.LargePreviewModal }))
+);
+const PdfPageGrid = lazy(() =>
+  import('./PdfPageGrid').then((m) => ({ default: m.PdfPageGrid }))
+);
 
 export const SideBySidePreview: React.FC = () => {
   const {
@@ -108,7 +113,11 @@ export const SideBySidePreview: React.FC = () => {
   }
 
   if (isPdf && (pdfToolMode === 'split' || pdfToolMode === 'to_image')) {
-    return <PdfPageGrid />;
+    return (
+      <Suspense fallback={null}>
+        <PdfPageGrid />
+      </Suspense>
+    );
   }
 
   const hasChanges = isPdf || hasActiveImageChanges(imageOptions, activeFile);
@@ -516,12 +525,16 @@ export const SideBySidePreview: React.FC = () => {
         )}
       </div>
 
-      <LargePreviewModal
-        isOpen={isLargeModalOpen}
-        onClose={() => setIsLargeModalOpen(false)}
-        preview={preview}
-        activeFile={activeFile}
-      />
+      {isLargeModalOpen && (
+        <Suspense fallback={null}>
+          <LargePreviewModal
+            isOpen={isLargeModalOpen}
+            onClose={() => setIsLargeModalOpen(false)}
+            preview={preview}
+            activeFile={activeFile}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

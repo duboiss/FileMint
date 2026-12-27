@@ -2,6 +2,20 @@ import React, { useEffect } from 'react';
 import { useFileMintStore, formatFileSize } from '../store/useFileMintStore';
 import { invoke } from '@tauri-apps/api/core';
 import { CheckCircle2, AlertCircle, FolderOpen, RotateCcw, ArrowDownRight, FileText, Image as ImageIcon, Sparkles } from 'lucide-react';
+import type { ItemSummary } from '../types';
+
+export const hasMultipleOutputFolders = (items: Pick<ItemSummary, 'output_path'>[]): boolean => {
+  const dirs = new Set<string>();
+  for (const item of items) {
+    if (!item.output_path) continue;
+    const normalized = item.output_path.replace(/\\/g, '/');
+    const lastSlash = normalized.lastIndexOf('/');
+    const dir = (lastSlash >= 0 ? normalized.slice(0, lastSlash) : normalized).toLowerCase();
+    dirs.add(dir);
+    if (dirs.size > 1) return true;
+  }
+  return false;
+};
 
 export const ResultsSummary: React.FC = () => {
   const { batchSummary, resetToHome, t, language, lifetimeSavedBytes, lifetimeFilesCount } = useFileMintStore();
@@ -35,6 +49,7 @@ export const ResultsSummary: React.FC = () => {
 
   const hasSuccessfulFiles =
     batchSummary.success_count > 0 && batchSummary.items.some((item) => item.output_path);
+  const showPerFileFolder = hasMultipleOutputFolders(batchSummary.items);
 
   const handleOpenFolder = () => {
     if (!hasSuccessfulFiles) return;
@@ -251,7 +266,7 @@ export const ResultsSummary: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    {item.output_path && (
+                    {showPerFileFolder && item.output_path && (
                       <button
                         type="button"
                         aria-label={t.openDestination}

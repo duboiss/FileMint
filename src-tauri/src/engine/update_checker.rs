@@ -256,6 +256,36 @@ pub async fn download_update(
     Ok(())
 }
 
+/// Finds the enclosing `.app` bundle directory from an executable path (e.g.
+/// `/Applications/FileMint.app/Contents/MacOS/filemint` -> `/Applications/FileMint.app`).
+#[cfg(any(target_os = "macos", test))]
+fn find_macos_app_bundle(exe_path: &Path) -> Option<PathBuf> {
+    let mut current = exe_path.parent();
+    while let Some(dir) = current {
+        if dir.extension().and_then(|e| e.to_str()) == Some("app") {
+            return Some(dir.to_path_buf());
+        }
+        current = dir.parent();
+    }
+    None
+}
+
+#[cfg(target_os = "macos")]
+fn is_dir_writable(dir: &Path) -> bool {
+    let probe = dir.join(format!(".filemint_write_test_{}", std::process::id()));
+    match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&probe)
+    {
+        Ok(_) => {
+            let _ = std::fs::remove_file(&probe);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
 pub fn launch_installer_detached(installer_path: &Path) -> Result<(), String> {
     let update_dir = get_update_dir();
     if !installer_path.starts_with(&update_dir) {
@@ -294,6 +324,97 @@ pub fn launch_installer_detached(installer_path: &Path) -> Result<(), String> {
 
     #[cfg(target_os = "macos")]
     {
+        let is_dmg = installer_path
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.eq_ignore_ascii_case("dmg"))
+            .unwrap_or(false);
+
+        if is_dmg {
+            if let Ok(exe_path) = std::env::current_exe() {
+                if let Some(app_bundle) = find_macos_app_bundle(&exe_path) {
+                    if let Some(parent_dir) = app_bundle.parent() {
+                        if is_dir_writable(parent_dir) {
+                            let pid = std::process::id().to_string();
+                            // Positional args ($1=pid, $2=dmg, $3=target .app) avoid any shell escaping issues
+                            let script = r#"
+PID="$1"
+DMG="$2"
+DEST="$3"
+BACKUP="${DEST}.bak"
+STAGING="${DEST}.new"
+MNT="$(mktemp -d /tmp/filemint-update.XXXXXX)" || { open "$DMG"; exit 1; }
+
+cleanup() {
+  hdiutil detach "$MNT" -quiet >/dev/null 2>&1 || hdiutil detach "$MNT" -force -quiet >/dev/null 2>&1 || true
+  rmdir "$MNT" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+# Wait until the running FileMint process exits completely
+while kill -0 "$PID" 2>/dev/null; do
+  sleep 0.2
+done
+
+# Mount the DMG silently without Finder window
+if ! hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG" >/dev/null 2>&1; then
+  open "$DMG"
+  exit 1
+fi
+
+SRC="$(find "$MNT" -maxdepth 2 -name "*.app" -type d | head -n 1)"
+if [ -z "$SRC" ]; then
+  open "$DMG"
+  exit 1
+fi
+
+rm -rf "$STAGING" "$BACKUP"
+if ! ditto "$SRC" "$STAGING" >/dev/null 2>&1; then
+  rm -rf "$STAGING"
+  open "$DMG"
+  exit 1
+fi
+
+# Atomic-like swap with backup rollback on failure
+if mv "$DEST" "$BACKUP" && mv "$STAGING" "$DEST"; then
+  rm -rf "$BACKUP"
+  xattr -cr "$DEST" >/dev/null 2>&1 || true
+  rm -f "$DMG" >/dev/null 2>&1 || true
+  open -n "$DEST" >/dev/null 2>&1 || true
+  exit 0
+else
+  # Roll back if swap failed
+  if [ -d "$BACKUP" ] && [ ! -d "$DEST" ]; then
+    mv "$BACKUP" "$DEST" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$STAGING" >/dev/null 2>&1 || true
+  open "$DMG"
+  exit 1
+fi
+"#;
+
+                            if std::process::Command::new("/bin/sh")
+                                .arg("-c")
+                                .arg(script)
+                                .arg("--")
+                                .arg(&pid)
+                                .arg(installer_path)
+                                .arg(&app_bundle)
+                                .stdin(std::process::Stdio::null())
+                                .stdout(std::process::Stdio::null())
+                                .stderr(std::process::Stdio::null())
+                                .spawn()
+                                .is_ok()
+                            {
+                                return Ok(());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fallback: open DMG normally if auto-replace isn't applicable (e.g. non-writable /Applications)
         std::process::Command::new("open")
             .arg(installer_path)
             .spawn()
@@ -426,5 +547,23 @@ mod tests {
         assert!(!is_newer_version("1.7.0", "1.7.0"));
         assert!(!is_newer_version("1.6.9", "1.7.0"));
         assert!(!is_newer_version("1.7.0-beta.1", "1.7.0"));
+    }
+
+    #[test]
+    fn test_find_macos_app_bundle() {
+        let exe = Path::new("/Applications/FileMint.app/Contents/MacOS/filemint");
+        assert_eq!(
+            find_macos_app_bundle(exe),
+            Some(PathBuf::from("/Applications/FileMint.app"))
+        );
+
+        let user_exe = Path::new("/Users/alice/Applications/FileMint.app/Contents/MacOS/filemint");
+        assert_eq!(
+            find_macos_app_bundle(user_exe),
+            Some(PathBuf::from("/Users/alice/Applications/FileMint.app"))
+        );
+
+        let dev_exe = Path::new("/Users/alice/projects/filemint/target/debug/filemint");
+        assert_eq!(find_macos_app_bundle(dev_exe), None);
     }
 }

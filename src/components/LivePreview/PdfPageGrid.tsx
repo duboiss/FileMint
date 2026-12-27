@@ -203,9 +203,9 @@ export const PdfPageGrid: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col bg-slate-100/50 dark:bg-slate-950/40 overflow-hidden relative select-none">
       {/* Top Toolbar */}
-      <div className="h-12 px-4 sm:px-5 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 flex items-center justify-between gap-3 text-xs backdrop-blur-sm z-10 shrink-0">
-        <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-mint-500" />
+      <div className="min-h-12 py-2 px-4 sm:px-5 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs backdrop-blur-sm z-10 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+          <Layers className="w-4 h-4 text-mint-500 shrink-0" />
           <span className="font-semibold text-slate-800 dark:text-slate-200">
             {selectedCount} / {totalPages}{' '}
             <span className="text-slate-400 font-normal">
@@ -219,39 +219,39 @@ export const PdfPageGrid: React.FC = () => {
           <button
             type="button"
             onClick={selectAllPdfPages}
-            className="px-2.5 py-1 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-mint-500/20 hover:text-mint-600 dark:hover:text-mint-400 text-slate-600 dark:text-slate-300 font-medium text-[11px] transition-all cursor-pointer flex items-center gap-1"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-mint-500/20 hover:text-mint-600 dark:hover:text-mint-400 text-slate-600 dark:text-slate-300 font-medium text-[11px] leading-none whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0"
             title={t.pdfSelectAll}
           >
-            <CheckSquare className="w-3.5 h-3.5" />
+            <CheckSquare className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">{t.pdfSelectAll}</span>
           </button>
 
           <button
             type="button"
             onClick={deselectAllPdfPages}
-            className="px-2.5 py-1 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-[11px] transition-all cursor-pointer flex items-center gap-1"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-[11px] leading-none whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0"
             title={t.pdfDeselectAll}
           >
-            <Square className="w-3.5 h-3.5" />
+            <Square className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">{t.pdfDeselectAll}</span>
           </button>
 
           <button
             type="button"
             onClick={invertPdfPageSelection}
-            className="px-2.5 py-1 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-[11px] transition-all cursor-pointer flex items-center gap-1"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-[11px] leading-none whitespace-nowrap transition-all cursor-pointer flex items-center gap-1 shrink-0"
             title={t.pdfInvertSelection}
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">{t.pdfInvertSelection}</span>
           </button>
 
-          <div className="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1" />
+          <div className="hidden lg:block h-4 w-px bg-slate-300 dark:bg-slate-700 mx-0.5 shrink-0" />
 
           <button
             type="button"
             onClick={selectEven}
-            className="px-2.5 py-1 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-[11px] transition-all cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-[11px] leading-none whitespace-nowrap transition-all cursor-pointer shrink-0"
             title={t.pdfSelectEven}
           >
             {t.pdfSelectEven}
@@ -260,7 +260,7 @@ export const PdfPageGrid: React.FC = () => {
           <button
             type="button"
             onClick={selectOdd}
-            className="px-2.5 py-1 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-[11px] transition-all cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium text-[11px] leading-none whitespace-nowrap transition-all cursor-pointer shrink-0"
             title={t.pdfSelectOdd}
           >
             {t.pdfSelectOdd}

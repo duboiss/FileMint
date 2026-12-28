@@ -70,7 +70,7 @@
 
 ### 🛡️ Wasserzeichen für Sensible Dokumente (Bilder & PDF)
 - **Abgeflacht & Nicht Entfernbar:** Brennt Wasserzeichen (diagonal wiederholt oder zentriert) direkt in die Pixel von Bildern und gerasterten PDF-Seiten ein — in PDF-Editoren nicht entfernbar.
-- **Anpassbar & Privat:** Standardtext (`Confidentiel`, in den Einstellungen änderbar), **+ Heutiges Datum**, Live-Vorschau, Deckkraft, Größe, Winkel, Abstand und Farben — 100 % offline inkl. EXIF-Bereinigung bei Bildern.
+- **Anpassbar & Privat:** Standardtext (`Confidentiel`, in den Einstellungen änderbar), **+ Heutiges Datum**, Live-Vorschau, Deckkraft, Größe, Winkel, Abstand und Farben — 100% offline inkl. EXIF-Bereinigung bei Bildern.
 
 ### 📄 Umfassende PDF-Suite (Komprimieren, Fügen, Teilen, Wasserzeichen & in Bilder konvertieren)
 - **3 Komprimierungsprofile:** *Lesbar* (~200–250 DPI), *Ausgewogen* (~150 DPI) und *Kompakt* (~100 DPI).

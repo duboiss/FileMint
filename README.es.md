@@ -70,7 +70,7 @@
 
 ### 🛡️ Marca de Agua para Documentos Sensibles (Imágenes y PDF)
 - **Aplanada y No Editable:** Incrusta la marca de agua (diagonal repetida o centrada) directamente en los píxeles de imágenes y páginas PDF rasterizadas, imposible de eliminar en un editor PDF.
-- **Personalizable y Privada:** Texto predeterminado (`Confidentiel`, configurable en Ajustes), botón **+ Fecha de hoy**, vista previa en tiempo real, opacidad, tamaño, ángulo, espaciado y colores — 100 % sin conexión y sin metadatos EXIF en imágenes.
+- **Personalizable y Privada:** Texto predeterminado (`Confidentiel`, configurable en Ajustes), botón **+ Fecha de hoy**, vista previa en tiempo real, opacidad, tamaño, ángulo, espaciado y colores — 100% sin conexión y sin metadatos EXIF en imágenes.
 
 ### 📄 Suite Completa PDF (Comprimir, Unir, Dividir, Marca de agua y Convertir a Imágenes)
 - **3 Perfiles de Compresión:** *Legible* (~200–250 DPI), *Equilibrado* (~150 DPI) y *Compacto* (~100 DPI).

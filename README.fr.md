@@ -37,7 +37,7 @@
 
 ## 🌟 Principes Fondateurs
 
-- **🔒 100 % Local & Privé :** Zéro cloud, aucun compte, aucune télémétrie. Vos fichiers ne quittent jamais votre machine.
+- **🔒 100% Local & Privé :** Zéro cloud, aucun compte, aucune télémétrie. Vos fichiers ne quittent jamais votre machine.
 - **⚡ Performance Native :** Moteur d'optimisation d'images et PDF multi-threadé en Rust (`image`, `oxipng`, `lopdf`, `rayon`).
 - **🛡️ Non Destructif :** Vos originaux restent intacts ; sorties vers des sous-dossiers dédiés avec gestion anti-écrasement.
 - **👁️ Comparateur Temps Réel :** Affichage côte à côte véritable et curseur avant/après interactif avec estimation en mémoire.
@@ -70,7 +70,7 @@
 
 ### 🛡️ Filigrane pour Documents Sensibles (Images & PDF)
 - **Aplati & Non Effaçable :** Incruste le filigrane (diagonale répétée ou centré) directement dans les pixels des images et des pages PDF rastérisées, impossible à retirer dans un éditeur PDF.
-- **Personnalisable & Privé :** Texte par défaut (`Confidentiel`, modifiable dans les paramètres), ajout rapide **+ Date du jour**, aperçu temps réel, opacité, taille, angle, espacement et couleurs — 100 % hors-ligne avec suppression des métadonnées EXIF sur les images.
+- **Personnalisable & Privé :** Texte par défaut (`Confidentiel`, modifiable dans les paramètres), ajout rapide **+ Date du jour**, aperçu temps réel, opacité, taille, angle, espacement et couleurs — 100% hors-ligne avec suppression des métadonnées EXIF sur les images.
 
 ### 📄 Suite Complète PDF (Compression, Fusion, Découpage, Filigrane & Conversion en Images)
 - **3 Profils Dédiés :** *Lisible* (~200–250 DPI), *Équilibré* (~150 DPI) et *Compact* (~100 DPI).
@@ -81,7 +81,7 @@
 - **Conversion PDF vers Image (`JPG`, `JPEG`, `PNG`, `WebP`) :** Exportez tout ou partie des pages du PDF actif en fichiers image haute fidélité :
   - Extension exacte au choix : **`JPG`**, **`JPEG`**, **`PNG`** ou **`WebP`**.
   - Choix de la résolution (**72 / 150 / 200 / 300 DPI**) avec aperçu des dimensions réelles en pixels.
-  - Réglage de la qualité (10–100 %), mode **WebP sans perte**, et option **fond transparent** (`PNG` / `WebP`).
+  - Réglage de la qualité (10–100%), mode **WebP sans perte**, et option **fond transparent** (`PNG` / `WebP`).
   - Nommage automatique avec zéro initial (`{nom}_page_01.{ext}`) pour un tri naturel dans l'Explorateur.
 
 ### 📂 Dossiers de Surveillance Automatique

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useFileMintStore, hasActiveImageChanges } from '../store/useFileMintStore';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors, Image as ImageIcon, Stamp, FilePlus2 } from 'lucide-react';
+import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors, Image as ImageIcon, Stamp, FilePlus2, Lock, Unlock } from 'lucide-react';
 import { FileItem, ImageTransformOptions, PdfCompressionOptions, PreviewResult } from '../types';
 
 export const formatPreviewName = (
@@ -130,6 +130,8 @@ export const DestinationPicker: React.FC = () => {
     executePdfWatermark,
     executeImageWatermark,
     executeImagesToPdf,
+    pdfSecurityOptions,
+    executePdfSecurity,
     pdfToImageOptions,
     selectedPdfPages,
     pdfSplitAction,
@@ -174,6 +176,16 @@ export const DestinationPicker: React.FC = () => {
       canLaunch = activePdfTotalPages > 0;
       launchButtonLabel = `${t.pdfSplitAllButton} (${activePdfTotalPages} ${t.filesWord})`;
     }
+  } else if (isPdfActive && pdfToolMode === 'security') {
+    const isProtect = pdfSecurityOptions.action === 'protect';
+    launchButtonIcon = isProtect ? Lock : Unlock;
+    canLaunch = isProtect
+      ? Boolean(
+          pdfSecurityOptions.password &&
+            pdfSecurityOptions.password === pdfSecurityOptions.confirmPassword
+        )
+      : Boolean(pdfSecurityOptions.password);
+    launchButtonLabel = isProtect ? t.pdfSecurityProtectButton : t.pdfSecurityUnlockButton;
   } else if (isPdfActive && pdfToolMode === 'watermark') {
     launchButtonIcon = Stamp;
     canLaunch = Boolean(watermarkOptions.text.trim());
@@ -203,6 +215,10 @@ export const DestinationPicker: React.FC = () => {
 
   const handleLaunch = () => {
     if (!canLaunch) return;
+    if (isPdfActive && pdfToolMode === 'security') {
+      executePdfSecurity();
+      return;
+    }
     if (isPdfActive && pdfToolMode === 'watermark') {
       executePdfWatermark();
       return;

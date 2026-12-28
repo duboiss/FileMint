@@ -4,6 +4,7 @@ import type {
   ImageConfigTab,
   ImagesToPdfOptions,
   PdfPageImageResult,
+  PdfSecurityOptions,
   WatermarkOptions,
 } from '../../types';
 import { loadPdfDocument } from '../../utils/pdfPreviewRenderer';
@@ -522,6 +523,157 @@ export const createWatermarkSlice = (set: StoreSet, get: StoreGet) => {
     get().recordBatchCompletion(summary);
     set({ batchRunning: false, batchSummary: summary });
     return true;
+  },
+
+  pdfSecurityOptions: {
+    action: 'protect',
+    password: '',
+    confirmPassword: '',
+    allow_print: true,
+    allow_copy: true,
+    allow_modify: false,
+  } as PdfSecurityOptions,
+  setPdfSecurityOptions: (options: Partial<PdfSecurityOptions>) => {
+    set((state) => ({
+      pdfSecurityOptions: { ...state.pdfSecurityOptions, ...options },
+    }));
+  },
+
+  executePdfSecurity: async (): Promise<boolean> => {
+    const { files, activePreviewIndex, pdfSecurityOptions, destinationConfig, t } = get();
+    const activeFile = files[activePreviewIndex];
+    if (!activeFile || activeFile.fileType !== 'pdf') return false;
+
+    if (!pdfSecurityOptions.password) {
+      get().showAppToast(t.pdfSecurityEmptyPasswordError, undefined, 'error');
+      return false;
+    }
+    if (
+      pdfSecurityOptions.action === 'protect' &&
+      pdfSecurityOptions.password !== pdfSecurityOptions.confirmPassword
+    ) {
+      get().showAppToast(t.pdfSecurityMismatchError, undefined, 'error');
+      return false;
+    }
+
+    const isProtect = pdfSecurityOptions.action === 'protect';
+    set({
+      batchRunning: true,
+      screen: 'results',
+      batchSummary: null,
+      batchProgress: {
+        current_index: 1,
+        total_items: 1,
+        current_file: activeFile.name,
+        success: true,
+        error_message: null,
+        saved_bytes: 0,
+      },
+    });
+
+    if (!isTauriEnv()) {
+      await new Promise((r) => setTimeout(r, 300));
+      const suffix = isProtect ? '_protege' : '_deverrouille';
+      set({
+        batchRunning: false,
+        pdfSecurityOptions: { ...pdfSecurityOptions, password: '', confirmPassword: '' },
+        batchSummary: {
+          total_items: 1,
+          success_count: 1,
+          failure_count: 0,
+          total_original_bytes: activeFile.sizeBytes,
+          total_final_bytes: activeFile.sizeBytes,
+          total_saved_bytes: 0,
+          cancelled: false,
+          operation: 'pdf_security',
+          items: [
+            {
+              file_name: activeFile.name.replace(/\.pdf$/i, `${suffix}.pdf`),
+              original_size: activeFile.sizeBytes,
+              final_size: activeFile.sizeBytes,
+              success: true,
+              error: null,
+              output_path: activeFile.path,
+            },
+          ],
+        },
+      });
+      return true;
+    }
+
+    try {
+      const saved = isProtect
+        ? await invoke<PdfPageImageResult>('protect_pdf_with_password', {
+            inputPath: activeFile.path,
+            password: pdfSecurityOptions.password,
+            options: {
+              allow_print: pdfSecurityOptions.allow_print,
+              allow_copy: pdfSecurityOptions.allow_copy,
+              allow_modify: pdfSecurityOptions.allow_modify,
+            },
+            destination: destinationConfig,
+          })
+        : await invoke<PdfPageImageResult>('unlock_pdf_with_password', {
+            inputPath: activeFile.path,
+            password: pdfSecurityOptions.password,
+            destination: destinationConfig,
+          });
+
+      const summary: BatchSummary = {
+        total_items: 1,
+        success_count: 1,
+        failure_count: 0,
+        total_original_bytes: activeFile.sizeBytes,
+        total_final_bytes: saved.size_bytes,
+        total_saved_bytes: 0,
+        cancelled: false,
+        operation: 'pdf_security',
+        items: [
+          {
+            file_name: saved.file_name,
+            original_size: activeFile.sizeBytes,
+            final_size: saved.size_bytes,
+            success: true,
+            error: null,
+            output_path: saved.output_path,
+          },
+        ],
+      };
+
+      get().recordBatchCompletion(summary);
+      // Immediately clear sensitive passwords from memory after operation
+      set({
+        batchRunning: false,
+        batchSummary: summary,
+        pdfSecurityOptions: { ...pdfSecurityOptions, password: '', confirmPassword: '' },
+      });
+      return true;
+    } catch (err) {
+      set({
+        batchRunning: false,
+        batchSummary: {
+          total_items: 1,
+          success_count: 0,
+          failure_count: 1,
+          total_original_bytes: activeFile.sizeBytes,
+          total_final_bytes: 0,
+          total_saved_bytes: 0,
+          cancelled: false,
+          operation: 'pdf_security',
+          items: [
+            {
+              file_name: activeFile.name,
+              original_size: activeFile.sizeBytes,
+              final_size: 0,
+              success: false,
+              error: String(err),
+              output_path: null,
+            },
+          ],
+        },
+      });
+      return false;
+    }
   },
   };
 };

@@ -22,6 +22,7 @@ import {
   PdfToImageOptions,
   WatermarkOptions,
   ImagesToPdfOptions,
+  PdfSecurityOptions,
 } from '../types';
 import type { Language, TranslationDictionary } from '../i18n/translations';
 
@@ -158,6 +159,9 @@ export interface FileMintState {
   imagesToPdfOrder: string[];
   reorderImagesToPdf: (fromIdx: number, toIdx: number) => void;
   executeImagesToPdf: () => Promise<boolean>;
+  pdfSecurityOptions: PdfSecurityOptions;
+  setPdfSecurityOptions: (options: Partial<PdfSecurityOptions>) => void;
+  executePdfSecurity: () => Promise<boolean>;
   setDestinationConfig: (config: Partial<DestinationConfig>) => void;
   refreshPreview: () => Promise<void>;
   startBatch: () => Promise<void>;

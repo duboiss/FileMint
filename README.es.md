@@ -72,7 +72,8 @@
 - **Aplanada y No Editable:** Incrusta la marca de agua (diagonal repetida o centrada) directamente en los píxeles de imágenes y páginas PDF rasterizadas, imposible de eliminar en un editor PDF.
 - **Personalizable y Privada:** Texto predeterminado (`Confidentiel`, configurable en Ajustes), botón **+ Fecha de hoy**, vista previa en tiempo real, opacidad, tamaño, ángulo, espaciado y colores — 100% sin conexión y sin metadatos EXIF en imágenes.
 
-### 📄 Suite Completa PDF (Comprimir, Unir, Dividir, Marca de agua y Convertir a Imágenes)
+### 📄 Suite Completa PDF (Comprimir, Unir, Dividir, Marca de agua, Seguridad y Convertir a Imágenes)
+- **Contraseña PDF (AES-256):** Protege tus PDFs sensibles con cifrado estándar PDF 2.0 **AES-256** (clave aleatoria de 256 bits + permisos de impresión/copia/edición) o elimina una contraseña conocida — detección automática, 100% sin conexión.
 - **3 Perfiles de Compresión:** *Legible* (~200–250 DPI), *Equilibrado* (~150 DPI) y *Compacto* (~100 DPI).
 - **Optimización por Tamaño Objetivo:** Ajusta PDFs a límites de portales administrativos o correo electrónico.
 - **Optimización Estructural:** Recompresión FlateDecode y limpieza de objetos sin alterar el texto seleccionable ni los gráficos vectoriales.

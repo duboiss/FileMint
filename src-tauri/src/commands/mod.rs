@@ -254,6 +254,47 @@ pub async fn save_images_as_pdf(
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+pub async fn check_pdf_encrypted(path: String) -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || {
+        let p = Path::new(&path);
+        pdf_processor::is_pdf_encrypted(p).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn protect_pdf_with_password(
+    input_path: String,
+    password: String,
+    options: pdf_processor::PdfSecurityOptions,
+    destination: file_manager::DestinationConfig,
+) -> Result<pdf_processor::PdfPageImageResult, String> {
+    tokio::task::spawn_blocking(move || {
+        let input = PathBuf::from(input_path);
+        pdf_processor::protect_pdf_with_password(&input, &password, &options, &destination)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn unlock_pdf_with_password(
+    input_path: String,
+    password: String,
+    destination: file_manager::DestinationConfig,
+) -> Result<pdf_processor::PdfPageImageResult, String> {
+    tokio::task::spawn_blocking(move || {
+        let input = PathBuf::from(input_path);
+        pdf_processor::unlock_pdf_with_password(&input, &password, &destination)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn save_pdf_page_image(

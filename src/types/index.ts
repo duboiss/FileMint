@@ -64,7 +64,7 @@ export interface PdfCompressionOptions {
   target_size_kb?: number | null;
 }
 
-export type PdfToolMode = 'compress' | 'merge' | 'split' | 'to_image' | 'watermark';
+export type PdfToolMode = 'compress' | 'merge' | 'split' | 'to_image' | 'watermark' | 'security';
 export type PdfSplitAction = 'single_pdf' | 'separate_pdfs';
 export type PdfImageFormat = 'jpg' | 'jpeg' | 'png' | 'webp';
 
@@ -107,6 +107,17 @@ export interface ImagesToPdfOptions {
   margin_pt: number;
   jpeg_quality: number;
   output_name: string;
+}
+
+export type PdfSecurityAction = 'protect' | 'unlock';
+
+export interface PdfSecurityOptions {
+  action: PdfSecurityAction;
+  password: string;
+  confirmPassword: string;
+  allow_print: boolean;
+  allow_copy: boolean;
+  allow_modify: boolean;
 }
 
 export interface PdfDocumentInfo {
@@ -177,7 +188,7 @@ export interface BatchSummary {
   total_saved_bytes: number;
   items: ItemSummary[];
   cancelled: boolean;
-  operation?: 'optimize' | 'pdf_to_image' | 'watermark' | 'images_to_pdf';
+  operation?: 'optimize' | 'pdf_to_image' | 'watermark' | 'images_to_pdf' | 'pdf_security';
 }
 
 export interface UpdateInfo {

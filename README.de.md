@@ -72,7 +72,8 @@
 - **Abgeflacht & Nicht Entfernbar:** Brennt Wasserzeichen (diagonal wiederholt oder zentriert) direkt in die Pixel von Bildern und gerasterten PDF-Seiten ein — in PDF-Editoren nicht entfernbar.
 - **Anpassbar & Privat:** Standardtext (`Confidentiel`, in den Einstellungen änderbar), **+ Heutiges Datum**, Live-Vorschau, Deckkraft, Größe, Winkel, Abstand und Farben — 100% offline inkl. EXIF-Bereinigung bei Bildern.
 
-### 📄 Umfassende PDF-Suite (Komprimieren, Fügen, Teilen, Wasserzeichen & in Bilder konvertieren)
+### 📄 Umfassende PDF-Suite (Komprimieren, Fügen, Teilen, Wasserzeichen, Sicherheit & in Bilder konvertieren)
+- **PDF-Passwort (AES-256):** Schützt sensible PDFs mit Standard-PDF-2.0-**AES-256**-Verschlüsselung (256-Bit-Zufallsschlüssel + Druck-/Kopie-/Bearbeitungsrechte) oder entfernt einen bekannten Passwortschutz — automatische Erkennung, 100% offline.
 - **3 Komprimierungsprofile:** *Lesbar* (~200–250 DPI), *Ausgewogen* (~150 DPI) und *Kompakt* (~100 DPI).
 - **Zielgrößen-Komprimierung:** Hält Upload-Limits für Behördenportale oder E-Mails ein.
 - **Strukturoptimierung:** FlateDecode-Neukodierung und Objektbereinigung ohne Beeinträchtigung von markierbarem Text oder Vektorgrafiken.

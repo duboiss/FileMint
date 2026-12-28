@@ -1,14 +1,15 @@
 import React, { useRef } from 'react';
 import { useFileMintStore } from '../../store/useFileMintStore';
 import { PdfToolMode } from '../../types';
-import { FileDown, Layers, Scissors, Image as ImageIcon, Stamp } from 'lucide-react';
+import { FileDown, Layers, Scissors, Image as ImageIcon, Stamp, Lock } from 'lucide-react';
 import { CompressTab } from './pdf/CompressTab';
 import { MergeTab } from './pdf/MergeTab';
 import { SplitTab } from './pdf/SplitTab';
 import { ToImageTab } from './pdf/ToImageTab';
 import { WatermarkPanel } from './WatermarkPanel';
+import { SecurityTab } from './pdf/SecurityTab';
 
-const PDF_TAB_ORDER: PdfToolMode[] = ['compress', 'merge', 'split', 'to_image', 'watermark'];
+const PDF_TAB_ORDER: PdfToolMode[] = ['compress', 'merge', 'split', 'to_image', 'watermark', 'security'];
 
 export const PdfConfigPanel: React.FC = () => {
   const { files, pdfToolMode, setPdfToolMode, t } = useFileMintStore();
@@ -36,7 +37,7 @@ export const PdfConfigPanel: React.FC = () => {
       <div
         role="tablist"
         aria-label="PDF"
-        className="grid grid-cols-5 p-1 gap-0.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner"
+        className="grid grid-cols-3 p-1 gap-1 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner"
       >
         <button
           ref={(el) => {
@@ -163,6 +164,29 @@ export const PdfConfigPanel: React.FC = () => {
           <Stamp className="w-3.5 h-3.5 text-rose-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabWatermark}</span>
         </button>
+
+        <button
+          ref={(el) => {
+            tabRefs.current.security = el;
+          }}
+          id="pdf-tab-security"
+          type="button"
+          role="tab"
+          aria-selected={pdfToolMode === 'security'}
+          aria-controls="pdf-tabpanel-security"
+          tabIndex={pdfToolMode === 'security' ? 0 : -1}
+          onClick={() => setPdfToolMode('security')}
+          onKeyDown={(e) => handleTabKeyDown(e, 5)}
+          title={t.tabPdfSecurity}
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+            pdfToolMode === 'security'
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
+              : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+          }`}
+        >
+          <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t.tabPdfSecurity}</span>
+        </button>
       </div>
 
       <div
@@ -175,6 +199,7 @@ export const PdfConfigPanel: React.FC = () => {
         {pdfToolMode === 'split' && <SplitTab />}
         {pdfToolMode === 'to_image' && <ToImageTab />}
         {pdfToolMode === 'watermark' && <WatermarkPanel mode="pdf" />}
+        {pdfToolMode === 'security' && <SecurityTab />}
       </div>
     </div>
   );

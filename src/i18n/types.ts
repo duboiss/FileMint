@@ -541,4 +541,30 @@ export interface TranslationDictionary {
   imagesToPdfButton: string;
   imagesToPdfSafetyNote: string;
   imagesToPdfResultSubtitle: string;
+
+  // PDF Security (password protect / unlock)
+  tabPdfSecurity: string;
+  pdfSecurityTitle: string;
+  pdfSecuritySubtitle: string;
+  pdfSecurityProtectAction: string;
+  pdfSecurityUnlockAction: string;
+  pdfSecurityPasswordLabel: string;
+  pdfSecurityPasswordPlaceholder: string;
+  pdfSecurityConfirmLabel: string;
+  pdfSecurityConfirmPlaceholder: string;
+  pdfSecurityShowPassword: string;
+  pdfSecurityHidePassword: string;
+  pdfSecurityPermissionsLabel: string;
+  pdfSecurityAllowPrint: string;
+  pdfSecurityAllowCopy: string;
+  pdfSecurityAllowModify: string;
+  pdfSecurityMismatchError: string;
+  pdfSecurityEmptyPasswordError: string;
+  pdfSecurityDetectedEncrypted: string;
+  pdfSecurityDetectedUnencrypted: string;
+  pdfSecurityProtectButton: string;
+  pdfSecurityUnlockButton: string;
+  pdfSecuritySafetyNote: string;
+  pdfSecurityResultProtected: string;
+  pdfSecurityResultUnlocked: string;
 }

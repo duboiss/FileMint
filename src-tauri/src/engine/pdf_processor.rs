@@ -1,11 +1,19 @@
 use anyhow::{anyhow, Result};
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
-use lopdf::{dictionary, Document, Object, Stream};
+use lopdf::{
+    dictionary,
+    encryption::{
+        crypt_filters::{Aes256CryptFilter, CryptFilter},
+        EncryptionState, EncryptionVersion, Permissions,
+    },
+    Document, Object, Stream,
+};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum PdfCompressionProfile {
@@ -127,42 +135,76 @@ fn is_image_pure_grayscale(img: &image::DynamicImage) -> bool {
     }
 }
 
+fn patch_xref_whitespace(raw: Vec<u8>) -> Option<Vec<u8>> {
+    let mut patched = raw;
+    let mut modified = false;
+
+    // Robust fix: in some PDFs (e.g. Crystal Reports), `startxref` or `xref` is followed by spaces before `\n` or `\r\n`.
+    // lopdf expects `eol` directly after the keyword. By replacing the space(s) before `\n` with `\r`,
+    // the offset is 100% preserved and lopdf parses `\r\n` without error.
+    for keyword in [b"startxref".as_slice(), b"xref".as_slice()] {
+        let kw_len = keyword.len();
+        let mut search_from = 0;
+        while let Some(rel_pos) = patched[search_from..]
+            .windows(kw_len)
+            .position(|w| w == keyword)
+        {
+            let abs_pos = search_from + rel_pos;
+            let mut cursor = abs_pos + kw_len;
+            while cursor < patched.len() && patched[cursor] == b' ' {
+                if cursor + 1 < patched.len()
+                    && (patched[cursor + 1] == b'\n' || patched[cursor + 1] == b'\r')
+                {
+                    patched[cursor] = b'\r';
+                    modified = true;
+                }
+                cursor += 1;
+            }
+            search_from = abs_pos + kw_len;
+        }
+    }
+
+    if modified {
+        Some(patched)
+    } else {
+        None
+    }
+}
+
 pub fn load_pdf_document(input_path: &Path) -> Result<Document> {
     match Document::load(input_path) {
         Ok(doc) => Ok(doc),
         Err(orig_err) => {
-            let raw = std::fs::read(input_path)?;
-            let mut patched = raw;
-            let mut modified = false;
-
-            // Robust fix: in some PDFs (e.g. Crystal Reports), `startxref` or `xref` is followed by spaces before `\n` or `\r\n`.
-            // lopdf expects `eol` directly after the keyword. By replacing the space(s) before `\n` with `\r`,
-            // the offset is 100% preserved and lopdf parses `\r\n` without error.
-            for keyword in [b"startxref".as_slice(), b"xref".as_slice()] {
-                let kw_len = keyword.len();
-                let mut search_from = 0;
-                while let Some(rel_pos) = patched[search_from..]
-                    .windows(kw_len)
-                    .position(|w| w == keyword)
-                {
-                    let abs_pos = search_from + rel_pos;
-                    let mut cursor = abs_pos + kw_len;
-                    while cursor < patched.len() && patched[cursor] == b' ' {
-                        if cursor + 1 < patched.len()
-                            && (patched[cursor + 1] == b'\n' || patched[cursor + 1] == b'\r')
-                        {
-                            patched[cursor] = b'\r';
-                            modified = true;
-                        }
-                        cursor += 1;
-                    }
-                    search_from = abs_pos + kw_len;
+            if let Some(patched) = patch_xref_whitespace(std::fs::read(input_path)?) {
+                if let Ok(doc) = Document::load_mem(&patched) {
+                    return Ok(doc);
                 }
             }
 
-            if modified {
-                if let Ok(doc) = Document::load_mem(&patched) {
-                    return Ok(doc);
+            Err(anyhow!("Impossible de lire le document PDF : {}", orig_err))
+        }
+    }
+}
+
+fn load_pdf_document_with_password(input_path: &Path, password: &str) -> Result<Document> {
+    match Document::load_with_password(input_path, password) {
+        Ok(doc) => Ok(doc),
+        Err(lopdf::Error::InvalidPassword) => Err(anyhow!(
+            "Mot de passe incorrect ou chiffrement non supporté"
+        )),
+        Err(orig_err) => {
+            if let Some(patched) = patch_xref_whitespace(std::fs::read(input_path)?) {
+                match Document::load_mem_with_options(
+                    &patched,
+                    lopdf::LoadOptions::with_password(password),
+                ) {
+                    Ok(doc) => return Ok(doc),
+                    Err(lopdf::Error::InvalidPassword) => {
+                        return Err(anyhow!(
+                            "Mot de passe incorrect ou chiffrement non supporté"
+                        ));
+                    }
+                    Err(_) => {}
                 }
             }
 
@@ -441,7 +483,7 @@ fn compress_doc_internal(
 }
 
 fn ensure_document_decrypted(doc: &mut Document) -> Result<()> {
-    if doc.is_encrypted() && doc.decrypt(b"").is_err() {
+    if doc.is_encrypted() && doc.decrypt("").is_err() {
         return Err(anyhow!("Le document PDF est protégé par mot de passe."));
     }
     Ok(())
@@ -1577,6 +1619,190 @@ pub fn save_images_as_pdf(
     })
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PdfSecurityOptions {
+    pub allow_print: bool,
+    pub allow_copy: bool,
+    pub allow_modify: bool,
+}
+
+impl Default for PdfSecurityOptions {
+    fn default() -> Self {
+        Self {
+            allow_print: true,
+            allow_copy: true,
+            allow_modify: false,
+        }
+    }
+}
+
+/// Checks whether a PDF file is currently encrypted / password-protected.
+pub fn is_pdf_encrypted(path: &Path) -> Result<bool> {
+    let doc = load_pdf_document(path)?;
+    Ok(doc.is_encrypted())
+}
+
+/// Encrypts an unencrypted PDF using PDF 2.0 AES-256 (V5 / R6) with a fresh
+/// cryptographically random 32-byte file encryption key.
+pub fn protect_pdf_with_password(
+    input_path: &Path,
+    password: &str,
+    options: &PdfSecurityOptions,
+    destination: &super::file_manager::DestinationConfig,
+) -> Result<PdfPageImageResult> {
+    let trimmed = password;
+    if trimmed.is_empty() {
+        return Err(anyhow!("Le mot de passe ne peut pas être vide"));
+    }
+
+    let mut doc = load_pdf_document(input_path)?;
+    if doc.is_encrypted() {
+        return Err(anyhow!("Ce document PDF est déjà protégé par mot de passe"));
+    }
+
+    let target_dir = resolve_pdf_image_target_dir(input_path, destination)?;
+    let stem = input_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
+
+    let base_name = format!("{}_protege", stem);
+    let mut candidate = target_dir.join(format!("{}.pdf", base_name));
+    if !destination.overwrite_existing {
+        let mut counter = 1;
+        while candidate.exists() {
+            candidate = target_dir.join(format!("{} ({}).pdf", base_name, counter));
+            counter += 1;
+        }
+    }
+
+    // Ensure trailer has a /ID array (required by PDF spec for encrypted files)
+    if doc.trailer.get(b"ID").is_err() {
+        let mut id_bytes = [0u8; 16];
+        getrandom::fill(&mut id_bytes)
+            .map_err(|e| anyhow!("Impossible de générer l'identifiant aléatoire : {}", e))?;
+        doc.trailer.set(
+            "ID",
+            Object::Array(vec![
+                Object::String(id_bytes.to_vec(), lopdf::StringFormat::Hexadecimal),
+                Object::String(id_bytes.to_vec(), lopdf::StringFormat::Hexadecimal),
+            ]),
+        );
+    }
+
+    let mut file_encryption_key = [0u8; 32];
+    getrandom::fill(&mut file_encryption_key)
+        .map_err(|e| anyhow!("Impossible de générer la clé AES-256 : {}", e))?;
+
+    let mut permissions = Permissions::empty();
+    if options.allow_print {
+        permissions |= Permissions::PRINTABLE | Permissions::PRINTABLE_IN_HIGH_QUALITY;
+    }
+    if options.allow_copy {
+        permissions |= Permissions::COPYABLE | Permissions::COPYABLE_FOR_ACCESSIBILITY;
+    }
+    if options.allow_modify {
+        permissions |= Permissions::MODIFIABLE | Permissions::ANNOTABLE | Permissions::FILLABLE;
+    }
+
+    let crypt_filters: BTreeMap<Vec<u8>, Arc<dyn CryptFilter>> = BTreeMap::from([(
+        b"StdCF".to_vec(),
+        Arc::new(Aes256CryptFilter) as Arc<dyn CryptFilter>,
+    )]);
+
+    let state = EncryptionState::try_from(EncryptionVersion::V5 {
+        encrypt_metadata: true,
+        crypt_filters,
+        file_encryption_key: &file_encryption_key,
+        stream_filter: b"StdCF".to_vec(),
+        string_filter: b"StdCF".to_vec(),
+        owner_password: trimmed,
+        user_password: trimmed,
+        permissions,
+    })
+    .map_err(|e| anyhow!("Impossible d'initialiser le chiffrement AES-256 : {}", e))?;
+
+    doc.encrypt(&state)
+        .map_err(|e| anyhow!("Échec du chiffrement du PDF : {}", e))?;
+
+    let mut pdf_bytes = Vec::new();
+    doc.save_to(&mut pdf_bytes)?;
+
+    let (temp_path, guard) = super::file_manager::create_temp_target(&candidate)?;
+    std::fs::write(&temp_path, &pdf_bytes)?;
+    super::file_manager::commit_temp_file(&temp_path, &candidate, guard)?;
+
+    let file_name = candidate
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("")
+        .to_string();
+
+    Ok(PdfPageImageResult {
+        output_path: candidate.to_string_lossy().to_string(),
+        file_name,
+        size_bytes: pdf_bytes.len() as u64,
+    })
+}
+
+/// Removes password protection from an encrypted PDF using a user-supplied known password.
+pub fn unlock_pdf_with_password(
+    input_path: &Path,
+    password: &str,
+    destination: &super::file_manager::DestinationConfig,
+) -> Result<PdfPageImageResult> {
+    let check_doc = load_pdf_document(input_path)?;
+    if !check_doc.is_encrypted() {
+        return Err(anyhow!(
+            "Ce document PDF n'est pas protégé par mot de passe"
+        ));
+    }
+
+    // In lopdf 0.48, Document::load skips encrypted objects when no password is supplied,
+    // so we must reload with the password to decrypt and retain all objects & object streams.
+    let mut doc = load_pdf_document_with_password(input_path, password)?;
+    if doc.is_encrypted() {
+        return Err(anyhow!(
+            "Mot de passe incorrect ou chiffrement non supporté"
+        ));
+    }
+
+    let target_dir = resolve_pdf_image_target_dir(input_path, destination)?;
+    let stem = input_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
+
+    let base_name = format!("{}_deverrouille", stem);
+    let mut candidate = target_dir.join(format!("{}.pdf", base_name));
+    if !destination.overwrite_existing {
+        let mut counter = 1;
+        while candidate.exists() {
+            candidate = target_dir.join(format!("{} ({}).pdf", base_name, counter));
+            counter += 1;
+        }
+    }
+
+    let mut pdf_bytes = Vec::new();
+    doc.save_to(&mut pdf_bytes)?;
+
+    let (temp_path, guard) = super::file_manager::create_temp_target(&candidate)?;
+    std::fs::write(&temp_path, &pdf_bytes)?;
+    super::file_manager::commit_temp_file(&temp_path, &candidate, guard)?;
+
+    let file_name = candidate
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("")
+        .to_string();
+
+    Ok(PdfPageImageResult {
+        output_path: candidate.to_string_lossy().to_string(),
+        file_name,
+        size_bytes: pdf_bytes.len() as u64,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2525,6 +2751,74 @@ startxref
 
         let res2 = save_images_as_pdf(&[img1_path, img2_path], &opts, &dest).unwrap();
         assert_eq!(res2.file_name, "dossier_test_ (1).pdf");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_protect_and_unlock_pdf_round_trip() {
+        let unique_id = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!("filemint_pdf_sec_{}", unique_id));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let src_pdf = dir.join("contrat.pdf");
+        std::fs::write(&src_pdf, SAMPLE_PDF_BYTES).unwrap();
+        assert!(!is_pdf_encrypted(&src_pdf).unwrap());
+
+        let dest = crate::engine::file_manager::DestinationConfig {
+            mode: crate::engine::file_manager::DestinationMode::Custom(
+                dir.to_string_lossy().to_string(),
+            ),
+            custom_suffix: None,
+            naming_pattern: None,
+            overwrite_existing: false,
+            subfolder_name: None,
+        };
+
+        // Unlocking an unencrypted PDF must fail
+        assert!(unlock_pdf_with_password(&src_pdf, "S3cret!2026", &dest).is_err());
+
+        let protected = protect_pdf_with_password(
+            &src_pdf,
+            "S3cret!2026",
+            &PdfSecurityOptions::default(),
+            &dest,
+        )
+        .unwrap();
+        assert_eq!(protected.file_name, "contrat_protege.pdf");
+        let protected_path = PathBuf::from(&protected.output_path);
+        assert!(is_pdf_encrypted(&protected_path).unwrap());
+
+        // Re-protecting an already encrypted PDF must fail
+        assert!(protect_pdf_with_password(
+            &protected_path,
+            "Other!2026",
+            &PdfSecurityOptions::default(),
+            &dest,
+        )
+        .is_err());
+
+        // Wrong password must fail
+        assert!(unlock_pdf_with_password(&protected_path, "wrong", &dest).is_err());
+
+        // Right password unlocks cleanly and preserves all pages & stream content
+        let unlocked = unlock_pdf_with_password(&protected_path, "S3cret!2026", &dest).unwrap();
+        assert_eq!(unlocked.file_name, "contrat_protege_deverrouille.pdf");
+        let unlocked_path = PathBuf::from(&unlocked.output_path);
+        assert!(!is_pdf_encrypted(&unlocked_path).unwrap());
+        let doc = Document::load(&unlocked_path).unwrap();
+        assert_eq!(doc.get_pages().len(), 1);
+        let page_id = *doc.get_pages().get(&1).unwrap();
+        let page_content = doc.get_page_content(page_id);
+        let content_str = String::from_utf8_lossy(&page_content);
+        assert!(
+            content_str.contains("Hello World!"),
+            "Decrypted page content missing expected text: {}",
+            content_str
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

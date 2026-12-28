@@ -72,7 +72,7 @@ describe('PdfConfigPanel UI flows', () => {
 
     const compressTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfCompress) });
     const mergeTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfMerge) });
-    const watermarkTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabWatermark) });
+    const securityTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfSecurity) });
 
     compressTab.focus();
     fireEvent.keyDown(compressTab, { key: 'ArrowRight' });
@@ -81,16 +81,31 @@ describe('PdfConfigPanel UI flows', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'pdf-tab-merge');
 
     fireEvent.keyDown(mergeTab, { key: 'End' });
-    expect(useFileMintStore.getState().pdfToolMode).toBe('watermark');
-    expect(watermarkTab).toHaveFocus();
-    expect(screen.getByText(translations.fr.watermarkTitle)).toBeInTheDocument();
+    expect(useFileMintStore.getState().pdfToolMode).toBe('security');
+    expect(securityTab).toHaveFocus();
+    expect(screen.getByText(translations.fr.pdfSecurityTitle)).toBeInTheDocument();
 
-    fireEvent.keyDown(watermarkTab, { key: 'Home' });
+    fireEvent.keyDown(securityTab, { key: 'Home' });
     expect(useFileMintStore.getState().pdfToolMode).toBe('compress');
     expect(compressTab).toHaveFocus();
 
     fireEvent.keyDown(compressTab, { key: 'ArrowLeft' });
-    expect(useFileMintStore.getState().pdfToolMode).toBe('watermark');
-    expect(watermarkTab).toHaveFocus();
+    expect(useFileMintStore.getState().pdfToolMode).toBe('security');
+    expect(securityTab).toHaveFocus();
+  });
+
+  it('toggles Protect/Unlock in SecurityTab and validates password confirmation', () => {
+    useFileMintStore.setState({ pdfToolMode: 'security' });
+    render(<PdfConfigPanel />);
+
+    const pwd = screen.getByLabelText(translations.fr.pdfSecurityPasswordLabel);
+    const confirm = screen.getByLabelText(translations.fr.pdfSecurityConfirmLabel);
+    fireEvent.change(pwd, { target: { value: 'Secret123' } });
+    fireEvent.change(confirm, { target: { value: 'Different' } });
+    expect(screen.getByText(translations.fr.pdfSecurityMismatchError)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.pdfSecurityUnlockAction }));
+    expect(useFileMintStore.getState().pdfSecurityOptions.action).toBe('unlock');
+    expect(screen.queryByLabelText(translations.fr.pdfSecurityConfirmLabel)).not.toBeInTheDocument();
   });
 });

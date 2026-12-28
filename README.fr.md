@@ -72,7 +72,8 @@
 - **Aplati & Non Effaçable :** Incruste le filigrane (diagonale répétée ou centré) directement dans les pixels des images et des pages PDF rastérisées, impossible à retirer dans un éditeur PDF.
 - **Personnalisable & Privé :** Texte par défaut (`Confidentiel`, modifiable dans les paramètres), ajout rapide **+ Date du jour**, aperçu temps réel, opacité, taille, angle, espacement et couleurs — 100% hors-ligne avec suppression des métadonnées EXIF sur les images.
 
-### 📄 Suite Complète PDF (Compression, Fusion, Découpage, Filigrane & Conversion en Images)
+### 📄 Suite Complète PDF (Compression, Fusion, Découpage, Filigrane, Sécurité & Conversion en Images)
+- **Mot de passe PDF (AES-256) :** Protégez vos PDF sensibles par chiffrement standard PDF 2.0 **AES-256** (clé aléatoire 256 bits + permissions d'impression/copie/édition) ou retirez un mot de passe connu — détection automatique, 100% hors-ligne.
 - **3 Profils Dédiés :** *Lisible* (~200–250 DPI), *Équilibré* (~150 DPI) et *Compact* (~100 DPI).
 - **Compression par Taille Cible :** Respectez les limites de poids imposées par les portails administratifs et courriels.
 - **Optimisation Structurelle :** Recompression FlateDecode et nettoyage d'objets sans altérer les textes sélectionnables ni les liens vectoriels.

@@ -69,8 +69,10 @@
 - **Imágenes a PDF:** Combina un lote ordenado de imágenes en un único PDF multipágina localmente, con tamaño (`A4`, `Letter` o *Ajustar a imagen*), orientación (`Auto` / `Vertical` / `Horizontal`), márgenes, calidad JPEG y aplanado de transparencias sobre blanco.
 
 ### 🛡️ Marca de Agua para Documentos Sensibles (Imágenes y PDF)
-- **Aplanada y No Editable:** Incrusta la marca de agua (diagonal repetida o centrada) directamente en los píxeles de imágenes y páginas PDF rasterizadas, imposible de eliminar en un editor PDF.
-- **Personalizable y Privada:** Texto predeterminado (`Confidentiel`, configurable en Ajustes), botón **+ Fecha de hoy**, vista previa en tiempo real, opacidad, tamaño, ángulo, espaciado y colores — 100% sin conexión y sin metadatos EXIF en imágenes.
+- **Pensada para documentos sensibles:** Protege DNI, pasaportes, nóminas, contratos de alquiler u otros documentos antes de compartirlos — sin subirlos nunca a servicios en línea (100% sin conexión).
+- **Aplanada y No Editable:** Incrusta la marca de agua (**diagonal repetida** o **centrada**) directamente en los píxeles de imágenes y páginas PDF rasterizadas, imposible de seleccionar o eliminar en un editor PDF.
+- **Personalización completa:** Texto predeterminado (`Confidentiel`, configurable en Ajustes), botón **+ Fecha de hoy**, vista previa en tiempo real, opacidad (10–80%), tamaño, ángulo (-60° a +60°), espaciado y colores.
+- **Salida optimizada:** Exporta imágenes con marca de agua en **`JPG`**, **`PNG`** o **`WebP`** (sin metadatos EXIF) y elige la nitidez de los PDF aplanados (**150 / 200 DPI**).
 
 ### 📄 Suite Completa PDF (Comprimir, Unir, Dividir, Marca de agua, Seguridad y Convertir a Imágenes)
 - **Contraseña PDF (AES-256):** Protege tus PDFs sensibles con cifrado estándar PDF 2.0 **AES-256** (clave aleatoria de 256 bits + permisos de impresión/copia/edición) o elimina una contraseña conocida — detección automática, 100% sin conexión.

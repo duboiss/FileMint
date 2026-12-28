@@ -69,8 +69,10 @@
 - **Images vers PDF :** Assemblez un lot ordonné d'images en un seul PDF multi-pages localement, avec format de page (`A4`, `Letter` ou *Ajusté à l'image*), orientation (`Auto` / `Portrait` / `Paysage`), marges, qualité JPEG et aplatissement des transparences sur fond blanc.
 
 ### 🛡️ Filigrane pour Documents Sensibles (Images & PDF)
-- **Aplati & Non Effaçable :** Incruste le filigrane (diagonale répétée ou centré) directement dans les pixels des images et des pages PDF rastérisées, impossible à retirer dans un éditeur PDF.
-- **Personnalisable & Privé :** Texte par défaut (`Confidentiel`, modifiable dans les paramètres), ajout rapide **+ Date du jour**, aperçu temps réel, opacité, taille, angle, espacement et couleurs — 100% hors-ligne avec suppression des métadonnées EXIF sur les images.
+- **Pensé pour les documents sensibles :** Protégez vos pièces d'identité, passeports, fiches de paie, baux ou contrats avant envoi — sans jamais les envoyer sur un service en ligne (100% hors-ligne).
+- **Aplati & Non Effaçable :** Incruste le filigrane (en **diagonale répétée** ou **centré**) directement dans les pixels des images et des pages PDF rastérisées, impossible à sélectionner ou retirer dans un éditeur PDF.
+- **Personnalisation complète :** Texte par défaut (`Confidentiel`, modifiable dans les paramètres), ajout rapide **+ Date du jour**, aperçu en temps réel, opacité (10–80%), taille, angle (-60° à +60°), espacement et palette de couleurs.
+- **Sortie adaptée :** Export des images filigranées en **`JPG`**, **`PNG`** ou **`WebP`** (avec suppression des métadonnées EXIF) et choix de la netteté des PDF aplatis (**150 / 200 DPI**).
 
 ### 📄 Suite Complète PDF (Compression, Fusion, Découpage, Filigrane, Sécurité & Conversion en Images)
 - **Mot de passe PDF (AES-256) :** Protégez vos PDF sensibles par chiffrement standard PDF 2.0 **AES-256** (clé aléatoire 256 bits + permissions d'impression/copie/édition) ou retirez un mot de passe connu — détection automatique, 100% hors-ligne.

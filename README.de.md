@@ -69,8 +69,10 @@
 - **Bilder zu PDF:** Fügt eine sortierte Bildauswahl lokal zu einem mehrseitigen PDF zusammen — mit Seitenformat (`A4`, `Letter` oder *An Bild anpassen*), Ausrichtung (`Auto` / `Hochformat` / `Querformat`), Rändern, JPEG-Qualität und Abflachung transparenter Flächen auf Weiß.
 
 ### 🛡️ Wasserzeichen für Sensible Dokumente (Bilder & PDF)
-- **Abgeflacht & Nicht Entfernbar:** Brennt Wasserzeichen (diagonal wiederholt oder zentriert) direkt in die Pixel von Bildern und gerasterten PDF-Seiten ein — in PDF-Editoren nicht entfernbar.
-- **Anpassbar & Privat:** Standardtext (`Confidentiel`, in den Einstellungen änderbar), **+ Heutiges Datum**, Live-Vorschau, Deckkraft, Größe, Winkel, Abstand und Farben — 100% offline inkl. EXIF-Bereinigung bei Bildern.
+- **Ideal für sensible Unterlagen:** Schützen Sie Ausweise, Reisepässe, Gehaltsabrechnungen oder Verträge vor dem Versand — ohne sie jemals auf einen Online-Dienst hochzuladen (100% offline).
+- **Abgeflacht & Nicht Entfernbar:** Brennt Wasserzeichen (**diagonal wiederholt** oder **zentriert**) direkt in die Pixel von Bildern und gerasterten PDF-Seiten ein — in PDF-Editoren weder auswählbar noch entfernbar.
+- **Volle Anpassung:** Standardtext (`Confidentiel`, in den Einstellungen änderbar), **+ Heutiges Datum**, Live-Vorschau, Deckkraft (10–80%), Größe, Winkel (-60° bis +60°), Abstand und Farbpalette.
+- **Passende Ausgabeoptionen:** Exportiert Bilder als **`JPG`**, **`PNG`** oder **`WebP`** (inkl. EXIF-Bereinigung) und lässt Sie die Schärfe abgeflachter PDFs wählen (**150 / 200 DPI**).
 
 ### 📄 Umfassende PDF-Suite (Komprimieren, Fügen, Teilen, Wasserzeichen, Sicherheit & in Bilder konvertieren)
 - **PDF-Passwort (AES-256):** Schützt sensible PDFs mit Standard-PDF-2.0-**AES-256**-Verschlüsselung (256-Bit-Zufallsschlüssel + Druck-/Kopie-/Bearbeitungsrechte) oder entfernt einen bekannten Passwortschutz — automatische Erkennung, 100% offline.

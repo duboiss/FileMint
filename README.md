@@ -69,10 +69,8 @@
 - **Images to PDF:** Combine an ordered batch of images into a single multi-page PDF locally, with page size (`A4`, `Letter`, or *Fit image*), orientation (`Auto` / `Portrait` / `Landscape`), margins, JPEG quality, and automatic transparency flattening onto white.
 
 ### 🛡️ Sensitive Document Watermark (Images & PDF)
-- **Built for Sensitive Documents:** Protect ID cards, passports, pay slips, leases, or contracts before sharing them online — without ever uploading them to a third-party service (100% offline).
-- **Flattened & Non-Removable:** Paints repeating diagonal (*Tiled*) or *Centered* watermarks directly into image pixels and rasterized PDF pages so they cannot be selected or removed in a PDF editor.
-- **Full Visual Customization:** Default text (`Confidentiel`, configurable in Settings), one-click **+ Today’s date**, live preview, opacity (10–80%), size, angle (-60° to +60°), spacing, and color swatches.
-- **Tailored Output Settings:** Export watermarked images as **`JPG`**, **`PNG`**, or **`WebP`** (with EXIF metadata stripped) and choose the sharpness of flattened PDFs (**150 / 200 DPI**).
+- **Flattened & Non-Removable:** Paint diagonal repeating or centered watermarks directly into image pixels and rasterized PDF pages so they cannot be stripped in a PDF editor.
+- **Customizable & Private:** Default text (`Confidentiel`, configurable in Settings), one-click **+ Today’s date**, live canvas preview, opacity, size, angle, spacing, and color swatches — 100% offline with EXIF metadata stripped on images.
 
 ### 📄 Comprehensive PDF Suite (Compress, Merge, Split, Watermark, Security & Convert to Images)
 - **Password Protect / Unlock (AES-256):** Encrypt sensitive PDFs using standard PDF 2.0 **AES-256** (256-bit random key + print/copy/edit permissions) or remove protection using a known password — auto-detects encrypted files, 100% offline.

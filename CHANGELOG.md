@@ -4,6 +4,14 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.72](https://github.com/duboiss/FileMint/compare/v1.7.71...v1.7.72) - 2026-12-28
+
+### Fixed
+
+- [fix(ui): reserve scrollbar gutter to prevent layout shift across tabs](https://github.com/duboiss/FileMint/commit/66cf4a3080554c8996f983c17641238d1c58be30)
+- [fix(ui): unify ImageConfigPanel tabs with icons and equal sizing](https://github.com/duboiss/FileMint/commit/656c2dfdd6a6546179a4e67e63b15456cb88c996)
+- [fix(ui): split PDF Security and Metadata into uniform 4x2 tabs](https://github.com/duboiss/FileMint/commit/53d302916d2964f1240c1d01d7615ba2440ac450)
+
 ## [1.7.71](https://github.com/duboiss/FileMint/compare/v1.7.70...v1.7.71) - 2026-12-28
 
 ### Changed

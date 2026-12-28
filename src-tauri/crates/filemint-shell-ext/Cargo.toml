@@ -1,6 +1,6 @@
 [package]
 name = "filemint-shell-ext"
-version = "1.7.71"
+version = "1.7.72"
 edition = "2021"
 authors = ["FileMint Team"]
 license = "MIT"

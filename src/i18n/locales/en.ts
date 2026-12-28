@@ -565,6 +565,7 @@ export const en: TranslationDictionary = {
   pdfOrganizeSafetyNote: 'The original stays untouched. A new PDF is written with your reordered and rotated pages without vector loss.',
   pdfOrganizeResultSubtitle: 'page(s) saved in the reorganized PDF',
   pdfOrganizeHelpText: 'Drag and drop thumbnails on the grid or use the arrows to reorder pages. Rotations and deletions apply on export.',
+  tabPdfMetadata: 'Metadata',
   pdfSecurityModePassword: 'Password',
   pdfSecurityModeMetadata: 'Metadata',
   pdfMetadataTitle: 'PDF Metadata Cleanup',

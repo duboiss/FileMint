@@ -77,7 +77,7 @@ describe('PdfConfigPanel UI flows', () => {
 
     const compressTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfCompress) });
     const mergeTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfMerge) });
-    const securityTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfSecurity) });
+    const metadataTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfMetadata) });
 
     compressTab.focus();
     fireEvent.keyDown(compressTab, { key: 'ArrowRight' });
@@ -86,17 +86,17 @@ describe('PdfConfigPanel UI flows', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'pdf-tab-merge');
 
     fireEvent.keyDown(mergeTab, { key: 'End' });
-    expect(useFileMintStore.getState().pdfToolMode).toBe('security');
-    expect(securityTab).toHaveFocus();
-    expect(screen.getByText(translations.fr.pdfSecurityTitle)).toBeInTheDocument();
+    expect(useFileMintStore.getState().pdfToolMode).toBe('metadata');
+    expect(metadataTab).toHaveFocus();
+    expect(screen.getByText(translations.fr.pdfMetadataTitle)).toBeInTheDocument();
 
-    fireEvent.keyDown(securityTab, { key: 'Home' });
+    fireEvent.keyDown(metadataTab, { key: 'Home' });
     expect(useFileMintStore.getState().pdfToolMode).toBe('compress');
     expect(compressTab).toHaveFocus();
 
     fireEvent.keyDown(compressTab, { key: 'ArrowLeft' });
-    expect(useFileMintStore.getState().pdfToolMode).toBe('security');
-    expect(securityTab).toHaveFocus();
+    expect(useFileMintStore.getState().pdfToolMode).toBe('metadata');
+    expect(metadataTab).toHaveFocus();
   });
 
   it('toggles Protect/Unlock in SecurityTab and validates password confirmation', () => {

@@ -565,6 +565,7 @@ export const de: TranslationDictionary = {
   pdfOrganizeSafetyNote: 'Das Original bleibt unverändert. Ein neues PDF wird ohne Vektorverlust gespeichert.',
   pdfOrganizeResultSubtitle: 'Seite(n) im neu sortierten PDF gespeichert',
   pdfOrganizeHelpText: 'Ziehen Sie die Vorschaubilder per Drag & Drop oder nutzen Sie die Pfeile zum Sortieren. Drehungen und Löschungen gelten beim Export.',
+  tabPdfMetadata: 'Metadaten',
   pdfSecurityModePassword: 'Passwort',
   pdfSecurityModeMetadata: 'Metadaten',
   pdfMetadataTitle: 'PDF-Metadaten bereinigen',

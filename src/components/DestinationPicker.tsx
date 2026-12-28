@@ -130,7 +130,6 @@ export const DestinationPicker: React.FC = () => {
     executePdfWatermark,
     executeImageWatermark,
     executeImagesToPdf,
-    pdfSecurityTabMode,
     pdfSecurityOptions,
     executePdfSecurity,
     executePdfMetadataStrip,
@@ -185,22 +184,20 @@ export const DestinationPicker: React.FC = () => {
     launchButtonIcon = LayoutGrid;
     canLaunch = keptCount > 0;
     launchButtonLabel = `${t.pdfOrganizeButton} (${keptCount} ${keptCount === 1 ? t.pageWord : t.pagesWord})`;
+  } else if (isPdfActive && pdfToolMode === 'metadata') {
+    launchButtonIcon = Eraser;
+    canLaunch = Boolean(sampleFile);
+    launchButtonLabel = t.pdfMetadataStripButton;
   } else if (isPdfActive && pdfToolMode === 'security') {
-    if (pdfSecurityTabMode === 'metadata') {
-      launchButtonIcon = Eraser;
-      canLaunch = Boolean(sampleFile);
-      launchButtonLabel = t.pdfMetadataStripButton;
-    } else {
-      const isProtect = pdfSecurityOptions.action === 'protect';
-      launchButtonIcon = isProtect ? Lock : Unlock;
-      canLaunch = isProtect
-        ? Boolean(
-            pdfSecurityOptions.password &&
-              pdfSecurityOptions.password === pdfSecurityOptions.confirmPassword
-          )
-        : Boolean(pdfSecurityOptions.password);
-      launchButtonLabel = isProtect ? t.pdfSecurityProtectButton : t.pdfSecurityUnlockButton;
-    }
+    const isProtect = pdfSecurityOptions.action === 'protect';
+    launchButtonIcon = isProtect ? Lock : Unlock;
+    canLaunch = isProtect
+      ? Boolean(
+          pdfSecurityOptions.password &&
+            pdfSecurityOptions.password === pdfSecurityOptions.confirmPassword
+        )
+      : Boolean(pdfSecurityOptions.password);
+    launchButtonLabel = isProtect ? t.pdfSecurityProtectButton : t.pdfSecurityUnlockButton;
   } else if (isPdfActive && pdfToolMode === 'watermark') {
     launchButtonIcon = Stamp;
     canLaunch = Boolean(watermarkOptions.text.trim());
@@ -234,12 +231,12 @@ export const DestinationPicker: React.FC = () => {
       executePdfOrganize();
       return;
     }
+    if (isPdfActive && pdfToolMode === 'metadata') {
+      executePdfMetadataStrip();
+      return;
+    }
     if (isPdfActive && pdfToolMode === 'security') {
-      if (pdfSecurityTabMode === 'metadata') {
-        executePdfMetadataStrip();
-      } else {
-        executePdfSecurity();
-      }
+      executePdfSecurity();
       return;
     }
     if (isPdfActive && pdfToolMode === 'watermark') {

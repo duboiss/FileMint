@@ -565,6 +565,7 @@ export const es: TranslationDictionary = {
   pdfOrganizeSafetyNote: 'El archivo original queda intacto. Se crea un nuevo PDF con las páginas reordenadas y giradas sin pérdida vectorial.',
   pdfOrganizeResultSubtitle: 'página(s) guardada(s) en el PDF reorganizado',
   pdfOrganizeHelpText: 'Arrastra y suelta las miniaturas o usa las flechas para cambiar el orden. Los giros y eliminaciones se aplican al exportar.',
+  tabPdfMetadata: 'Metadatos',
   pdfSecurityModePassword: 'Contraseña',
   pdfSecurityModeMetadata: 'Metadatos',
   pdfMetadataTitle: 'Limpieza de metadatos PDF',

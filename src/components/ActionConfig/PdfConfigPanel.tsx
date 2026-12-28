@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Stamp,
   Lock,
+  Eraser,
 } from 'lucide-react';
 import { CompressTab } from './pdf/CompressTab';
 import { MergeTab } from './pdf/MergeTab';
@@ -17,6 +18,7 @@ import { OrganizeTab } from './pdf/OrganizeTab';
 import { ToImageTab } from './pdf/ToImageTab';
 import { WatermarkPanel } from './WatermarkPanel';
 import { SecurityTab } from './pdf/SecurityTab';
+import { MetadataTab } from './pdf/MetadataTab';
 
 const PDF_TAB_ORDER: PdfToolMode[] = [
   'compress',
@@ -26,6 +28,7 @@ const PDF_TAB_ORDER: PdfToolMode[] = [
   'to_image',
   'watermark',
   'security',
+  'metadata',
 ];
 
 export const PdfConfigPanel: React.FC = () => {
@@ -218,7 +221,7 @@ export const PdfConfigPanel: React.FC = () => {
           onClick={() => setPdfToolMode('security')}
           onKeyDown={(e) => handleTabKeyDown(e, 6)}
           title={t.tabPdfSecurity}
-          className={`col-span-2 py-2 px-2 rounded-xl transition-all cursor-pointer flex flex-row items-center justify-center gap-1.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'security'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -226,6 +229,29 @@ export const PdfConfigPanel: React.FC = () => {
         >
           <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfSecurity}</span>
+        </button>
+
+        <button
+          ref={(el) => {
+            tabRefs.current.metadata = el;
+          }}
+          id="pdf-tab-metadata"
+          type="button"
+          role="tab"
+          aria-selected={pdfToolMode === 'metadata'}
+          aria-controls="pdf-tabpanel-metadata"
+          tabIndex={pdfToolMode === 'metadata' ? 0 : -1}
+          onClick={() => setPdfToolMode('metadata')}
+          onKeyDown={(e) => handleTabKeyDown(e, 7)}
+          title={t.tabPdfMetadata}
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+            pdfToolMode === 'metadata'
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
+              : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+          }`}
+        >
+          <Eraser className="w-3.5 h-3.5 text-violet-500 shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t.tabPdfMetadata}</span>
         </button>
       </div>
 
@@ -241,6 +267,7 @@ export const PdfConfigPanel: React.FC = () => {
         {pdfToolMode === 'to_image' && <ToImageTab />}
         {pdfToolMode === 'watermark' && <WatermarkPanel mode="pdf" />}
         {pdfToolMode === 'security' && <SecurityTab />}
+        {pdfToolMode === 'metadata' && <MetadataTab />}
       </div>
     </div>
   );

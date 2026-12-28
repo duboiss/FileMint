@@ -588,6 +588,7 @@ export interface TranslationDictionary {
   pdfOrganizeHelpText: string;
 
   // PDF Metadata Cleanup
+  tabPdfMetadata: string;
   pdfSecurityModePassword: string;
   pdfSecurityModeMetadata: string;
   pdfMetadataTitle: string;

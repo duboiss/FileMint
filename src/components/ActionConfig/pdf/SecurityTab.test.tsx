@@ -16,7 +16,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(),
 }));
 
-import { SecurityTab } from './SecurityTab';
+import { MetadataTab } from './MetadataTab';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { translations } from '../../../i18n/translations';
 
@@ -99,13 +99,9 @@ describe('SecurityTab (password & metadata) UI & store flows', () => {
     expect(useFileMintStore.getState().batchSummary?.operation).toBe('pdf_security');
   });
 
-  it('switches to metadata cleanup mode, displays detected fields, and updates strip options', () => {
-    render(<SecurityTab />);
+  it('displays detected fields in MetadataTab and updates strip options', () => {
+    render(<MetadataTab />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: new RegExp(translations.fr.pdfSecurityModeMetadata) })
-    );
-    expect(useFileMintStore.getState().pdfSecurityTabMode).toBe('metadata');
     expect(screen.getByText(translations.fr.pdfMetadataTitle)).toBeInTheDocument();
     expect(screen.getByText('Demo User')).toBeInTheDocument();
 

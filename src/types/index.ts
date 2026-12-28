@@ -71,7 +71,8 @@ export type PdfToolMode =
   | 'organize'
   | 'to_image'
   | 'watermark'
-  | 'security';
+  | 'security'
+  | 'metadata';
 export type PdfSplitAction = 'single_pdf' | 'separate_pdfs';
 export type PdfImageFormat = 'jpg' | 'jpeg' | 'png' | 'webp';
 

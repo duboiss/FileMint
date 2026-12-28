@@ -526,4 +526,26 @@ export interface TranslationDictionary {
   watermarkEmptyTextError: string;
   watermarkPreviewEmpty: string;
   watermarkResultSubtitle: string;
+
+  // Images -> PDF
+  tabImagesToPdf: string;
+  imagesToPdfTitle: string;
+  imagesToPdfSubtitle: string;
+  imagesToPdfOrderLabel: string;
+  imagesToPdfPageSizeLabel: string;
+  imagesToPdfSizeFit: string;
+  imagesToPdfOrientationLabel: string;
+  imagesToPdfOrientAuto: string;
+  imagesToPdfOrientPortrait: string;
+  imagesToPdfOrientLandscape: string;
+  imagesToPdfMarginLabel: string;
+  imagesToPdfMarginNone: string;
+  imagesToPdfMarginSmall: string;
+  imagesToPdfMarginNormal: string;
+  imagesToPdfQualityLabel: string;
+  imagesToPdfOutputNameLabel: string;
+  imagesToPdfOutputNamePlaceholder: string;
+  imagesToPdfButton: string;
+  imagesToPdfSafetyNote: string;
+  imagesToPdfResultSubtitle: string;
 }

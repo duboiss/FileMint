@@ -21,6 +21,7 @@ import {
   PdfSplitAction,
   PdfToImageOptions,
   WatermarkOptions,
+  ImagesToPdfOptions,
 } from '../types';
 import type { Language, TranslationDictionary } from '../i18n/translations';
 
@@ -150,6 +151,11 @@ export interface FileMintState {
   setWatermarkOptions: (options: Partial<WatermarkOptions>) => void;
   executePdfWatermark: () => Promise<boolean>;
   executeImageWatermark: () => Promise<boolean>;
+  imagesToPdfOptions: ImagesToPdfOptions;
+  setImagesToPdfOptions: (options: Partial<ImagesToPdfOptions>) => void;
+  imagesToPdfOrder: string[];
+  reorderImagesToPdf: (fromIdx: number, toIdx: number) => void;
+  executeImagesToPdf: () => Promise<boolean>;
   setDestinationConfig: (config: Partial<DestinationConfig>) => void;
   refreshPreview: () => Promise<void>;
   startBatch: () => Promise<void>;

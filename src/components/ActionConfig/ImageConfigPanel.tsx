@@ -7,6 +7,7 @@ import { ResizeTab } from './image/ResizeTab';
 import { CompressTab } from './image/CompressTab';
 import { ConvertTab } from './image/ConvertTab';
 import { WatermarkPanel } from './WatermarkPanel';
+import { ToPdfTab } from './image/ToPdfTab';
 
 const IMAGE_TAB_ORDER: ImageConfigTab[] = [
   'presets',
@@ -15,6 +16,7 @@ const IMAGE_TAB_ORDER: ImageConfigTab[] = [
   'manipulate',
   'convert',
   'watermark',
+  'to_pdf',
 ];
 
 export const ImageConfigPanel: React.FC = () => {
@@ -65,7 +67,7 @@ export const ImageConfigPanel: React.FC = () => {
       <div
         role="tablist"
         aria-label={t.tabPresets}
-        className="grid grid-cols-3 gap-1 p-1.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl mb-5 text-[11px] font-semibold border border-slate-300/40 dark:border-slate-700/50 shadow-inner"
+        className="grid grid-cols-4 gap-1 p-1.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl mb-5 text-[11px] font-semibold border border-slate-300/40 dark:border-slate-700/50 shadow-inner"
       >
         {(
           [
@@ -75,7 +77,8 @@ export const ImageConfigPanel: React.FC = () => {
             { id: 'manipulate', label: t.tabManipulate, hasBadge: hasActiveManipulations },
             { id: 'convert', label: t.tabConvert },
             { id: 'watermark', label: t.tabWatermark },
-          ] as Array<{ id: ImageConfigTab; label: string; hasBadge?: boolean }>
+            { id: 'to_pdf', label: t.tabImagesToPdf, span2: true },
+          ] as Array<{ id: ImageConfigTab; label: string; hasBadge?: boolean; span2?: boolean }>
         ).map((tab, index) => {
           const isActive = activeTab === tab.id;
           return (
@@ -93,7 +96,7 @@ export const ImageConfigPanel: React.FC = () => {
               onClick={() => selectTab(tab.id as ImageConfigTab)}
               onKeyDown={(e) => handleTabKeyDown(e, index)}
               title={tab.label}
-              className={`min-w-0 py-1.5 px-1.5 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+              className={`${tab.span2 ? 'col-span-2 ' : ''}min-w-0 py-1.5 px-1.5 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
                 isActive
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold shadow-sm shadow-slate-900/10 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-700/90 ring-1 ring-slate-200 dark:ring-slate-800'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-700/40 font-medium'
@@ -119,6 +122,7 @@ export const ImageConfigPanel: React.FC = () => {
         {activeTab === 'compress' && <CompressTab />}
         {activeTab === 'convert' && <ConvertTab />}
         {activeTab === 'watermark' && <WatermarkPanel mode="image" />}
+        {activeTab === 'to_pdf' && <ToPdfTab />}
       </div>
     </div>
   );

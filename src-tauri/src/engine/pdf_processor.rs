@@ -1348,6 +1348,235 @@ pub fn save_watermarked_pdf(
     })
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ImagesToPdfPageSize {
+    A4,
+    Letter,
+    FitImage,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ImagesToPdfOrientation {
+    Auto,
+    Portrait,
+    Landscape,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ImagesToPdfOptions {
+    pub page_size: ImagesToPdfPageSize,
+    pub orientation: ImagesToPdfOrientation,
+    pub margin_pt: f32,
+    pub jpeg_quality: u8,
+    pub output_name: String,
+}
+
+fn sanitize_pdf_output_stem(raw: &str) -> String {
+    let trimmed = raw.trim().trim_end_matches(".pdf").trim_end_matches(".PDF");
+    let cleaned: String = trimmed
+        .chars()
+        .map(|c| {
+            if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let final_stem = cleaned.trim().trim_matches('.');
+    if final_stem.is_empty() {
+        "images_combinees".to_string()
+    } else {
+        final_stem.to_string()
+    }
+}
+
+/// Converts an ordered list of image files into a single multi-page PDF entirely locally.
+pub fn save_images_as_pdf(
+    input_paths: &[PathBuf],
+    options: &ImagesToPdfOptions,
+    destination: &super::file_manager::DestinationConfig,
+) -> Result<PdfPageImageResult> {
+    if input_paths.is_empty() {
+        return Err(anyhow!("Aucune image sélectionnée pour créer le PDF"));
+    }
+
+    let first_input = &input_paths[0];
+    let target_dir = resolve_pdf_image_target_dir(first_input, destination)?;
+    let stem = sanitize_pdf_output_stem(&options.output_name);
+
+    let mut candidate = target_dir.join(format!("{}.pdf", stem));
+    if !destination.overwrite_existing {
+        let mut counter = 1;
+        while candidate.exists() {
+            candidate = target_dir.join(format!("{} ({}).pdf", stem, counter));
+            counter += 1;
+        }
+    }
+
+    let quality = options.jpeg_quality.clamp(40, 100);
+    let margin = options.margin_pt.clamp(0.0, 100.0);
+
+    let mut doc = Document::with_version("1.5");
+    let pages_id = doc.new_object_id();
+    let mut page_ids: Vec<Object> = Vec::with_capacity(input_paths.len());
+
+    for path in input_paths {
+        let img = image::open(path).map_err(|e| {
+            anyhow!(
+                "Impossible de lire l'image '{}' : {}",
+                path.file_name().and_then(|n| n.to_str()).unwrap_or(""),
+                e
+            )
+        })?;
+
+        // Flatten any alpha channel onto a clean white page background
+        let rgb_img = flatten_alpha_to_white(img).to_rgb8();
+        let (orig_w, orig_h) = (rgb_img.width(), rgb_img.height());
+        if orig_w == 0 || orig_h == 0 {
+            continue;
+        }
+
+        // Downscale extreme resolutions slightly when quality < 95 to keep PDF size reasonable
+        let max_edge = if quality < 95 { 2400 } else { 4096 };
+        let final_rgb = if orig_w.max(orig_h) > max_edge {
+            let scale = max_edge as f32 / orig_w.max(orig_h) as f32;
+            let nw = (orig_w as f32 * scale).round().max(1.0) as u32;
+            let nh = (orig_h as f32 * scale).round().max(1.0) as u32;
+            image::imageops::resize(&rgb_img, nw, nh, image::imageops::FilterType::Lanczos3)
+        } else {
+            rgb_img
+        };
+
+        let (img_w, img_h) = (final_rgb.width(), final_rgb.height());
+        let mut jpeg_bytes = Vec::new();
+        let mut encoder =
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg_bytes, quality);
+        encoder.encode(
+            final_rgb.as_raw(),
+            img_w,
+            img_h,
+            image::ExtendedColorType::Rgb8,
+        )?;
+
+        // Compute page dimensions in PDF points
+        let (page_w, page_h) = match options.page_size {
+            ImagesToPdfPageSize::FitImage => {
+                // Convert image px to points using a sensible 150 DPI default, clamped within PDF bounds
+                let pw = (orig_w as f32 * 72.0 / 150.0).clamp(72.0, 2000.0);
+                let ph = (orig_h as f32 * 72.0 / 150.0).clamp(72.0, 2000.0);
+                (pw, ph)
+            }
+            ImagesToPdfPageSize::A4 | ImagesToPdfPageSize::Letter => {
+                let (base_w, base_h) = match options.page_size {
+                    ImagesToPdfPageSize::A4 => (595.28_f32, 841.89_f32),
+                    ImagesToPdfPageSize::Letter => (612.0_f32, 792.0_f32),
+                    ImagesToPdfPageSize::FitImage => unreachable!(),
+                };
+                match options.orientation {
+                    ImagesToPdfOrientation::Portrait => (base_w, base_h),
+                    ImagesToPdfOrientation::Landscape => (base_h, base_w),
+                    ImagesToPdfOrientation::Auto => {
+                        if orig_w > orig_h {
+                            (base_h, base_w)
+                        } else {
+                            (base_w, base_h)
+                        }
+                    }
+                }
+            }
+        };
+
+        let eff_margin = if matches!(options.page_size, ImagesToPdfPageSize::FitImage) {
+            0.0
+        } else {
+            margin.min((page_w.min(page_h) - 20.0).max(0.0) / 2.0)
+        };
+        let avail_w = (page_w - 2.0 * eff_margin).max(1.0);
+        let avail_h = (page_h - 2.0 * eff_margin).max(1.0);
+
+        let img_aspect = img_w as f32 / img_h as f32;
+        let box_aspect = avail_w / avail_h;
+        let (draw_w, draw_h) = if img_aspect > box_aspect {
+            (avail_w, avail_w / img_aspect)
+        } else {
+            (avail_h * img_aspect, avail_h)
+        };
+        let offset_x = eff_margin + (avail_w - draw_w) / 2.0;
+        let offset_y = eff_margin + (avail_h - draw_h) / 2.0;
+
+        let img_dict = dictionary! {
+            "Type" => "XObject",
+            "Subtype" => "Image",
+            "Width" => img_w as i64,
+            "Height" => img_h as i64,
+            "ColorSpace" => "DeviceRGB",
+            "BitsPerComponent" => 8,
+            "Filter" => "DCTDecode",
+        };
+        let img_id = doc.add_object(Stream::new(img_dict, jpeg_bytes));
+
+        let content = format!(
+            "q {:.3} 0 0 {:.3} {:.3} {:.3} cm /Im0 Do Q",
+            draw_w, draw_h, offset_x, offset_y
+        );
+        let content_id = doc.add_object(Stream::new(dictionary! {}, content.into_bytes()));
+
+        let resources = dictionary! {
+            "XObject" => dictionary! {
+                "Im0" => img_id,
+            },
+        };
+        let page_dict = dictionary! {
+            "Type" => "Page",
+            "Parent" => pages_id,
+            "MediaBox" => vec![0.into(), 0.into(), page_w.into(), page_h.into()],
+            "Resources" => resources,
+            "Contents" => content_id,
+        };
+        let page_id = doc.add_object(page_dict);
+        page_ids.push(page_id.into());
+    }
+
+    if page_ids.is_empty() {
+        return Err(anyhow!("Aucune image valide n'a pu être convertie en PDF"));
+    }
+
+    let pages_dict = dictionary! {
+        "Type" => "Pages",
+        "Kids" => page_ids.clone(),
+        "Count" => page_ids.len() as i64,
+    };
+    doc.objects.insert(pages_id, Object::Dictionary(pages_dict));
+
+    let catalog_id = doc.add_object(dictionary! {
+        "Type" => "Catalog",
+        "Pages" => pages_id,
+    });
+    doc.trailer.set("Root", catalog_id);
+
+    let mut pdf_bytes = Vec::new();
+    doc.save_to(&mut pdf_bytes)?;
+
+    let (temp_path, guard) = super::file_manager::create_temp_target(&candidate)?;
+    std::fs::write(&temp_path, &pdf_bytes)?;
+    super::file_manager::commit_temp_file(&temp_path, &candidate, guard)?;
+
+    let file_name = candidate
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("")
+        .to_string();
+
+    Ok(PdfPageImageResult {
+        output_path: candidate.to_string_lossy().to_string(),
+        file_name,
+        size_bytes: pdf_bytes.len() as u64,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2248,6 +2477,54 @@ startxref
 
         let res2 = save_watermarked_pdf(&fake_pdf, &pages, &dest).unwrap();
         assert_eq!(res2.file_name, "justificatif_filigrane (1).pdf");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_save_images_as_pdf_multiple_sizes() {
+        let unique_id = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!("filemint_img2pdf_{}", unique_id));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let img1_path = dir.join("page1.png");
+        let img2_path = dir.join("page2.jpg");
+        image::DynamicImage::new_rgba8(120, 80)
+            .save(&img1_path)
+            .unwrap();
+        image::DynamicImage::new_rgb8(80, 120)
+            .save(&img2_path)
+            .unwrap();
+
+        let dest = crate::engine::file_manager::DestinationConfig {
+            mode: crate::engine::file_manager::DestinationMode::Custom(
+                dir.to_string_lossy().to_string(),
+            ),
+            custom_suffix: None,
+            naming_pattern: None,
+            overwrite_existing: false,
+            subfolder_name: None,
+        };
+
+        let opts = ImagesToPdfOptions {
+            page_size: ImagesToPdfPageSize::A4,
+            orientation: ImagesToPdfOrientation::Auto,
+            margin_pt: 20.0,
+            jpeg_quality: 85,
+            output_name: "dossier:test?.pdf".to_string(),
+        };
+
+        let res1 =
+            save_images_as_pdf(&[img1_path.clone(), img2_path.clone()], &opts, &dest).unwrap();
+        assert_eq!(res1.file_name, "dossier_test_.pdf");
+        let doc = Document::load(&res1.output_path).unwrap();
+        assert_eq!(doc.get_pages().len(), 2);
+
+        let res2 = save_images_as_pdf(&[img1_path, img2_path], &opts, &dest).unwrap();
+        assert_eq!(res2.file_name, "dossier_test_ (1).pdf");
 
         let _ = std::fs::remove_dir_all(&dir);
     }

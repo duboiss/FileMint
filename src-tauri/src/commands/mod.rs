@@ -240,6 +240,20 @@ pub async fn save_watermarked_pdf(
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+pub async fn save_images_as_pdf(
+    input_paths: Vec<String>,
+    options: pdf_processor::ImagesToPdfOptions,
+    destination: file_manager::DestinationConfig,
+) -> Result<pdf_processor::PdfPageImageResult, String> {
+    tokio::task::spawn_blocking(move || {
+        let paths: Vec<PathBuf> = input_paths.into_iter().map(PathBuf::from).collect();
+        pdf_processor::save_images_as_pdf(&paths, &options, &destination).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn save_pdf_page_image(

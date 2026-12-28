@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: { workerSrc: '' },
+  getDocument: vi.fn(),
+}));
+
+vi.mock('pdfjs-dist/build/pdf.worker.mjs?url', () => ({
+  default: '',
+}));
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(),
+}));
+
+import { ToPdfTab } from './ToPdfTab';
+import { useFileMintStore } from '../../../store/useFileMintStore';
+import { translations } from '../../../i18n/translations';
+
+describe('ToPdfTab UI flows', () => {
+  beforeEach(() => {
+    useFileMintStore.setState({
+      language: 'fr',
+      t: translations.fr,
+      imagesToPdfOrder: [],
+      imagesToPdfOptions: {
+        page_size: 'a4',
+        orientation: 'auto',
+        margin_pt: 20,
+        jpeg_quality: 85,
+        output_name: 'images_combinees',
+      },
+      files: [
+        {
+          path: '/tmp/a.png',
+          name: 'a.png',
+          fileType: 'image',
+          format: 'PNG',
+          sizeBytes: 120_000,
+        },
+        {
+          path: '/tmp/b.jpg',
+          name: 'b.jpg',
+          fileType: 'image',
+          format: 'JPEG',
+          sizeBytes: 240_000,
+        },
+      ],
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('reorders images, hides orientation for FitImage, and updates output name', () => {
+    render(<ToPdfTab />);
+
+    expect(screen.getByText('a.png')).toBeInTheDocument();
+    expect(screen.getByText('b.jpg')).toBeInTheDocument();
+    expect(screen.getByText(translations.fr.imagesToPdfOrientationLabel)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'a.png ↓' }));
+    expect(useFileMintStore.getState().imagesToPdfOrder).toEqual(['/tmp/b.jpg', '/tmp/a.png']);
+
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.imagesToPdfSizeFit }));
+    expect(useFileMintStore.getState().imagesToPdfOptions.page_size).toBe('fit_image');
+    expect(screen.queryByText(translations.fr.imagesToPdfOrientationLabel)).not.toBeInTheDocument();
+
+    const nameInput = screen.getByLabelText(translations.fr.imagesToPdfOutputNameLabel);
+    fireEvent.change(nameInput, { target: { value: 'mon_dossier' } });
+    expect(useFileMintStore.getState().imagesToPdfOptions.output_name).toBe('mon_dossier');
+  });
+});

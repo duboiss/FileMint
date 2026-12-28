@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useFileMintStore, hasActiveImageChanges } from '../store/useFileMintStore';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors, Image as ImageIcon, Stamp } from 'lucide-react';
+import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors, Image as ImageIcon, Stamp, FilePlus2 } from 'lucide-react';
 import { FileItem, ImageTransformOptions, PdfCompressionOptions, PreviewResult } from '../types';
 
 export const formatPreviewName = (
@@ -129,6 +129,7 @@ export const DestinationPicker: React.FC = () => {
     watermarkOptions,
     executePdfWatermark,
     executeImageWatermark,
+    executeImagesToPdf,
     pdfToImageOptions,
     selectedPdfPages,
     pdfSplitAction,
@@ -177,6 +178,11 @@ export const DestinationPicker: React.FC = () => {
     launchButtonIcon = Stamp;
     canLaunch = Boolean(watermarkOptions.text.trim());
     launchButtonLabel = t.watermarkApplyButton;
+  } else if (!isPdfActive && activeImageTab === 'to_pdf') {
+    launchButtonIcon = FilePlus2;
+    const imgCount = files.filter((f) => f.fileType === 'image').length;
+    canLaunch = imgCount > 0;
+    launchButtonLabel = `${t.imagesToPdfButton} (${imgCount})`;
   } else if (!isPdfActive && activeImageTab === 'watermark') {
     launchButtonIcon = Stamp;
     const imgCount = files.filter((f) => f.fileType === 'image').length;
@@ -199,6 +205,10 @@ export const DestinationPicker: React.FC = () => {
     if (!canLaunch) return;
     if (isPdfActive && pdfToolMode === 'watermark') {
       executePdfWatermark();
+      return;
+    }
+    if (!isPdfActive && activeImageTab === 'to_pdf') {
+      executeImagesToPdf();
       return;
     }
     if (!isPdfActive && activeImageTab === 'watermark') {

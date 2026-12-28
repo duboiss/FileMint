@@ -37,6 +37,7 @@ export const ResultsSummary: React.FC = () => {
 
   const isPdfToImage = batchSummary.operation === 'pdf_to_image';
   const isWatermark = batchSummary.operation === 'watermark';
+  const isImagesToPdf = batchSummary.operation === 'images_to_pdf';
 
   const savedPercentage =
     batchSummary.total_original_bytes > 0
@@ -77,12 +78,14 @@ export const ResultsSummary: React.FC = () => {
             ? `${batchSummary.success_count} ${t.pdfToImageResultSubtitle}`
             : isWatermark
             ? `${batchSummary.success_count} ${t.watermarkResultSubtitle}`
+            : isImagesToPdf
+            ? `${batchSummary.success_count} ${t.imagesToPdfResultSubtitle}`
             : `${batchSummary.success_count} ${batchSummary.success_count > 1 ? t.fileCountPlural : t.fileCountSingle} ${t.optimizedLocally}`}
           {batchSummary.failure_count > 0 && ` • ${batchSummary.failure_count} ${t.failedCount}`}
         </p>
 
         <div className="flex items-center gap-6 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 mb-8">
-          {isPdfToImage || isWatermark ? (
+          {isPdfToImage || isWatermark || isImagesToPdf ? (
             <>
               <div className="text-left">
                 <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">

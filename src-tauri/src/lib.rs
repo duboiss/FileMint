@@ -53,6 +53,7 @@ pub fn run() {
             commands::save_pdf_page_image,
             commands::save_watermarked_image,
             commands::save_watermarked_pdf,
+            commands::save_images_as_pdf,
             commands::start_batch_processing,
             commands::cancel_batch_processing,
             commands::open_path_in_explorer,

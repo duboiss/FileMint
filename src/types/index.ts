@@ -1,6 +1,6 @@
 export type FileType = 'image' | 'pdf' | 'unknown';
 
-export type ImageConfigTab = 'presets' | 'manipulate' | 'resize' | 'compress' | 'convert' | 'watermark';
+export type ImageConfigTab = 'presets' | 'manipulate' | 'resize' | 'compress' | 'convert' | 'watermark' | 'to_pdf';
 export type ImagePreset = string;
 export type MetadataPolicy = 'KeepAll' | 'RemoveGps' | 'RemoveAll';
 
@@ -98,6 +98,17 @@ export interface PdfPageImageResult {
   size_bytes: number;
 }
 
+export type ImagesToPdfPageSize = 'a4' | 'letter' | 'fit_image';
+export type ImagesToPdfOrientation = 'auto' | 'portrait' | 'landscape';
+
+export interface ImagesToPdfOptions {
+  page_size: ImagesToPdfPageSize;
+  orientation: ImagesToPdfOrientation;
+  margin_pt: number;
+  jpeg_quality: number;
+  output_name: string;
+}
+
 export interface PdfDocumentInfo {
   path: string;
   total_pages: number;
@@ -166,7 +177,7 @@ export interface BatchSummary {
   total_saved_bytes: number;
   items: ItemSummary[];
   cancelled: boolean;
-  operation?: 'optimize' | 'pdf_to_image' | 'watermark';
+  operation?: 'optimize' | 'pdf_to_image' | 'watermark' | 'images_to_pdf';
 }
 
 export interface UpdateInfo {

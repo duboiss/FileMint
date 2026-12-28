@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useFileMintStore, hasActiveImageChanges } from '../store/useFileMintStore';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors, Image as ImageIcon } from 'lucide-react';
+import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors, Image as ImageIcon, Stamp } from 'lucide-react';
 import { FileItem, ImageTransformOptions, PdfCompressionOptions, PreviewResult } from '../types';
 
 export const formatPreviewName = (
@@ -125,6 +125,10 @@ export const DestinationPicker: React.FC = () => {
     imageOptions,
     pdfOptions,
     pdfToolMode,
+    activeImageTab,
+    watermarkOptions,
+    executePdfWatermark,
+    executeImageWatermark,
     pdfToImageOptions,
     selectedPdfPages,
     pdfSplitAction,
@@ -169,6 +173,15 @@ export const DestinationPicker: React.FC = () => {
       canLaunch = activePdfTotalPages > 0;
       launchButtonLabel = `${t.pdfSplitAllButton} (${activePdfTotalPages} ${t.filesWord})`;
     }
+  } else if (isPdfActive && pdfToolMode === 'watermark') {
+    launchButtonIcon = Stamp;
+    canLaunch = Boolean(watermarkOptions.text.trim());
+    launchButtonLabel = t.watermarkApplyButton;
+  } else if (!isPdfActive && activeImageTab === 'watermark') {
+    launchButtonIcon = Stamp;
+    const imgCount = files.filter((f) => f.fileType === 'image').length;
+    canLaunch = imgCount > 0 && Boolean(watermarkOptions.text.trim());
+    launchButtonLabel = `${t.watermarkApplyButton} (${imgCount})`;
   } else if (isPdfActive && pdfToolMode === 'to_image') {
     launchButtonIcon = ImageIcon;
     canLaunch = selectedPdfPages.length > 0;
@@ -184,6 +197,14 @@ export const DestinationPicker: React.FC = () => {
 
   const handleLaunch = () => {
     if (!canLaunch) return;
+    if (isPdfActive && pdfToolMode === 'watermark') {
+      executePdfWatermark();
+      return;
+    }
+    if (!isPdfActive && activeImageTab === 'watermark') {
+      executeImageWatermark();
+      return;
+    }
     const pattern = destinationConfig.naming_pattern?.trim() || '';
     const hasModifyingPattern = pattern !== '' && pattern !== '{nom}';
     const isSameAsOriginalDir = destinationConfig.mode === 'SameAsOriginal';

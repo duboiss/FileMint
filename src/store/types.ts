@@ -20,6 +20,7 @@ import {
   PdfToolMode,
   PdfSplitAction,
   PdfToImageOptions,
+  WatermarkOptions,
 } from '../types';
 import type { Language, TranslationDictionary } from '../i18n/translations';
 
@@ -143,6 +144,12 @@ export interface FileMintState {
   executePdfMerge: () => Promise<boolean>;
   executePdfSplit: () => Promise<boolean>;
   executePdfToImage: () => Promise<boolean>;
+  activeImageTab: ImageConfigTab;
+  setActiveImageTab: (tab: ImageConfigTab) => void;
+  watermarkOptions: WatermarkOptions;
+  setWatermarkOptions: (options: Partial<WatermarkOptions>) => void;
+  executePdfWatermark: () => Promise<boolean>;
+  executeImageWatermark: () => Promise<boolean>;
   setDestinationConfig: (config: Partial<DestinationConfig>) => void;
   refreshPreview: () => Promise<void>;
   startBatch: () => Promise<void>;

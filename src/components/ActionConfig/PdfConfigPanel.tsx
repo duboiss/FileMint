@@ -1,13 +1,14 @@
 import React, { useRef } from 'react';
 import { useFileMintStore } from '../../store/useFileMintStore';
 import { PdfToolMode } from '../../types';
-import { FileDown, Layers, Scissors, Image as ImageIcon } from 'lucide-react';
+import { FileDown, Layers, Scissors, Image as ImageIcon, Stamp } from 'lucide-react';
 import { CompressTab } from './pdf/CompressTab';
 import { MergeTab } from './pdf/MergeTab';
 import { SplitTab } from './pdf/SplitTab';
 import { ToImageTab } from './pdf/ToImageTab';
+import { WatermarkPanel } from './WatermarkPanel';
 
-const PDF_TAB_ORDER: PdfToolMode[] = ['compress', 'merge', 'split', 'to_image'];
+const PDF_TAB_ORDER: PdfToolMode[] = ['compress', 'merge', 'split', 'to_image', 'watermark'];
 
 export const PdfConfigPanel: React.FC = () => {
   const { files, pdfToolMode, setPdfToolMode, t } = useFileMintStore();
@@ -35,7 +36,7 @@ export const PdfConfigPanel: React.FC = () => {
       <div
         role="tablist"
         aria-label="PDF"
-        className="grid grid-cols-4 p-1 gap-0.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner"
+        className="grid grid-cols-5 p-1 gap-0.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner"
       >
         <button
           ref={(el) => {
@@ -139,6 +140,29 @@ export const PdfConfigPanel: React.FC = () => {
           <ImageIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfToImage}</span>
         </button>
+
+        <button
+          ref={(el) => {
+            tabRefs.current.watermark = el;
+          }}
+          id="pdf-tab-watermark"
+          type="button"
+          role="tab"
+          aria-selected={pdfToolMode === 'watermark'}
+          aria-controls="pdf-tabpanel-watermark"
+          tabIndex={pdfToolMode === 'watermark' ? 0 : -1}
+          onClick={() => setPdfToolMode('watermark')}
+          onKeyDown={(e) => handleTabKeyDown(e, 4)}
+          title={t.tabWatermark}
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+            pdfToolMode === 'watermark'
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
+              : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+          }`}
+        >
+          <Stamp className="w-3.5 h-3.5 text-rose-500 shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t.tabWatermark}</span>
+        </button>
       </div>
 
       <div
@@ -150,6 +174,7 @@ export const PdfConfigPanel: React.FC = () => {
         {pdfToolMode === 'merge' && <MergeTab />}
         {pdfToolMode === 'split' && <SplitTab />}
         {pdfToolMode === 'to_image' && <ToImageTab />}
+        {pdfToolMode === 'watermark' && <WatermarkPanel mode="pdf" />}
       </div>
     </div>
   );

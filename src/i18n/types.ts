@@ -494,4 +494,36 @@ export interface TranslationDictionary {
   errorBoundaryCopy: string;
   errorBoundaryCopied: string;
   errorBoundaryReload: string;
+
+  // Watermark (sensitive documents & images)
+  tabWatermark: string;
+  watermarkTitle: string;
+  watermarkSubtitle: string;
+  watermarkPresetsLabel: string;
+  watermarkPresetRental: string;
+  watermarkPresetRentalText: string;
+  watermarkPresetId: string;
+  watermarkPresetIdText: string;
+  watermarkPresetBank: string;
+  watermarkPresetBankText: string;
+  watermarkPresetConfidential: string;
+  watermarkPresetConfidentialText: string;
+  watermarkTextLabel: string;
+  watermarkTextPlaceholder: string;
+  watermarkAddDate: string;
+  watermarkModeLabel: string;
+  watermarkModeTiled: string;
+  watermarkModeCenter: string;
+  watermarkOpacityLabel: string;
+  watermarkSizeLabel: string;
+  watermarkAngleLabel: string;
+  watermarkSpacingLabel: string;
+  watermarkColorLabel: string;
+  watermarkPdfDpiLabel: string;
+  watermarkImageFormatLabel: string;
+  watermarkFlattenedNote: string;
+  watermarkApplyButton: string;
+  watermarkEmptyTextError: string;
+  watermarkPreviewEmpty: string;
+  watermarkResultSubtitle: string;
 }

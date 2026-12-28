@@ -72,7 +72,7 @@ describe('PdfConfigPanel UI flows', () => {
 
     const compressTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfCompress) });
     const mergeTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfMerge) });
-    const toImageTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfToImage) });
+    const watermarkTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabWatermark) });
 
     compressTab.focus();
     fireEvent.keyDown(compressTab, { key: 'ArrowRight' });
@@ -81,15 +81,16 @@ describe('PdfConfigPanel UI flows', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'pdf-tab-merge');
 
     fireEvent.keyDown(mergeTab, { key: 'End' });
-    expect(useFileMintStore.getState().pdfToolMode).toBe('to_image');
-    expect(toImageTab).toHaveFocus();
+    expect(useFileMintStore.getState().pdfToolMode).toBe('watermark');
+    expect(watermarkTab).toHaveFocus();
+    expect(screen.getByText(translations.fr.watermarkTitle)).toBeInTheDocument();
 
-    fireEvent.keyDown(toImageTab, { key: 'Home' });
+    fireEvent.keyDown(watermarkTab, { key: 'Home' });
     expect(useFileMintStore.getState().pdfToolMode).toBe('compress');
     expect(compressTab).toHaveFocus();
 
     fireEvent.keyDown(compressTab, { key: 'ArrowLeft' });
-    expect(useFileMintStore.getState().pdfToolMode).toBe('to_image');
-    expect(toImageTab).toHaveFocus();
+    expect(useFileMintStore.getState().pdfToolMode).toBe('watermark');
+    expect(watermarkTab).toHaveFocus();
   });
 });

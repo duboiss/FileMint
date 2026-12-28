@@ -960,6 +960,84 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
     })
 }
 
+/// Saves flattened watermarked image bytes into the resolved destination directory
+/// with atomic writes and collision protection. Always strips metadata to protect
+/// privacy on sensitive documents.
+pub fn save_watermarked_image(
+    input_path: &Path,
+    image_bytes: &[u8],
+    format: &str,
+    quality: u8,
+    destination: &super::file_manager::DestinationConfig,
+) -> Result<super::pdf_processor::PdfPageImageResult> {
+    let normalized_ext = match format.trim().to_ascii_lowercase().as_str() {
+        "jpg" | "jpeg" => "jpg",
+        "png" => "png",
+        "webp" => "webp",
+        other => return Err(anyhow!("Format d'image non supporté : '{}'", other)),
+    };
+    if image_bytes.is_empty() {
+        return Err(anyhow!("Données d'image filigranée vides"));
+    }
+
+    let target_dir = super::pdf_processor::resolve_output_dir(input_path, destination)?;
+    let stem = input_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| anyhow!("Nom de fichier image invalide"))?;
+
+    let base_name = format!("{}_filigrane", stem);
+    let mut candidate = target_dir.join(format!("{}.{}", base_name, normalized_ext));
+    if !destination.overwrite_existing {
+        let mut counter = 1;
+        while candidate.exists() {
+            candidate = target_dir.join(format!("{} ({}).{}", base_name, counter, normalized_ext));
+            counter += 1;
+        }
+    }
+
+    let effective_quality = quality.clamp(1, 100);
+    let is_webp_input =
+        image_bytes.len() >= 12 && &image_bytes[0..4] == b"RIFF" && &image_bytes[8..12] == b"WEBP";
+
+    let output_bytes: Vec<u8> = if normalized_ext == "webp" && is_webp_input {
+        image_bytes.to_vec()
+    } else {
+        let img = image::load_from_memory(image_bytes)
+            .map_err(|e| anyhow!("Impossible de décoder l'image filigranée : {}", e))?;
+        let target_format = match normalized_ext {
+            "jpg" => ImageFormat::Jpeg,
+            "png" => ImageFormat::Png,
+            "webp" => ImageFormat::WebP,
+            _ => unreachable!(),
+        };
+        let (encoded, _) = encode_single_image(
+            &img,
+            target_format,
+            effective_quality,
+            target_format == ImageFormat::Png,
+            true,
+        )?;
+        encoded
+    };
+
+    let (temp_path, guard) = super::file_manager::create_temp_target(&candidate)?;
+    std::fs::write(&temp_path, &output_bytes)?;
+    super::file_manager::commit_temp_file(&temp_path, &candidate, guard)?;
+
+    let file_name = candidate
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("")
+        .to_string();
+
+    Ok(super::pdf_processor::PdfPageImageResult {
+        output_path: candidate.to_string_lossy().to_string(),
+        file_name,
+        size_bytes: output_bytes.len() as u64,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1290,5 +1368,40 @@ mod tests {
         assert_eq!(preview.saved_percentage, 0.0);
         let orig_len = std::fs::metadata(&path).unwrap().len();
         assert_eq!(preview.estimated_bytes, orig_len);
+    }
+
+    #[test]
+    fn test_save_watermarked_image_writes_output() {
+        let unique_id = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!("filemint_wm_img_{}", unique_id));
+        std::fs::create_dir_all(&dir).unwrap();
+        let input = dir.join("id_card.png");
+        let img = DynamicImage::new_rgb8(64, 48);
+        img.save(&input).unwrap();
+        let bytes = std::fs::read(&input).unwrap();
+
+        let dest = super::super::file_manager::DestinationConfig {
+            mode: super::super::file_manager::DestinationMode::SameAsOriginal,
+            custom_suffix: None,
+            naming_pattern: None,
+            overwrite_existing: false,
+            subfolder_name: None,
+        };
+
+        let res1 = save_watermarked_image(&input, &bytes, "jpg", 85, &dest).unwrap();
+        assert!(res1.file_name.starts_with("id_card_filigrane"));
+        assert!(res1.file_name.ends_with(".jpg"));
+        assert!(std::path::Path::new(&res1.output_path).exists());
+        assert!(res1.size_bytes > 0);
+
+        // Second write without overwrite should append (1)
+        let res2 = save_watermarked_image(&input, &bytes, "jpg", 85, &dest).unwrap();
+        assert!(res2.file_name.contains("(1)"));
+        assert_ne!(res1.output_path, res2.output_path);
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

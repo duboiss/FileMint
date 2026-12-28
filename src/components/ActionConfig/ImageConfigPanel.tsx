@@ -6,17 +6,35 @@ import { ManipulateTab } from './image/ManipulateTab';
 import { ResizeTab } from './image/ResizeTab';
 import { CompressTab } from './image/CompressTab';
 import { ConvertTab } from './image/ConvertTab';
+import { WatermarkPanel } from './WatermarkPanel';
 
-const IMAGE_TAB_ORDER: ImageConfigTab[] = ['presets', 'resize', 'compress', 'manipulate', 'convert'];
+const IMAGE_TAB_ORDER: ImageConfigTab[] = [
+  'presets',
+  'resize',
+  'compress',
+  'manipulate',
+  'convert',
+  'watermark',
+];
 
 export const ImageConfigPanel: React.FC = () => {
-  const { imageOptions, defaultImageTab, t } = useFileMintStore();
+  const { imageOptions, defaultImageTab, setActiveImageTab, t } = useFileMintStore();
   const [activeTab, setActiveTab] = useState<ImageConfigTab>(defaultImageTab);
   const tabRefs = useRef<Partial<Record<ImageConfigTab, HTMLButtonElement | null>>>({});
 
+  const selectTab = (tab: ImageConfigTab) => {
+    setActiveTab(tab);
+    setActiveImageTab(tab);
+  };
+
   useEffect(() => {
     setActiveTab(defaultImageTab);
-  }, [defaultImageTab]);
+    setActiveImageTab(defaultImageTab);
+    return () => {
+      // Reset when leaving ImageConfigPanel so PDF views never inherit watermark tab
+      setActiveImageTab('presets');
+    };
+  }, [defaultImageTab, setActiveImageTab]);
 
   const activeColorFilter =
     imageOptions.color_filter || (imageOptions.grayscale ? 'grayscale' : 'none');
@@ -38,7 +56,7 @@ export const ImageConfigPanel: React.FC = () => {
 
     e.preventDefault();
     const nextTab = IMAGE_TAB_ORDER[nextIndex];
-    setActiveTab(nextTab);
+    selectTab(nextTab);
     tabRefs.current[nextTab]?.focus();
   };
 
@@ -47,7 +65,7 @@ export const ImageConfigPanel: React.FC = () => {
       <div
         role="tablist"
         aria-label={t.tabPresets}
-        className="flex items-center gap-1.5 p-1.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl mb-5 text-[11px] font-semibold border border-slate-300/40 dark:border-slate-700/50 shadow-inner"
+        className="grid grid-cols-3 gap-1 p-1.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl mb-5 text-[11px] font-semibold border border-slate-300/40 dark:border-slate-700/50 shadow-inner"
       >
         {(
           [
@@ -56,6 +74,7 @@ export const ImageConfigPanel: React.FC = () => {
             { id: 'compress', label: t.tabCompress },
             { id: 'manipulate', label: t.tabManipulate, hasBadge: hasActiveManipulations },
             { id: 'convert', label: t.tabConvert },
+            { id: 'watermark', label: t.tabWatermark },
           ] as Array<{ id: ImageConfigTab; label: string; hasBadge?: boolean }>
         ).map((tab, index) => {
           const isActive = activeTab === tab.id;
@@ -71,10 +90,10 @@ export const ImageConfigPanel: React.FC = () => {
               aria-selected={isActive}
               aria-controls={`image-tabpanel-${tab.id}`}
               tabIndex={isActive ? 0 : -1}
-              onClick={() => setActiveTab(tab.id as ImageConfigTab)}
+              onClick={() => selectTab(tab.id as ImageConfigTab)}
               onKeyDown={(e) => handleTabKeyDown(e, index)}
               title={tab.label}
-              className={`flex-auto min-w-0 py-2 px-1.5 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+              className={`min-w-0 py-1.5 px-1.5 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
                 isActive
                   ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold shadow-sm shadow-slate-900/10 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-700/90 ring-1 ring-slate-200 dark:ring-slate-800'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-700/40 font-medium'
@@ -99,6 +118,7 @@ export const ImageConfigPanel: React.FC = () => {
         {activeTab === 'resize' && <ResizeTab />}
         {activeTab === 'compress' && <CompressTab />}
         {activeTab === 'convert' && <ConvertTab />}
+        {activeTab === 'watermark' && <WatermarkPanel mode="image" />}
       </div>
     </div>
   );

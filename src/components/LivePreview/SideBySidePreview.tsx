@@ -18,6 +18,9 @@ const LargePreviewModal = lazy(() =>
 const PdfPageGrid = lazy(() =>
   import('./PdfPageGrid').then((m) => ({ default: m.PdfPageGrid }))
 );
+const WatermarkPreview = lazy(() =>
+  import('./WatermarkPreview').then((m) => ({ default: m.WatermarkPreview }))
+);
 
 export const SideBySidePreview: React.FC = () => {
   const {
@@ -28,6 +31,7 @@ export const SideBySidePreview: React.FC = () => {
     imageOptions,
     pdfOptions,
     pdfToolMode,
+    activeImageTab,
     t,
     language,
   } = useFileMintStore();
@@ -109,6 +113,14 @@ export const SideBySidePreview: React.FC = () => {
       <div className="flex-1 flex items-center justify-center text-slate-500 dark:text-slate-400 text-xs">
         {t.noFileSelected}
       </div>
+    );
+  }
+
+  if ((isPdf && pdfToolMode === 'watermark') || (!isPdf && activeImageTab === 'watermark')) {
+    return (
+      <Suspense fallback={null}>
+        <WatermarkPreview />
+      </Suspense>
     );
   }
 

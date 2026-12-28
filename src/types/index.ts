@@ -1,6 +1,6 @@
 export type FileType = 'image' | 'pdf' | 'unknown';
 
-export type ImageConfigTab = 'presets' | 'manipulate' | 'resize' | 'compress' | 'convert';
+export type ImageConfigTab = 'presets' | 'manipulate' | 'resize' | 'compress' | 'convert' | 'watermark';
 export type ImagePreset = string;
 export type MetadataPolicy = 'KeepAll' | 'RemoveGps' | 'RemoveAll';
 
@@ -64,9 +64,25 @@ export interface PdfCompressionOptions {
   target_size_kb?: number | null;
 }
 
-export type PdfToolMode = 'compress' | 'merge' | 'split' | 'to_image';
+export type PdfToolMode = 'compress' | 'merge' | 'split' | 'to_image' | 'watermark';
 export type PdfSplitAction = 'single_pdf' | 'separate_pdfs';
 export type PdfImageFormat = 'jpg' | 'jpeg' | 'png' | 'webp';
+
+export type WatermarkMode = 'tiled' | 'center';
+export type WatermarkImageFormat = 'jpg' | 'png' | 'webp';
+
+export interface WatermarkOptions {
+  text: string;
+  mode: WatermarkMode;
+  opacity: number; // 10 - 80
+  fontSize: number; // 12 - 64 (relative scale factor)
+  angle: number; // -60 to 60 deg
+  spacing: number; // 60 - 200 percent
+  color: string; // hex color
+  pdfDpi: number; // 150 | 200
+  imageFormat: WatermarkImageFormat;
+  imageQuality: number; // 10 - 100
+}
 
 export interface PdfToImageOptions {
   format: PdfImageFormat;
@@ -150,7 +166,7 @@ export interface BatchSummary {
   total_saved_bytes: number;
   items: ItemSummary[];
   cancelled: boolean;
-  operation?: 'optimize' | 'pdf_to_image';
+  operation?: 'optimize' | 'pdf_to_image' | 'watermark';
 }
 
 export interface UpdateInfo {

@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+
+vi.mock('pdfjs-dist', () => ({
+  GlobalWorkerOptions: { workerSrc: '' },
+  getDocument: vi.fn(),
+}));
+
+vi.mock('pdfjs-dist/build/pdf.worker.mjs?url', () => ({
+  default: '',
+}));
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: vi.fn(),
+}));
+
+vi.mock('@tauri-apps/plugin-dialog', () => ({
+  save: vi.fn(),
+  open: vi.fn(),
+}));
+
+vi.mock('@tauri-apps/plugin-fs', () => ({
+  writeTextFile: vi.fn(),
+}));
+
+import { SettingsModal } from './SettingsModal';
+import { useFileMintStore } from '../store/useFileMintStore';
+import { translations } from '../i18n/translations';
+
+describe('SettingsModal UI flows', () => {
+  beforeEach(() => {
+    useFileMintStore.setState({
+      settingsOpen: false,
+      language: 'fr',
+      t: translations.fr,
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('does not render dialog when settingsOpen is false', () => {
+    render(<SettingsModal />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('renders accessible dialog when open and closes on Escape', () => {
+    useFileMintStore.setState({ settingsOpen: true });
+    render(<SettingsModal />);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getByText(translations.fr.settingsTitle)).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useFileMintStore.getState().settingsOpen).toBe(false);
+  });
+
+  it('closes when clicking the close icon button', () => {
+    useFileMintStore.setState({ settingsOpen: true });
+    render(<SettingsModal />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: translations.fr.close })[0]);
+    expect(useFileMintStore.getState().settingsOpen).toBe(false);
+  });
+
+  it('switches language live inside settings', () => {
+    useFileMintStore.setState({ settingsOpen: true });
+    render(<SettingsModal />);
+
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.english }));
+    expect(useFileMintStore.getState().language).toBe('en');
+    expect(screen.getByText(translations.en.settingsTitle)).toBeInTheDocument();
+  });
+});

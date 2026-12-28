@@ -11,12 +11,12 @@ name = "filemint_shell_ext"
 crate-type = ["cdylib"]
 
 [target.'cfg(windows)'.dependencies]
-windows-core = "0.58"
-windows = { version = "0.58", features = [
+windows-core = "0.62"
+windows = { version = "0.62", features = [
     "Win32_UI_Shell",
     "Win32_Foundation",
     "Win32_System_Com",
     "Win32_System_LibraryLoader",
 ] }
-winreg = "0.52"
+winreg = "0.56"
 serde_json = "1.0"

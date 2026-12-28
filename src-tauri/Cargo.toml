@@ -35,14 +35,14 @@ thiserror = "2.0"
 base64 = "0.22"
 flate2 = "1.0"
 chrono = "0.4"
-dirs = "6.0"
+dirs = "7.0"
 semver = "1.0"
 sha2 = "0.11"
 getrandom = "0.4"
 
 # Image processing (pure Rust codecs)
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "tiff", "avif"] }
-oxipng = "9.1"
+oxipng = "10.2"
 image-webp = "0.2"
 
 # PDF processing (pure Rust, MIT license)
@@ -53,9 +53,9 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 
 # Windows specific
 [target.'cfg(windows)'.dependencies]
-winreg = "0.52"
-windows = { version = "0.58", features = ["Win32_UI_Shell", "Win32_Foundation", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_Graphics_Imaging"] }
-windows-core = "0.58"
+winreg = "0.56"
+windows = { version = "0.62", features = ["Win32_UI_Shell", "Win32_Foundation", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_Graphics_Imaging"] }
+windows-core = "0.62"
 
 [features]
 default = ["custom-protocol"]

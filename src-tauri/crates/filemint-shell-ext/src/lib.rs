@@ -12,14 +12,14 @@ mod shell_ext {
     use std::io::Write;
     use std::path::PathBuf;
     use windows::Win32::Foundation::{
-        BOOL, CLASS_E_CLASSNOTAVAILABLE, CLASS_E_NOAGGREGATION, E_NOTIMPL, E_POINTER, HMODULE,
-        S_FALSE, S_OK,
+        CLASS_E_CLASSNOTAVAILABLE, CLASS_E_NOAGGREGATION, E_NOTIMPL, E_POINTER, HMODULE, S_FALSE,
+        S_OK,
     };
     use windows::Win32::System::LibraryLoader::{
         GetModuleFileNameW, GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
     };
     use windows::Win32::UI::Shell::{IShellItemArray, SIGDN_FILESYSPATH};
-    use windows_core::{implement, interface, GUID, HRESULT, PWSTR};
+    use windows_core::{implement, interface, BOOL, GUID, HRESULT, PWSTR};
 
     pub const CLSID_FILEMINT_COMMAND: GUID =
         GUID::from_u128(0xc82b3a8a_4467_4d94_98ec_69488a08d9e1);
@@ -253,7 +253,7 @@ mod shell_ext {
             .is_ok()
             {
                 let mut buf = [0u16; 1024];
-                let len = GetModuleFileNameW(hmodule, &mut buf);
+                let len = GetModuleFileNameW(Some(hmodule), &mut buf);
                 if len > 0 {
                     let dll_path = String::from_utf16_lossy(&buf[..len as usize]);
                     let dll_path = PathBuf::from(dll_path);

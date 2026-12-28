@@ -73,7 +73,8 @@
 - **Customizable & Private:** Default text (`Confidentiel`, configurable in Settings), one-click **+ Today’s date**, live canvas preview, opacity, size, angle, spacing, and color swatches — 100% offline with EXIF metadata stripped on images.
 
 ### 📄 Comprehensive PDF Suite (Compress, Merge, Split, Watermark, Security & Convert to Images)
-- **Password Protect / Unlock (AES-256):** Encrypt sensitive PDFs using standard PDF 2.0 **AES-256** (256-bit random key + print/copy/edit permissions) or remove protection using a known password — auto-detects encrypted files, 100% offline.
+- **Password Protect / Unlock (AES-256) & Metadata Cleanup:** Encrypt sensitive PDFs using standard PDF 2.0 **AES-256** (256-bit random key + print/copy/edit permissions), unlock with a known password, or strip `/Info` fields, XMP metadata, embedded thumbnails, and annotations — 100% offline.
+- **Organize Pages (Reorder, Rotate, Delete):** Visual thumbnail grid with drag-and-drop reordering, ±90° page rotation, and soft-delete/restore before exporting a clean PDF without vector loss.
 - **3 Compression Profiles:** *Readable* (~200–250 DPI), *Balanced* (~150 DPI), and *Compact* (~100 DPI).
 - **Target Size Optimization:** Fit PDFs under upload thresholds for government or career portals.
 - **Structural Optimization:** FlateDecode recompression and object cleanup without altering selectable text or vector typography.

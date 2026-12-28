@@ -1,15 +1,32 @@
 import React, { useRef } from 'react';
 import { useFileMintStore } from '../../store/useFileMintStore';
 import { PdfToolMode } from '../../types';
-import { FileDown, Layers, Scissors, Image as ImageIcon, Stamp, Lock } from 'lucide-react';
+import {
+  FileDown,
+  Layers,
+  Scissors,
+  LayoutGrid,
+  Image as ImageIcon,
+  Stamp,
+  Lock,
+} from 'lucide-react';
 import { CompressTab } from './pdf/CompressTab';
 import { MergeTab } from './pdf/MergeTab';
 import { SplitTab } from './pdf/SplitTab';
+import { OrganizeTab } from './pdf/OrganizeTab';
 import { ToImageTab } from './pdf/ToImageTab';
 import { WatermarkPanel } from './WatermarkPanel';
 import { SecurityTab } from './pdf/SecurityTab';
 
-const PDF_TAB_ORDER: PdfToolMode[] = ['compress', 'merge', 'split', 'to_image', 'watermark', 'security'];
+const PDF_TAB_ORDER: PdfToolMode[] = [
+  'compress',
+  'merge',
+  'split',
+  'organize',
+  'to_image',
+  'watermark',
+  'security',
+];
 
 export const PdfConfigPanel: React.FC = () => {
   const { files, pdfToolMode, setPdfToolMode, t } = useFileMintStore();
@@ -33,11 +50,11 @@ export const PdfConfigPanel: React.FC = () => {
 
   return (
     <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto select-none space-y-5">
-      {/* Top Main PDF Tool Mode Tabs: Compresser | Fusionner | Découper | Images */}
+      {/* Main PDF Tool Mode Tabs (4x2 balanced grid matching ImageConfigPanel) */}
       <div
         role="tablist"
         aria-label="PDF"
-        className="grid grid-cols-3 p-1 gap-1 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner"
+        className="grid grid-cols-4 p-1 gap-1 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner"
       >
         <button
           ref={(el) => {
@@ -121,6 +138,29 @@ export const PdfConfigPanel: React.FC = () => {
 
         <button
           ref={(el) => {
+            tabRefs.current.organize = el;
+          }}
+          id="pdf-tab-organize"
+          type="button"
+          role="tab"
+          aria-selected={pdfToolMode === 'organize'}
+          aria-controls="pdf-tabpanel-organize"
+          tabIndex={pdfToolMode === 'organize' ? 0 : -1}
+          onClick={() => setPdfToolMode('organize')}
+          onKeyDown={(e) => handleTabKeyDown(e, 3)}
+          title={t.tabPdfOrganize}
+          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+            pdfToolMode === 'organize'
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
+              : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+          }`}
+        >
+          <LayoutGrid className="w-3.5 h-3.5 text-cyan-500 shrink-0" aria-hidden="true" />
+          <span className="truncate max-w-full">{t.tabPdfOrganize}</span>
+        </button>
+
+        <button
+          ref={(el) => {
             tabRefs.current.to_image = el;
           }}
           id="pdf-tab-to_image"
@@ -130,7 +170,7 @@ export const PdfConfigPanel: React.FC = () => {
           aria-controls="pdf-tabpanel-to_image"
           tabIndex={pdfToolMode === 'to_image' ? 0 : -1}
           onClick={() => setPdfToolMode('to_image')}
-          onKeyDown={(e) => handleTabKeyDown(e, 3)}
+          onKeyDown={(e) => handleTabKeyDown(e, 4)}
           title={t.tabPdfToImage}
           className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'to_image'
@@ -153,7 +193,7 @@ export const PdfConfigPanel: React.FC = () => {
           aria-controls="pdf-tabpanel-watermark"
           tabIndex={pdfToolMode === 'watermark' ? 0 : -1}
           onClick={() => setPdfToolMode('watermark')}
-          onKeyDown={(e) => handleTabKeyDown(e, 4)}
+          onKeyDown={(e) => handleTabKeyDown(e, 5)}
           title={t.tabWatermark}
           className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'watermark'
@@ -176,9 +216,9 @@ export const PdfConfigPanel: React.FC = () => {
           aria-controls="pdf-tabpanel-security"
           tabIndex={pdfToolMode === 'security' ? 0 : -1}
           onClick={() => setPdfToolMode('security')}
-          onKeyDown={(e) => handleTabKeyDown(e, 5)}
+          onKeyDown={(e) => handleTabKeyDown(e, 6)}
           title={t.tabPdfSecurity}
-          className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+          className={`col-span-2 py-2 px-2 rounded-xl transition-all cursor-pointer flex flex-row items-center justify-center gap-1.5 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'security'
               ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -197,6 +237,7 @@ export const PdfConfigPanel: React.FC = () => {
         {pdfToolMode === 'compress' && <CompressTab />}
         {pdfToolMode === 'merge' && <MergeTab />}
         {pdfToolMode === 'split' && <SplitTab />}
+        {pdfToolMode === 'organize' && <OrganizeTab />}
         {pdfToolMode === 'to_image' && <ToImageTab />}
         {pdfToolMode === 'watermark' && <WatermarkPanel mode="pdf" />}
         {pdfToolMode === 'security' && <SecurityTab />}

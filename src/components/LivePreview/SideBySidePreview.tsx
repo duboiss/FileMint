@@ -18,6 +18,9 @@ const LargePreviewModal = lazy(() =>
 const PdfPageGrid = lazy(() =>
   import('./PdfPageGrid').then((m) => ({ default: m.PdfPageGrid }))
 );
+const OrganizePageGrid = lazy(() =>
+  import('./OrganizePageGrid').then((m) => ({ default: m.OrganizePageGrid }))
+);
 const WatermarkPreview = lazy(() =>
   import('./WatermarkPreview').then((m) => ({ default: m.WatermarkPreview }))
 );
@@ -120,6 +123,14 @@ export const SideBySidePreview: React.FC = () => {
     return (
       <Suspense fallback={null}>
         <WatermarkPreview />
+      </Suspense>
+    );
+  }
+
+  if (isPdf && pdfToolMode === 'organize') {
+    return (
+      <Suspense fallback={null}>
+        <OrganizePageGrid />
       </Suspense>
     );
   }

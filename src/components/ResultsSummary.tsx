@@ -39,6 +39,8 @@ export const ResultsSummary: React.FC = () => {
   const isWatermark = batchSummary.operation === 'watermark';
   const isImagesToPdf = batchSummary.operation === 'images_to_pdf';
   const isPdfSecurity = batchSummary.operation === 'pdf_security';
+  const isPdfOrganize = batchSummary.operation === 'pdf_organize';
+  const isPdfMetadata = batchSummary.operation === 'pdf_metadata';
 
   const savedPercentage =
     batchSummary.total_original_bytes > 0
@@ -85,12 +87,16 @@ export const ResultsSummary: React.FC = () => {
             ? batchSummary.items[0]?.file_name.includes('_deverrouille')
               ? t.pdfSecurityResultUnlocked
               : t.pdfSecurityResultProtected
+            : isPdfOrganize
+            ? `${batchSummary.success_count} ${t.pdfOrganizeResultSubtitle}`
+            : isPdfMetadata
+            ? t.pdfMetadataResultSubtitle
             : `${batchSummary.success_count} ${batchSummary.success_count > 1 ? t.fileCountPlural : t.fileCountSingle} ${t.optimizedLocally}`}
           {batchSummary.failure_count > 0 && ` • ${batchSummary.failure_count} ${t.failedCount}`}
         </p>
 
         <div className="flex items-center gap-6 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 mb-8">
-          {isPdfToImage || isWatermark || isImagesToPdf || isPdfSecurity ? (
+          {isPdfToImage || isWatermark || isImagesToPdf || isPdfSecurity || isPdfOrganize || isPdfMetadata ? (
             <>
               <div className="text-left">
                 <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">

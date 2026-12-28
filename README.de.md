@@ -73,7 +73,8 @@
 - **Anpassbar & Privat:** Standardtext (`Confidentiel`, in den Einstellungen änderbar), **+ Heutiges Datum**, Live-Vorschau, Deckkraft, Größe, Winkel, Abstand und Farben — 100% offline inkl. EXIF-Bereinigung bei Bildern.
 
 ### 📄 Umfassende PDF-Suite (Komprimieren, Fügen, Teilen, Wasserzeichen, Sicherheit & in Bilder konvertieren)
-- **PDF-Passwort (AES-256):** Schützt sensible PDFs mit Standard-PDF-2.0-**AES-256**-Verschlüsselung (256-Bit-Zufallsschlüssel + Druck-/Kopie-/Bearbeitungsrechte) oder entfernt einen bekannten Passwortschutz — automatische Erkennung, 100% offline.
+- **PDF-Passwort (AES-256) & Metadaten-Bereinigung:** Schützt sensible PDFs mit Standard-PDF-2.0-**AES-256**-Verschlüsselung (256-Bit-Zufallsschlüssel + Rechte), entsperrt bekannte Passwörter oder entfernt `/Info`-Felder, XMP-Daten, eingebettete Vorschauen und Anmerkungen — 100% offline.
+- **Seiten organisieren (Sortieren, Drehen, Löschen):** Visuelles Vorschaubilder-Raster mit Drag & Drop, ±90°-Drehung und Löschen/Wiederherstellen vor dem verlustfreien Export.
 - **3 Komprimierungsprofile:** *Lesbar* (~200–250 DPI), *Ausgewogen* (~150 DPI) und *Kompakt* (~100 DPI).
 - **Zielgrößen-Komprimierung:** Hält Upload-Limits für Behördenportale oder E-Mails ein.
 - **Strukturoptimierung:** FlateDecode-Neukodierung und Objektbereinigung ohne Beeinträchtigung von markierbarem Text oder Vektorgrafiken.

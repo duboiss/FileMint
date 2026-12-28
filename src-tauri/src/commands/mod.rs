@@ -295,6 +295,47 @@ pub async fn unlock_pdf_with_password(
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+pub async fn organize_pdf_pages(
+    input_path: String,
+    operations: Vec<pdf_processor::PdfPageOperation>,
+    destination: file_manager::DestinationConfig,
+) -> Result<pdf_processor::PdfPageImageResult, String> {
+    tokio::task::spawn_blocking(move || {
+        let input = PathBuf::from(input_path);
+        pdf_processor::organize_pdf_pages(&input, &operations, &destination)
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn get_pdf_metadata_summary(
+    path: String,
+) -> Result<pdf_processor::PdfMetadataSummary, String> {
+    tokio::task::spawn_blocking(move || {
+        let p = Path::new(&path);
+        pdf_processor::get_pdf_metadata_summary(p).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn strip_pdf_metadata(
+    input_path: String,
+    options: pdf_processor::PdfMetadataStripOptions,
+    destination: file_manager::DestinationConfig,
+) -> Result<pdf_processor::PdfPageImageResult, String> {
+    tokio::task::spawn_blocking(move || {
+        let input = PathBuf::from(input_path);
+        pdf_processor::strip_pdf_metadata(&input, &options, &destination).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub async fn save_pdf_page_image(

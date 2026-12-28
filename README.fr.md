@@ -73,7 +73,8 @@
 - **Personnalisable & Privé :** Texte par défaut (`Confidentiel`, modifiable dans les paramètres), ajout rapide **+ Date du jour**, aperçu temps réel, opacité, taille, angle, espacement et couleurs — 100% hors-ligne avec suppression des métadonnées EXIF sur les images.
 
 ### 📄 Suite Complète PDF (Compression, Fusion, Découpage, Filigrane, Sécurité & Conversion en Images)
-- **Mot de passe PDF (AES-256) :** Protégez vos PDF sensibles par chiffrement standard PDF 2.0 **AES-256** (clé aléatoire 256 bits + permissions d'impression/copie/édition) ou retirez un mot de passe connu — détection automatique, 100% hors-ligne.
+- **Mot de passe PDF (AES-256) & Nettoyage des métadonnées :** Protégez vos PDF sensibles par chiffrement standard PDF 2.0 **AES-256** (clé aléatoire 256 bits + permissions), retirez un mot de passe connu ou supprimez champs `/Info`, flux XMP, miniatures intégrées et annotations — 100% hors-ligne.
+- **Organisation des pages (Réordonner, Pivoter, Supprimer) :** Grille visuelle avec glisser-déposer, rotation ±90° et suppression/restauration des pages avant export sans perte vectorielle.
 - **3 Profils Dédiés :** *Lisible* (~200–250 DPI), *Équilibré* (~150 DPI) et *Compact* (~100 DPI).
 - **Compression par Taille Cible :** Respectez les limites de poids imposées par les portails administratifs et courriels.
 - **Optimisation Structurelle :** Recompression FlateDecode et nettoyage d'objets sans altérer les textes sélectionnables ni les liens vectoriels.

@@ -23,6 +23,9 @@ import {
   WatermarkOptions,
   ImagesToPdfOptions,
   PdfSecurityOptions,
+  PdfSecurityTabMode,
+  PdfMetadataStripOptions,
+  PdfOrganizePageItem,
 } from '../types';
 import type { Language, TranslationDictionary } from '../i18n/translations';
 
@@ -159,9 +162,21 @@ export interface FileMintState {
   imagesToPdfOrder: string[];
   reorderImagesToPdf: (fromIdx: number, toIdx: number) => void;
   executeImagesToPdf: () => Promise<boolean>;
+  pdfSecurityTabMode: PdfSecurityTabMode;
+  setPdfSecurityTabMode: (mode: PdfSecurityTabMode) => void;
   pdfSecurityOptions: PdfSecurityOptions;
   setPdfSecurityOptions: (options: Partial<PdfSecurityOptions>) => void;
   executePdfSecurity: () => Promise<boolean>;
+  pdfMetadataStripOptions: PdfMetadataStripOptions;
+  setPdfMetadataStripOptions: (options: Partial<PdfMetadataStripOptions>) => void;
+  executePdfMetadataStrip: () => Promise<boolean>;
+  pdfOrganizePages: PdfOrganizePageItem[];
+  initPdfOrganizePages: (totalPages: number) => void;
+  resetPdfOrganizePages: () => void;
+  rotatePdfOrganizePage: (id: string, deltaDeg: number) => void;
+  toggleDeletePdfOrganizePage: (id: string) => void;
+  movePdfOrganizePage: (fromIdx: number, toIdx: number) => void;
+  executePdfOrganize: () => Promise<boolean>;
   setDestinationConfig: (config: Partial<DestinationConfig>) => void;
   refreshPreview: () => Promise<void>;
   startBatch: () => Promise<void>;

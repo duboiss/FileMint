@@ -62,6 +62,11 @@ describe('PdfConfigPanel UI flows', () => {
     expect(useFileMintStore.getState().pdfToolMode).toBe('split');
     expect(splitTab).toHaveAttribute('aria-selected', 'true');
 
+    const organizeTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfOrganize) });
+    fireEvent.click(organizeTab);
+    expect(useFileMintStore.getState().pdfToolMode).toBe('organize');
+    expect(organizeTab).toHaveAttribute('aria-selected', 'true');
+
     fireEvent.click(mergeTab);
     expect(useFileMintStore.getState().pdfToolMode).toBe('merge');
     expect(mergeTab).toHaveAttribute('aria-selected', 'true');

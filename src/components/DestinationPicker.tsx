@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useFileMintStore, hasActiveImageChanges } from '../store/useFileMintStore';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors, Image as ImageIcon, Stamp, FilePlus2, Lock, Unlock } from 'lucide-react';
+import { Folder, Play, AlertCircle, ChevronDown, ChevronUp, Tag, Sparkles, Layers, Scissors, LayoutGrid, Eraser, Image as ImageIcon, Stamp, FilePlus2, Lock, Unlock } from 'lucide-react';
 import { FileItem, ImageTransformOptions, PdfCompressionOptions, PreviewResult } from '../types';
 
 export const formatPreviewName = (
@@ -130,8 +130,12 @@ export const DestinationPicker: React.FC = () => {
     executePdfWatermark,
     executeImageWatermark,
     executeImagesToPdf,
+    pdfSecurityTabMode,
     pdfSecurityOptions,
     executePdfSecurity,
+    executePdfMetadataStrip,
+    pdfOrganizePages,
+    executePdfOrganize,
     pdfToImageOptions,
     selectedPdfPages,
     pdfSplitAction,
@@ -176,16 +180,27 @@ export const DestinationPicker: React.FC = () => {
       canLaunch = activePdfTotalPages > 0;
       launchButtonLabel = `${t.pdfSplitAllButton} (${activePdfTotalPages} ${t.filesWord})`;
     }
+  } else if (isPdfActive && pdfToolMode === 'organize') {
+    const keptCount = pdfOrganizePages.filter((p) => !p.deleted).length;
+    launchButtonIcon = LayoutGrid;
+    canLaunch = keptCount > 0;
+    launchButtonLabel = `${t.pdfOrganizeButton} (${keptCount} ${keptCount === 1 ? t.pageWord : t.pagesWord})`;
   } else if (isPdfActive && pdfToolMode === 'security') {
-    const isProtect = pdfSecurityOptions.action === 'protect';
-    launchButtonIcon = isProtect ? Lock : Unlock;
-    canLaunch = isProtect
-      ? Boolean(
-          pdfSecurityOptions.password &&
-            pdfSecurityOptions.password === pdfSecurityOptions.confirmPassword
-        )
-      : Boolean(pdfSecurityOptions.password);
-    launchButtonLabel = isProtect ? t.pdfSecurityProtectButton : t.pdfSecurityUnlockButton;
+    if (pdfSecurityTabMode === 'metadata') {
+      launchButtonIcon = Eraser;
+      canLaunch = Boolean(sampleFile);
+      launchButtonLabel = t.pdfMetadataStripButton;
+    } else {
+      const isProtect = pdfSecurityOptions.action === 'protect';
+      launchButtonIcon = isProtect ? Lock : Unlock;
+      canLaunch = isProtect
+        ? Boolean(
+            pdfSecurityOptions.password &&
+              pdfSecurityOptions.password === pdfSecurityOptions.confirmPassword
+          )
+        : Boolean(pdfSecurityOptions.password);
+      launchButtonLabel = isProtect ? t.pdfSecurityProtectButton : t.pdfSecurityUnlockButton;
+    }
   } else if (isPdfActive && pdfToolMode === 'watermark') {
     launchButtonIcon = Stamp;
     canLaunch = Boolean(watermarkOptions.text.trim());
@@ -215,8 +230,16 @@ export const DestinationPicker: React.FC = () => {
 
   const handleLaunch = () => {
     if (!canLaunch) return;
+    if (isPdfActive && pdfToolMode === 'organize') {
+      executePdfOrganize();
+      return;
+    }
     if (isPdfActive && pdfToolMode === 'security') {
-      executePdfSecurity();
+      if (pdfSecurityTabMode === 'metadata') {
+        executePdfMetadataStrip();
+      } else {
+        executePdfSecurity();
+      }
       return;
     }
     if (isPdfActive && pdfToolMode === 'watermark') {

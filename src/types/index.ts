@@ -64,7 +64,14 @@ export interface PdfCompressionOptions {
   target_size_kb?: number | null;
 }
 
-export type PdfToolMode = 'compress' | 'merge' | 'split' | 'to_image' | 'watermark' | 'security';
+export type PdfToolMode =
+  | 'compress'
+  | 'merge'
+  | 'split'
+  | 'organize'
+  | 'to_image'
+  | 'watermark'
+  | 'security';
 export type PdfSplitAction = 'single_pdf' | 'separate_pdfs';
 export type PdfImageFormat = 'jpg' | 'jpeg' | 'png' | 'webp';
 
@@ -110,6 +117,7 @@ export interface ImagesToPdfOptions {
 }
 
 export type PdfSecurityAction = 'protect' | 'unlock';
+export type PdfSecurityTabMode = 'password' | 'metadata';
 
 export interface PdfSecurityOptions {
   action: PdfSecurityAction;
@@ -118,6 +126,37 @@ export interface PdfSecurityOptions {
   allow_print: boolean;
   allow_copy: boolean;
   allow_modify: boolean;
+}
+
+export interface PdfOrganizePageItem {
+  /** Unique client key to preserve identity across drag/reorder/duplicate. */
+  id: string;
+  /** 1-based original page number in the source PDF. */
+  page_number: number;
+  /** Accumulated relative rotation in degrees (normalized mod 360). */
+  rotation_delta: number;
+  /** Soft-deleted flag so users can undo deletions before saving. */
+  deleted: boolean;
+}
+
+export interface PdfMetadataField {
+  key: string;
+  value: string;
+}
+
+export interface PdfMetadataSummary {
+  is_encrypted: boolean;
+  info_fields: PdfMetadataField[];
+  has_xmp_metadata: boolean;
+  thumbnail_count: number;
+  annotation_count: number;
+}
+
+export interface PdfMetadataStripOptions {
+  strip_info: boolean;
+  strip_xmp: boolean;
+  strip_thumbnails: boolean;
+  strip_annotations: boolean;
 }
 
 export interface PdfDocumentInfo {
@@ -188,7 +227,14 @@ export interface BatchSummary {
   total_saved_bytes: number;
   items: ItemSummary[];
   cancelled: boolean;
-  operation?: 'optimize' | 'pdf_to_image' | 'watermark' | 'images_to_pdf' | 'pdf_security';
+  operation?:
+    | 'optimize'
+    | 'pdf_to_image'
+    | 'watermark'
+    | 'images_to_pdf'
+    | 'pdf_security'
+    | 'pdf_organize'
+    | 'pdf_metadata';
 }
 
 export interface UpdateInfo {

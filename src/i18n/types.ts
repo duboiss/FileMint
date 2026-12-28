@@ -567,4 +567,42 @@ export interface TranslationDictionary {
   pdfSecuritySafetyNote: string;
   pdfSecurityResultProtected: string;
   pdfSecurityResultUnlocked: string;
+
+  // PDF Organize (reorder / rotate / delete)
+  tabPdfOrganize: string;
+  pdfOrganizeTitle: string;
+  pdfOrganizeSubtitle: string;
+  pdfOrganizeKeptLabel: string;
+  pdfOrganizeDeletedLabel: string;
+  pdfOrganizeReset: string;
+  pdfOrganizeRotateLeft: string;
+  pdfOrganizeRotateRight: string;
+  pdfOrganizeMoveLeft: string;
+  pdfOrganizeMoveRight: string;
+  pdfOrganizeDelete: string;
+  pdfOrganizeRestore: string;
+  pdfOrganizeEmptyError: string;
+  pdfOrganizeButton: string;
+  pdfOrganizeSafetyNote: string;
+  pdfOrganizeResultSubtitle: string;
+  pdfOrganizeHelpText: string;
+
+  // PDF Metadata Cleanup
+  pdfSecurityModePassword: string;
+  pdfSecurityModeMetadata: string;
+  pdfMetadataTitle: string;
+  pdfMetadataSubtitle: string;
+  pdfMetadataScanning: string;
+  pdfMetadataNoneFound: string;
+  pdfMetadataEncryptedHint: string;
+  pdfMetadataStripInfo: string;
+  pdfMetadataStripXmp: string;
+  pdfMetadataStripThumbnails: string;
+  pdfMetadataStripAnnotations: string;
+  pdfMetadataXmpDetected: string;
+  pdfMetadataThumbsCount: string;
+  pdfMetadataAnnotsCount: string;
+  pdfMetadataStripButton: string;
+  pdfMetadataSafetyNote: string;
+  pdfMetadataResultSubtitle: string;
 }

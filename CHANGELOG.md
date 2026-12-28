@@ -4,6 +4,25 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.68](https://github.com/duboiss/FileMint/compare/v1.7.67...v1.7.68) - 2026-12-28
+
+### Added
+
+- [feat(a11y): add focus trap, reduced-motion, html lang sync, and WAI-ARIA tabs](https://github.com/duboiss/FileMint/commit/9b41849d7a26a673a8e01aec6bc1299bf79a5b5f)
+
+### Fixed
+
+- [fix(a11y): upgrade light-mode contrast and add aria-label to form controls](https://github.com/duboiss/FileMint/commit/a7f7ac31da32a916e1768928d8766dfdf1007f5a)
+
+### Performance
+
+- [perf(build): lazy-load pdfjs-dist and silence final Vite chunk warning](https://github.com/duboiss/FileMint/commit/cf7bb5ed1a4b3a2ce160867b8d526ed2dc1fe534)
+
+### Changed
+
+- [test(ui): add React Testing Library tests for key UI flows](https://github.com/duboiss/FileMint/commit/6fe9a113c9b3ce29d35e63c370e52db18aca57c5)
+- [ci: pin macOS runner to macos-15 and add Dependabot config](https://github.com/duboiss/FileMint/commit/84a2aa9e15fe314589646fd7b9e1494cc0333661)
+
 ## [1.7.67](https://github.com/duboiss/FileMint/compare/v1.7.66...v1.7.67) - 2026-12-27
 
 ### Fixed

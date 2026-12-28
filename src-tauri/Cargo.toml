@@ -45,7 +45,7 @@ oxipng = "9.1"
 image-webp = "0.2"
 
 # PDF processing (pure Rust, MIT license)
-lopdf = "0.35"
+lopdf = "0.48"
 
 # Network (pure Rust TLS, strictly for startup update check)
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }

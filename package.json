@@ -1,7 +1,7 @@
 {
   "name": "filemint",
   "private": true,
-  "version": "1.7.68",
+  "version": "1.7.69",
   "engines": {
     "node": ">=22.0.0"
   },

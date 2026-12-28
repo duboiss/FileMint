@@ -4,6 +4,13 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.69](https://github.com/duboiss/FileMint/compare/v1.7.68...v1.7.69) - 2026-12-28
+
+### Added
+
+- [feat(images-to-pdf): convert ordered images into multi-page PDF locally](https://github.com/duboiss/FileMint/commit/8ae967e6d93d0075153506bf72319ee08e86fe33)
+- [feat(watermark): add local flattened watermark for sensitive images and PDFs](https://github.com/duboiss/FileMint/commit/8f05cf2203538268a0204169659ba03e26b93d2c)
+
 ## [1.7.68](https://github.com/duboiss/FileMint/compare/v1.7.67...v1.7.68) - 2026-12-28
 
 ### Added

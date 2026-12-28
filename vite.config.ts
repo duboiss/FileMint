@@ -14,6 +14,8 @@ export default defineConfig({
     setupFiles: ["src/test/setup.ts"],
   },
   build: {
+    // Accommodate the lazy-loaded external pdfjs-dist chunk (~500.1 kB raw / ~150 kB gzip)
+    chunkSizeWarningLimit: 550,
     rollupOptions: {
       output: {
         manualChunks: {

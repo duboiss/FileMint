@@ -1,7 +1,19 @@
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
+import type * as PdfjsTypes from 'pdfjs-dist';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
+let pdfjsPromise: Promise<typeof PdfjsTypes> | null = null;
+
+async function getPdfJs(): Promise<typeof PdfjsTypes> {
+  if (!pdfjsPromise) {
+    pdfjsPromise = Promise.all([
+      import('pdfjs-dist'),
+      import('pdfjs-dist/build/pdf.worker.mjs?url'),
+    ]).then(([pdfjsLib, workerModule]) => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
+      return pdfjsLib;
+    });
+  }
+  return pdfjsPromise;
+}
 
 export interface RenderedPdfPage {
   dataUrl: string;
@@ -51,7 +63,8 @@ export async function renderPdfPage1(
  */
 export async function loadPdfDocument(
   pdfData: Uint8Array | ArrayBuffer
-): Promise<pdfjsLib.PDFDocumentProxy> {
+): Promise<PdfjsTypes.PDFDocumentProxy> {
+  const pdfjsLib = await getPdfJs();
   const loadingTask = pdfjsLib.getDocument({
     data: pdfData,
     useSystemFonts: true,
@@ -65,12 +78,12 @@ export async function loadPdfDocument(
  * Renders a specific 1-based page from an already loaded PDFDocumentProxy.
  */
 export async function renderPdfPageFromDoc(
-  pdfDoc: pdfjsLib.PDFDocumentProxy,
+  pdfDoc: PdfjsTypes.PDFDocumentProxy,
   pageNum: number,
   maxDimension = 350
 ): Promise<RenderedPdfPage> {
   const targetPage = Math.max(1, Math.min(pageNum, pdfDoc.numPages));
-  let page: pdfjsLib.PDFPageProxy | null = null;
+  let page: PdfjsTypes.PDFPageProxy | null = null;
   const canvas = document.createElement('canvas');
   let context: CanvasRenderingContext2D | null = null;
 
@@ -138,7 +151,7 @@ export interface RenderedPdfPageBytes {
  * so the Rust backend can perform exact cross-platform encoding.
  */
 export async function renderPdfPageToImageBytes(
-  pdfDoc: pdfjsLib.PDFDocumentProxy,
+  pdfDoc: PdfjsTypes.PDFDocumentProxy,
   pageNum: number,
   dpi: number,
   options: {
@@ -155,7 +168,7 @@ export async function renderPdfPageToImageBytes(
     maxEdge = 8192,
   } = options;
   const targetPage = Math.max(1, Math.min(pageNum, pdfDoc.numPages));
-  let page: pdfjsLib.PDFPageProxy | null = null;
+  let page: PdfjsTypes.PDFPageProxy | null = null;
   const canvas = document.createElement('canvas');
   let context: CanvasRenderingContext2D | null = null;
 
@@ -240,13 +253,14 @@ export async function renderPdfPageToImageBytes(
 export async function getPdfPageCount(
   pdfData: Uint8Array | ArrayBuffer
 ): Promise<number> {
+  const pdfjsLib = await getPdfJs();
   const loadingTask = pdfjsLib.getDocument({
     data: pdfData,
     useSystemFonts: true,
     verbosity: 0,
     stopAtErrors: true,
   });
-  let pdfDoc: pdfjsLib.PDFDocumentProxy | null = null;
+  let pdfDoc: PdfjsTypes.PDFDocumentProxy | null = null;
   try {
     pdfDoc = await loadingTask.promise;
     return pdfDoc.numPages;
@@ -272,6 +286,7 @@ export async function renderPdfPage(
   pageNum: number,
   maxDimension = 650
 ): Promise<RenderedPdfPage> {
+  const pdfjsLib = await getPdfJs();
   const loadingTask = pdfjsLib.getDocument({
     data: pdfData,
     useSystemFonts: true,
@@ -279,8 +294,8 @@ export async function renderPdfPage(
     stopAtErrors: true,
   });
 
-  let pdfDoc: pdfjsLib.PDFDocumentProxy | null = null;
-  let page: pdfjsLib.PDFPageProxy | null = null;
+  let pdfDoc: PdfjsTypes.PDFDocumentProxy | null = null;
+  let page: PdfjsTypes.PDFPageProxy | null = null;
   const canvas = document.createElement('canvas');
   let context: CanvasRenderingContext2D | null = null;
 

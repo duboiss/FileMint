@@ -24,6 +24,11 @@
   }
 }
 
+/* Prevent horizontal layout shift when tabs toggle vertical scrollbars */
+.scrollbar-stable {
+  scrollbar-gutter: stable;
+}
+
 /* Custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

@@ -52,7 +52,7 @@ export const PdfConfigPanel: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto select-none space-y-5">
+    <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto scrollbar-stable select-none space-y-5">
       {/* Main PDF Tool Mode Tabs (4x2 balanced grid matching ImageConfigPanel) */}
       <div
         role="tablist"

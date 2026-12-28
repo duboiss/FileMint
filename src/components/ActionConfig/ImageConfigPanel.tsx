@@ -94,7 +94,7 @@ export const ImageConfigPanel: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto select-none space-y-5">
+    <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto scrollbar-stable select-none space-y-5">
       <div
         role="tablist"
         aria-label={t.tabPresets}

@@ -95,7 +95,7 @@ jobs:
           - platform: Windows
             os: windows-latest
           - platform: macOS
-            os: macos-latest
+            os: macos-15
           - platform: Linux
             os: ubuntu-22.04
     steps:

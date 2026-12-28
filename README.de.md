@@ -66,8 +66,13 @@
 - **Eigene Profile (Import / Export):** Arbeitsabläufe speichern, als JSON exportieren und auf anderen Geräten importieren.
 - **Datenschutz & Metadaten:** Selektives Entfernen von GPS-Daten (Kameradaten bleiben erhalten) oder vollständige EXIF-Bereinigung, inkl. WebP-EXIF-Erhalt.
 - **Formate:** JPEG, PNG (mit Transparenz), WebP, AVIF, BMP, GIF und TIFF.
+- **Bilder zu PDF:** Fügt eine sortierte Bildauswahl lokal zu einem mehrseitigen PDF zusammen — mit Seitenformat (`A4`, `Letter` oder *An Bild anpassen*), Ausrichtung (`Auto` / `Hochformat` / `Querformat`), Rändern, JPEG-Qualität und Abflachung transparenter Flächen auf Weiß.
 
-### 📄 Umfassende PDF-Suite (Komprimieren, Fügen, Teilen & in Bilder konvertieren)
+### 🛡️ Wasserzeichen für Sensible Dokumente (Bilder & PDF)
+- **Abgeflacht & Nicht Entfernbar:** Brennt Wasserzeichen (diagonal wiederholt oder zentriert) direkt in die Pixel von Bildern und gerasterten PDF-Seiten ein — in PDF-Editoren nicht entfernbar.
+- **Anpassbar & Privat:** Standardtext (`Confidentiel`, in den Einstellungen änderbar), **+ Heutiges Datum**, Live-Vorschau, Deckkraft, Größe, Winkel, Abstand und Farben — 100 % offline inkl. EXIF-Bereinigung bei Bildern.
+
+### 📄 Umfassende PDF-Suite (Komprimieren, Fügen, Teilen, Wasserzeichen & in Bilder konvertieren)
 - **3 Komprimierungsprofile:** *Lesbar* (~200–250 DPI), *Ausgewogen* (~150 DPI) und *Kompakt* (~100 DPI).
 - **Zielgrößen-Komprimierung:** Hält Upload-Limits für Behördenportale oder E-Mails ein.
 - **Strukturoptimierung:** FlateDecode-Neukodierung und Objektbereinigung ohne Beeinträchtigung von markierbarem Text oder Vektorgrafiken.

@@ -66,8 +66,13 @@
 - **Profils Personnalisés (Import / Export) :** Sauvegardez vos propres préréglages, exportez-les au format JSON et importez-les d'une machine à l'autre.
 - **Vie privée & Métadonnées :** Suppression sélective des coordonnées GPS ou nettoyage EXIF intégral, avec préservation EXIF sur WebP.
 - **Formats :** JPEG, PNG (avec transparence), WebP, AVIF, BMP, GIF et TIFF.
+- **Images vers PDF :** Assemblez un lot ordonné d'images en un seul PDF multi-pages localement, avec format de page (`A4`, `Letter` ou *Ajusté à l'image*), orientation (`Auto` / `Portrait` / `Paysage`), marges, qualité JPEG et aplatissement des transparences sur fond blanc.
 
-### 📄 Suite Complète PDF (Compression, Fusion, Découpage & Conversion en Images)
+### 🛡️ Filigrane pour Documents Sensibles (Images & PDF)
+- **Aplati & Non Effaçable :** Incruste le filigrane (diagonale répétée ou centré) directement dans les pixels des images et des pages PDF rastérisées, impossible à retirer dans un éditeur PDF.
+- **Personnalisable & Privé :** Texte par défaut (`Confidentiel`, modifiable dans les paramètres), ajout rapide **+ Date du jour**, aperçu temps réel, opacité, taille, angle, espacement et couleurs — 100 % hors-ligne avec suppression des métadonnées EXIF sur les images.
+
+### 📄 Suite Complète PDF (Compression, Fusion, Découpage, Filigrane & Conversion en Images)
 - **3 Profils Dédiés :** *Lisible* (~200–250 DPI), *Équilibré* (~150 DPI) et *Compact* (~100 DPI).
 - **Compression par Taille Cible :** Respectez les limites de poids imposées par les portails administratifs et courriels.
 - **Optimisation Structurelle :** Recompression FlateDecode et nettoyage d'objets sans altérer les textes sélectionnables ni les liens vectoriels.

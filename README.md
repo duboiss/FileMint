@@ -66,8 +66,13 @@
 - **Custom Profiles (Import / Export):** Save personal workflows, export presets to JSON, and import them across machines.
 - **Privacy Sanitization:** Selective GPS stripping (keeps camera settings) or complete EXIF scrub, including WebP EXIF preservation.
 - **Formats:** JPEG, PNG (with alpha), WebP, AVIF, BMP, GIF, and TIFF.
+- **Images to PDF:** Combine an ordered batch of images into a single multi-page PDF locally, with page size (`A4`, `Letter`, or *Fit image*), orientation (`Auto` / `Portrait` / `Landscape`), margins, JPEG quality, and automatic transparency flattening onto white.
 
-### 📄 Comprehensive PDF Suite (Compress, Merge, Split & Convert to Images)
+### 🛡️ Sensitive Document Watermark (Images & PDF)
+- **Flattened & Non-Removable:** Paint diagonal repeating or centered watermarks directly into image pixels and rasterized PDF pages so they cannot be stripped in a PDF editor.
+- **Customizable & Private:** Default text (`Confidentiel`, configurable in Settings), one-click **+ Today’s date**, live canvas preview, opacity, size, angle, spacing, and color swatches — 100% offline with EXIF metadata stripped on images.
+
+### 📄 Comprehensive PDF Suite (Compress, Merge, Split, Watermark & Convert to Images)
 - **3 Compression Profiles:** *Readable* (~200–250 DPI), *Balanced* (~150 DPI), and *Compact* (~100 DPI).
 - **Target Size Optimization:** Fit PDFs under upload thresholds for government or career portals.
 - **Structural Optimization:** FlateDecode recompression and object cleanup without altering selectable text or vector typography.

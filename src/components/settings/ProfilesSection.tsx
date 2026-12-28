@@ -29,6 +29,8 @@ export const ProfilesSection: React.FC<ProfilesSectionProps> = ({
     setDefaultImageTab,
     defaultImagePreset,
     setDefaultImagePreset,
+    defaultWatermarkText,
+    setDefaultWatermarkText,
     customProfiles,
     t,
   } = useFileMintStore();
@@ -194,6 +196,28 @@ export const ProfilesSection: React.FC<ProfilesSectionProps> = ({
             onChange={onFileInputChange}
             className="hidden"
           />
+        </div>
+
+        {/* Default Watermark Text */}
+        <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-800/70 space-y-1.5">
+          <label
+            htmlFor="settings-default-watermark-text"
+            className="font-semibold block text-slate-800 dark:text-slate-200 text-xs"
+          >
+            {t.watermarkDefaultTextLabel}
+          </label>
+          <input
+            id="settings-default-watermark-text"
+            type="text"
+            maxLength={120}
+            value={defaultWatermarkText}
+            onChange={(e) => setDefaultWatermarkText(e.target.value)}
+            placeholder="Confidentiel"
+            className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-mint-500/40"
+          />
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            {t.watermarkDefaultTextHint}
+          </p>
         </div>
       </div>
     </div>

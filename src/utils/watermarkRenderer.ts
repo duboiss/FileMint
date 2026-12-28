@@ -11,7 +11,7 @@ export const WATERMARK_COLORS = [
 ] as const;
 
 export const DEFAULT_WATERMARK_OPTIONS: WatermarkOptions = {
-  text: '',
+  text: 'Confidentiel',
   mode: 'tiled',
   opacity: 28,
   fontSize: 24,

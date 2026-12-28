@@ -97,4 +97,16 @@ describe('SettingsModal UI flows', () => {
     expect(document.activeElement).toBe(trigger);
     trigger.remove();
   });
+
+  it('updates default watermark text and live watermarkOptions text', () => {
+    useFileMintStore.setState({ settingsOpen: true });
+    render(<SettingsModal />);
+
+    const input = screen.getByLabelText(translations.fr.watermarkDefaultTextLabel);
+    expect(input).toHaveValue('Confidentiel');
+
+    fireEvent.change(input, { target: { value: 'Dossier Location' } });
+    expect(useFileMintStore.getState().defaultWatermarkText).toBe('Dossier Location');
+    expect(useFileMintStore.getState().watermarkOptions.text).toBe('Dossier Location');
+  });
 });

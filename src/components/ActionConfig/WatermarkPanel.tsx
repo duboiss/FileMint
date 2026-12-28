@@ -14,17 +14,6 @@ interface WatermarkPanelProps {
 export const WatermarkPanel: React.FC<WatermarkPanelProps> = ({ mode }) => {
   const { watermarkOptions, setWatermarkOptions, language, t } = useFileMintStore();
 
-  const presets = [
-    { id: 'rental', label: t.watermarkPresetRental, text: t.watermarkPresetRentalText },
-    { id: 'id', label: t.watermarkPresetId, text: t.watermarkPresetIdText },
-    { id: 'bank', label: t.watermarkPresetBank, text: t.watermarkPresetBankText },
-    { id: 'confidential', label: t.watermarkPresetConfidential, text: t.watermarkPresetConfidentialText },
-  ];
-
-  const handleApplyPreset = (presetText: string) => {
-    setWatermarkOptions({ text: appendDateToWatermarkText(presetText, language) });
-  };
-
   const handleAddDate = () => {
     setWatermarkOptions({ text: appendDateToWatermarkText(watermarkOptions.text, language) });
   };
@@ -39,26 +28,6 @@ export const WatermarkPanel: React.FC<WatermarkPanelProps> = ({ mode }) => {
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
             {t.watermarkSubtitle}
           </p>
-        </div>
-      </div>
-
-      {/* 1-click quick templates */}
-      <div className="space-y-1.5">
-        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block px-0.5">
-          {t.watermarkPresetsLabel}
-        </span>
-        <div className="grid grid-cols-2 gap-1.5">
-          {presets.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => handleApplyPreset(preset.text)}
-              className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/70 dark:bg-slate-800/50 hover:border-mint-500/60 hover:bg-mint-500/10 text-slate-700 dark:text-slate-200 font-semibold text-[11px] text-left transition-all cursor-pointer truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
-              title={preset.text}
-            >
-              {preset.label}
-            </button>
-          ))}
         </div>
       </div>
 

@@ -66,8 +66,13 @@
 - **Perfiles Personalizados (Importar / Exportar):** Guarda tus flujos de trabajo, expórtalos a JSON e impórtalos en otro equipo.
 - **Privacidad y Metadatos:** Eliminación selectiva de GPS (conservando datos de cámara) o limpieza completa EXIF, con preservación EXIF en WebP.
 - **Formatos:** JPEG, PNG (con transparencia), WebP, AVIF, BMP, GIF y TIFF.
+- **Imágenes a PDF:** Combina un lote ordenado de imágenes en un único PDF multipágina localmente, con tamaño (`A4`, `Letter` o *Ajustar a imagen*), orientación (`Auto` / `Vertical` / `Horizontal`), márgenes, calidad JPEG y aplanado de transparencias sobre blanco.
 
-### 📄 Suite Completa PDF (Comprimir, Unir, Dividir y Convertir a Imágenes)
+### 🛡️ Marca de Agua para Documentos Sensibles (Imágenes y PDF)
+- **Aplanada y No Editable:** Incrusta la marca de agua (diagonal repetida o centrada) directamente en los píxeles de imágenes y páginas PDF rasterizadas, imposible de eliminar en un editor PDF.
+- **Personalizable y Privada:** Texto predeterminado (`Confidentiel`, configurable en Ajustes), botón **+ Fecha de hoy**, vista previa en tiempo real, opacidad, tamaño, ángulo, espaciado y colores — 100 % sin conexión y sin metadatos EXIF en imágenes.
+
+### 📄 Suite Completa PDF (Comprimir, Unir, Dividir, Marca de agua y Convertir a Imágenes)
 - **3 Perfiles de Compresión:** *Legible* (~200–250 DPI), *Equilibrado* (~150 DPI) y *Compacto* (~100 DPI).
 - **Optimización por Tamaño Objetivo:** Ajusta PDFs a límites de portales administrativos o correo electrónico.
 - **Optimización Estructural:** Recompresión FlateDecode y limpieza de objetos sin alterar el texto seleccionable ni los gráficos vectoriales.

@@ -28,13 +28,43 @@ const IMAGE_MIME_BY_EXT: Record<string, string> = {
   tif: 'image/tiff',
 };
 
-export const createWatermarkSlice = (set: StoreSet, get: StoreGet) => ({
+const DEFAULT_WATERMARK_STORAGE_KEY = 'filemint_default_watermark_text';
+const FALLBACK_WATERMARK_TEXT = 'Confidentiel';
+
+const getInitialDefaultWatermarkText = (): string => {
+  try {
+    const saved = localStorage.getItem(DEFAULT_WATERMARK_STORAGE_KEY);
+    if (typeof saved === 'string' && saved.trim().length > 0) {
+      return saved;
+    }
+  } catch {}
+  return FALLBACK_WATERMARK_TEXT;
+};
+
+export const createWatermarkSlice = (set: StoreSet, get: StoreGet) => {
+  const initialDefaultWatermarkText = getInitialDefaultWatermarkText();
+  return {
   activeImageTab: 'presets' as ImageConfigTab,
   setActiveImageTab: (tab: ImageConfigTab) => {
     set({ activeImageTab: tab });
   },
 
-  watermarkOptions: { ...DEFAULT_WATERMARK_OPTIONS } as WatermarkOptions,
+  defaultWatermarkText: initialDefaultWatermarkText,
+  setDefaultWatermarkText: (text: string) => {
+    const cleaned = text.trim() || FALLBACK_WATERMARK_TEXT;
+    try {
+      localStorage.setItem(DEFAULT_WATERMARK_STORAGE_KEY, cleaned);
+    } catch {}
+    set((state) => ({
+      defaultWatermarkText: cleaned,
+      watermarkOptions: { ...state.watermarkOptions, text: cleaned },
+    }));
+  },
+
+  watermarkOptions: {
+    ...DEFAULT_WATERMARK_OPTIONS,
+    text: initialDefaultWatermarkText,
+  } as WatermarkOptions,
   setWatermarkOptions: (options: Partial<WatermarkOptions>) => {
     set((state) => ({
       watermarkOptions: { ...state.watermarkOptions, ...options },
@@ -493,4 +523,5 @@ export const createWatermarkSlice = (set: StoreSet, get: StoreGet) => ({
     set({ batchRunning: false, batchSummary: summary });
     return true;
   },
-});
+  };
+};

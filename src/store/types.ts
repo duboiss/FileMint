@@ -149,6 +149,8 @@ export interface FileMintState {
   setActiveImageTab: (tab: ImageConfigTab) => void;
   watermarkOptions: WatermarkOptions;
   setWatermarkOptions: (options: Partial<WatermarkOptions>) => void;
+  defaultWatermarkText: string;
+  setDefaultWatermarkText: (text: string) => void;
   executePdfWatermark: () => Promise<boolean>;
   executeImageWatermark: () => Promise<boolean>;
   imagesToPdfOptions: ImagesToPdfOptions;

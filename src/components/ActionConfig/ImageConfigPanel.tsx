@@ -1,6 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useFileMintStore } from '../../store/useFileMintStore';
 import { ImageConfigTab } from '../../types';
+import {
+  Sparkles,
+  Maximize2,
+  Minimize2,
+  SlidersHorizontal,
+  RefreshCw,
+  Stamp,
+  FilePlus2,
+} from 'lucide-react';
 import { PresetsTab } from './image/PresetsTab';
 import { ManipulateTab } from './image/ManipulateTab';
 import { ResizeTab } from './image/ResizeTab';
@@ -62,25 +71,38 @@ export const ImageConfigPanel: React.FC = () => {
     tabRefs.current[nextTab]?.focus();
   };
 
+  const tabs: Array<{
+    id: ImageConfigTab;
+    label: string;
+    icon: typeof Sparkles;
+    iconClass: string;
+    hasBadge?: boolean;
+  }> = [
+    { id: 'presets', label: t.tabPresets, icon: Sparkles, iconClass: 'text-mint-500' },
+    { id: 'resize', label: t.tabResize, icon: Maximize2, iconClass: 'text-blue-500' },
+    { id: 'compress', label: t.tabCompress, icon: Minimize2, iconClass: 'text-amber-500' },
+    {
+      id: 'manipulate',
+      label: t.tabManipulate,
+      icon: SlidersHorizontal,
+      iconClass: 'text-cyan-500',
+      hasBadge: hasActiveManipulations,
+    },
+    { id: 'convert', label: t.tabConvert, icon: RefreshCw, iconClass: 'text-indigo-500' },
+    { id: 'watermark', label: t.tabWatermark, icon: Stamp, iconClass: 'text-rose-500' },
+    { id: 'to_pdf', label: t.tabImagesToPdf, icon: FilePlus2, iconClass: 'text-emerald-500' },
+  ];
+
   return (
-    <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 px-4 pt-4 pb-5 overflow-y-auto select-none">
+    <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto select-none space-y-5">
       <div
         role="tablist"
         aria-label={t.tabPresets}
-        className="grid grid-cols-4 gap-1 p-1.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl mb-5 text-[11px] font-semibold border border-slate-300/40 dark:border-slate-700/50 shadow-inner"
+        className="grid grid-cols-4 p-1 gap-1 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner"
       >
-        {(
-          [
-            { id: 'presets', label: t.tabPresets },
-            { id: 'resize', label: t.tabResize },
-            { id: 'compress', label: t.tabCompress },
-            { id: 'manipulate', label: t.tabManipulate, hasBadge: hasActiveManipulations },
-            { id: 'convert', label: t.tabConvert },
-            { id: 'watermark', label: t.tabWatermark },
-            { id: 'to_pdf', label: t.tabImagesToPdf, span2: true },
-          ] as Array<{ id: ImageConfigTab; label: string; hasBadge?: boolean; span2?: boolean }>
-        ).map((tab, index) => {
+        {tabs.map((tab, index) => {
           const isActive = activeTab === tab.id;
+          const Icon = tab.icon;
           return (
             <button
               key={tab.id}
@@ -93,18 +115,19 @@ export const ImageConfigPanel: React.FC = () => {
               aria-selected={isActive}
               aria-controls={`image-tabpanel-${tab.id}`}
               tabIndex={isActive ? 0 : -1}
-              onClick={() => selectTab(tab.id as ImageConfigTab)}
+              onClick={() => selectTab(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, index)}
               title={tab.label}
-              className={`${tab.span2 ? 'col-span-2 ' : ''}min-w-0 py-1.5 px-1.5 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+              className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 relative min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
                 isActive
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold shadow-sm shadow-slate-900/10 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-700/90 ring-1 ring-slate-200 dark:ring-slate-800'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-white/50 dark:hover:bg-slate-700/40 font-medium'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-800 font-bold'
+                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
               }`}
             >
-              <span className="tracking-tight truncate text-[10.5px] xl:text-[11px]">{tab.label}</span>
+              <Icon className={`w-3.5 h-3.5 ${tab.iconClass} shrink-0`} aria-hidden="true" />
+              <span className="truncate max-w-full">{tab.label}</span>
               {tab.hasBadge && (
-                <span className="ml-1 w-1.5 h-1.5 rounded-full bg-mint-500 animate-pulse shrink-0" />
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-mint-500 animate-pulse shrink-0" />
               )}
             </button>
           );

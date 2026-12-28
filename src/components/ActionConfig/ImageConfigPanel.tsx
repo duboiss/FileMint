@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useFileMintStore } from '../../store/useFileMintStore';
 import { ImageConfigTab } from '../../types';
 import { PresetsTab } from './image/PresetsTab';
@@ -7,9 +7,12 @@ import { ResizeTab } from './image/ResizeTab';
 import { CompressTab } from './image/CompressTab';
 import { ConvertTab } from './image/ConvertTab';
 
+const IMAGE_TAB_ORDER: ImageConfigTab[] = ['presets', 'resize', 'compress', 'manipulate', 'convert'];
+
 export const ImageConfigPanel: React.FC = () => {
   const { imageOptions, defaultImageTab, t } = useFileMintStore();
   const [activeTab, setActiveTab] = useState<ImageConfigTab>(defaultImageTab);
+  const tabRefs = useRef<Partial<Record<ImageConfigTab, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
     setActiveTab(defaultImageTab);
@@ -23,6 +26,21 @@ export const ImageConfigPanel: React.FC = () => {
     imageOptions.flip_horizontal ||
     imageOptions.flip_vertical ||
     activeColorFilter !== 'none';
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex = -1;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % IMAGE_TAB_ORDER.length;
+    else if (e.key === 'ArrowLeft')
+      nextIndex = (currentIndex - 1 + IMAGE_TAB_ORDER.length) % IMAGE_TAB_ORDER.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = IMAGE_TAB_ORDER.length - 1;
+    if (nextIndex < 0) return;
+
+    e.preventDefault();
+    const nextTab = IMAGE_TAB_ORDER[nextIndex];
+    setActiveTab(nextTab);
+    tabRefs.current[nextTab]?.focus();
+  };
 
   return (
     <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 px-4 pt-4 pb-5 overflow-y-auto select-none">
@@ -39,15 +57,22 @@ export const ImageConfigPanel: React.FC = () => {
             { id: 'manipulate', label: t.tabManipulate, hasBadge: hasActiveManipulations },
             { id: 'convert', label: t.tabConvert },
           ] as Array<{ id: ImageConfigTab; label: string; hasBadge?: boolean }>
-        ).map((tab) => {
+        ).map((tab, index) => {
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabRefs.current[tab.id] = el;
+              }}
+              id={`image-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={isActive}
+              aria-controls={`image-tabpanel-${tab.id}`}
+              tabIndex={isActive ? 0 : -1}
               onClick={() => setActiveTab(tab.id as ImageConfigTab)}
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
               title={tab.label}
               className={`flex-auto min-w-0 py-2 px-1.5 rounded-xl transition-all relative flex items-center justify-center cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
                 isActive
@@ -64,11 +89,17 @@ export const ImageConfigPanel: React.FC = () => {
         })}
       </div>
 
-      {activeTab === 'presets' && <PresetsTab />}
-      {activeTab === 'manipulate' && <ManipulateTab />}
-      {activeTab === 'resize' && <ResizeTab />}
-      {activeTab === 'compress' && <CompressTab />}
-      {activeTab === 'convert' && <ConvertTab />}
+      <div
+        role="tabpanel"
+        id={`image-tabpanel-${activeTab}`}
+        aria-labelledby={`image-tab-${activeTab}`}
+      >
+        {activeTab === 'presets' && <PresetsTab />}
+        {activeTab === 'manipulate' && <ManipulateTab />}
+        {activeTab === 'resize' && <ResizeTab />}
+        {activeTab === 'compress' && <CompressTab />}
+        {activeTab === 'convert' && <ConvertTab />}
+      </div>
     </div>
   );
 };

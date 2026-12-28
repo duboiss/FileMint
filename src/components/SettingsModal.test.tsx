@@ -76,4 +76,25 @@ describe('SettingsModal UI flows', () => {
     expect(useFileMintStore.getState().language).toBe('en');
     expect(screen.getByText(translations.en.settingsTitle)).toBeInTheDocument();
   });
+
+  it('traps focus inside the modal and restores focus to trigger on close', () => {
+    const trigger = document.createElement('button');
+    trigger.textContent = 'Open settings';
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    useFileMintStore.setState({ settingsOpen: true });
+    const { unmount } = render(<SettingsModal />);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    // Shift+Tab from first focusable element wraps to last focusable element inside dialog
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    unmount();
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
 });

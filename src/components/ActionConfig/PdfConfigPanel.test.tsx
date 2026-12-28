@@ -66,4 +66,30 @@ describe('PdfConfigPanel UI flows', () => {
     expect(useFileMintStore.getState().pdfToolMode).toBe('merge');
     expect(mergeTab).toHaveAttribute('aria-selected', 'true');
   });
+
+  it('supports WAI-ARIA arrow, Home, and End keyboard navigation with linked tabpanel', () => {
+    render(<PdfConfigPanel />);
+
+    const compressTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfCompress) });
+    const mergeTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfMerge) });
+    const toImageTab = screen.getByRole('tab', { name: new RegExp(translations.fr.tabPdfToImage) });
+
+    compressTab.focus();
+    fireEvent.keyDown(compressTab, { key: 'ArrowRight' });
+    expect(useFileMintStore.getState().pdfToolMode).toBe('merge');
+    expect(mergeTab).toHaveFocus();
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'pdf-tab-merge');
+
+    fireEvent.keyDown(mergeTab, { key: 'End' });
+    expect(useFileMintStore.getState().pdfToolMode).toBe('to_image');
+    expect(toImageTab).toHaveFocus();
+
+    fireEvent.keyDown(toImageTab, { key: 'Home' });
+    expect(useFileMintStore.getState().pdfToolMode).toBe('compress');
+    expect(compressTab).toHaveFocus();
+
+    fireEvent.keyDown(compressTab, { key: 'ArrowLeft' });
+    expect(useFileMintStore.getState().pdfToolMode).toBe('to_image');
+    expect(toImageTab).toHaveFocus();
+  });
 });

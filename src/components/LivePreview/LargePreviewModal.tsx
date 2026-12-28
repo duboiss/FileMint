@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { LoupeLens } from './LoupeLens';
 import { PreviewFooter } from './largePreview/PreviewFooter';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface LargePreviewModalProps {
   isOpen: boolean;
@@ -104,6 +105,8 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
   } | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, isOpen && Boolean(activeFile));
 
   const updateSplitPosition = (clientX: number, target: HTMLElement) => {
     const rect = target.getBoundingClientRect();
@@ -273,6 +276,8 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="large-preview-modal-title"

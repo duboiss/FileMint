@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useFileMintStore } from '../store/useFileMintStore';
 import { getSystemLanguage, Language, translations } from '../i18n/translations';
 import { ThemeMode, ContextMenuMode } from '../types';
 import { getPlatformOS } from '../utils/platform';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   Languages,
   ShieldCheck,
@@ -34,6 +35,8 @@ export const WelcomeLanguageModal: React.FC = () => {
     contextMenuMode === 'disabled' ? 'disabled' : contextMenuMode || 'modern'
   );
   const [copiedGatekeeper, setCopiedGatekeeper] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, showWelcomeModal);
 
   if (!showWelcomeModal) return null;
 
@@ -76,6 +79,8 @@ export const WelcomeLanguageModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md animate-fadeIn select-none p-4">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-modal-title"

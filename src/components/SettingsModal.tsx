@@ -17,6 +17,7 @@ import { ProfilesSection } from './settings/ProfilesSection';
 import { DestinationSection } from './settings/DestinationSection';
 import { WatchFoldersSection } from './settings/WatchFoldersSection';
 import { PrivacySection } from './settings/PrivacySection';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 export const SettingsModal: React.FC = () => {
   const { settingsOpen, setSettingsOpen, customProfiles, importCustomProfiles, t } =
@@ -27,6 +28,8 @@ export const SettingsModal: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, settingsOpen);
 
   const handleExport = async () => {
     const jsonString = createProfilesExportJson(customProfiles);
@@ -120,6 +123,8 @@ export const SettingsModal: React.FC = () => {
       className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-none cursor-pointer"
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-modal-title"

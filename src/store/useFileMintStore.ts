@@ -25,6 +25,9 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
   registerStoreGetter(get);
 
   const initialLangData = getInitialLanguageData();
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = initialLangData.language;
+  }
   const initialProfiles = loadCustomProfilesFromStorage(translations[initialLangData.language]);
   const initialPresetId = getInitialPresetId(initialProfiles);
   const initialActiveProfile =

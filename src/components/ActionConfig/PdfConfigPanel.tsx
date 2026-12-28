@@ -1,14 +1,33 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useFileMintStore } from '../../store/useFileMintStore';
+import { PdfToolMode } from '../../types';
 import { FileDown, Layers, Scissors, Image as ImageIcon } from 'lucide-react';
 import { CompressTab } from './pdf/CompressTab';
 import { MergeTab } from './pdf/MergeTab';
 import { SplitTab } from './pdf/SplitTab';
 import { ToImageTab } from './pdf/ToImageTab';
 
+const PDF_TAB_ORDER: PdfToolMode[] = ['compress', 'merge', 'split', 'to_image'];
+
 export const PdfConfigPanel: React.FC = () => {
   const { files, pdfToolMode, setPdfToolMode, t } = useFileMintStore();
   const pdfFiles = files.filter((f) => f.fileType === 'pdf');
+  const tabRefs = useRef<Partial<Record<PdfToolMode, HTMLButtonElement | null>>>({});
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex = -1;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % PDF_TAB_ORDER.length;
+    else if (e.key === 'ArrowLeft')
+      nextIndex = (currentIndex - 1 + PDF_TAB_ORDER.length) % PDF_TAB_ORDER.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = PDF_TAB_ORDER.length - 1;
+    if (nextIndex < 0) return;
+
+    e.preventDefault();
+    const nextMode = PDF_TAB_ORDER[nextIndex];
+    setPdfToolMode(nextMode);
+    tabRefs.current[nextMode]?.focus();
+  };
 
   return (
     <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto select-none space-y-5">
@@ -19,10 +38,17 @@ export const PdfConfigPanel: React.FC = () => {
         className="grid grid-cols-4 p-1 gap-0.5 bg-slate-200/50 dark:bg-slate-800/60 rounded-2xl border border-slate-300/40 dark:border-slate-700/50 text-[10px] font-semibold shadow-inner"
       >
         <button
+          ref={(el) => {
+            tabRefs.current.compress = el;
+          }}
+          id="pdf-tab-compress"
           type="button"
           role="tab"
           aria-selected={pdfToolMode === 'compress'}
+          aria-controls="pdf-tabpanel-compress"
+          tabIndex={pdfToolMode === 'compress' ? 0 : -1}
           onClick={() => setPdfToolMode('compress')}
+          onKeyDown={(e) => handleTabKeyDown(e, 0)}
           title={t.tabPdfCompress}
           className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'compress'
@@ -30,15 +56,22 @@ export const PdfConfigPanel: React.FC = () => {
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
-          <FileDown className="w-3.5 h-3.5 text-mint-500 shrink-0" />
+          <FileDown className="w-3.5 h-3.5 text-mint-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfCompress}</span>
         </button>
 
         <button
+          ref={(el) => {
+            tabRefs.current.merge = el;
+          }}
+          id="pdf-tab-merge"
           type="button"
           role="tab"
           aria-selected={pdfToolMode === 'merge'}
+          aria-controls="pdf-tabpanel-merge"
+          tabIndex={pdfToolMode === 'merge' ? 0 : -1}
           onClick={() => setPdfToolMode('merge')}
+          onKeyDown={(e) => handleTabKeyDown(e, 1)}
           title={t.tabPdfMerge}
           className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 relative min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'merge'
@@ -46,7 +79,7 @@ export const PdfConfigPanel: React.FC = () => {
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
-          <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+          <Layers className="w-3.5 h-3.5 text-blue-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfMerge}</span>
           {pdfFiles.length > 0 && (
             <span
@@ -62,10 +95,17 @@ export const PdfConfigPanel: React.FC = () => {
         </button>
 
         <button
+          ref={(el) => {
+            tabRefs.current.split = el;
+          }}
+          id="pdf-tab-split"
           type="button"
           role="tab"
           aria-selected={pdfToolMode === 'split'}
+          aria-controls="pdf-tabpanel-split"
+          tabIndex={pdfToolMode === 'split' ? 0 : -1}
           onClick={() => setPdfToolMode('split')}
+          onKeyDown={(e) => handleTabKeyDown(e, 2)}
           title={t.tabPdfSplit}
           className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'split'
@@ -73,15 +113,22 @@ export const PdfConfigPanel: React.FC = () => {
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
-          <Scissors className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+          <Scissors className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfSplit}</span>
         </button>
 
         <button
+          ref={(el) => {
+            tabRefs.current.to_image = el;
+          }}
+          id="pdf-tab-to_image"
           type="button"
           role="tab"
           aria-selected={pdfToolMode === 'to_image'}
+          aria-controls="pdf-tabpanel-to_image"
+          tabIndex={pdfToolMode === 'to_image' ? 0 : -1}
           onClick={() => setPdfToolMode('to_image')}
+          onKeyDown={(e) => handleTabKeyDown(e, 3)}
           title={t.tabPdfToImage}
           className={`py-2 px-1 rounded-xl transition-all cursor-pointer flex flex-col items-center justify-center gap-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
             pdfToolMode === 'to_image'
@@ -89,15 +136,21 @@ export const PdfConfigPanel: React.FC = () => {
               : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
           }`}
         >
-          <ImageIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+          <ImageIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfToImage}</span>
         </button>
       </div>
 
-      {pdfToolMode === 'compress' && <CompressTab />}
-      {pdfToolMode === 'merge' && <MergeTab />}
-      {pdfToolMode === 'split' && <SplitTab />}
-      {pdfToolMode === 'to_image' && <ToImageTab />}
+      <div
+        role="tabpanel"
+        id={`pdf-tabpanel-${pdfToolMode}`}
+        aria-labelledby={`pdf-tab-${pdfToolMode}`}
+      >
+        {pdfToolMode === 'compress' && <CompressTab />}
+        {pdfToolMode === 'merge' && <MergeTab />}
+        {pdfToolMode === 'split' && <SplitTab />}
+        {pdfToolMode === 'to_image' && <ToImageTab />}
+      </div>
     </div>
   );
 };

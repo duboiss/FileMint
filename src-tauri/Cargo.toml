@@ -42,7 +42,7 @@ getrandom = "0.4"
 
 # Image processing (pure Rust codecs)
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif", "tiff", "avif"] }
-oxipng = "9.1"
+oxipng = "10.2"
 image-webp = "0.2"
 
 # PDF processing (pure Rust, MIT license)

@@ -4,6 +4,23 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.70](https://github.com/duboiss/FileMint/compare/v1.7.69...v1.7.70) - 2026-12-28
+
+### Added
+
+- [feat(pdf): add page organizer, metadata cleanup, split modules, and tests](https://github.com/duboiss/FileMint/commit/10d22c28a3f70fa56f8044ff2b0468bb27381a7f)
+- [feat(pdf): add AES-256 password protection and unlock](https://github.com/duboiss/FileMint/commit/d0603a790b550ce2a7c02f85b40042f3172b95d8)
+- [feat(watermark): simplify panel with configurable default text, update home & READMEs](https://github.com/duboiss/FileMint/commit/dfa8c2004144144d80ffaf4245e796c785e2a36c)
+
+### Documentation
+
+- [docs: expand sensitive document watermark section in all READMEs](https://github.com/duboiss/FileMint/commit/83f33c5d046f986af5b906511775581f0e1c0b28)
+
+### Changed
+
+- [Revert "docs: expand sensitive document watermark section in all READMEs"](https://github.com/duboiss/FileMint/commit/b83318436a6c359dbe5fb3d213d42fb236e863f0)
+- [chore(copy): remove space in 100% across locales and READMEs](https://github.com/duboiss/FileMint/commit/494e172f3dd90236eb8aa4c72af42f06c749ad28)
+
 ## [1.7.69](https://github.com/duboiss/FileMint/compare/v1.7.68...v1.7.69) - 2026-12-28
 
 ### Added

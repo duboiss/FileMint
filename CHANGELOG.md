@@ -4,6 +4,13 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.71](https://github.com/duboiss/FileMint/compare/v1.7.70...v1.7.71) - 2026-12-28
+
+### Changed
+
+- [chore(dependabot): ignore incompatible typescript & plugin-react majors](https://github.com/duboiss/FileMint/commit/3c88efa41d44c46bbd037613dbe9b8d7785bd722)
+- [chore(deps): upgrade 7 major npm & Cargo deps (Tailwind 4, Lucide 1, windows 0.62, oxipng 10, dirs 7, winreg 0.56)](https://github.com/duboiss/FileMint/commit/d33efc8aa758c2af145383b93a02537f63e3ca6b)
+
 ## [1.7.70](https://github.com/duboiss/FileMint/compare/v1.7.69...v1.7.70) - 2026-12-28
 
 ### Added

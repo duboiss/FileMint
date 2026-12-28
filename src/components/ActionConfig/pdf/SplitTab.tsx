@@ -29,7 +29,7 @@ export const SplitTab: React.FC = () => {
 
       {/* Action Choice: 1 single PDF vs burst into individual page files */}
       <div className="space-y-2.5">
-        <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
           {t.pdfSplitModeTitle}
         </label>
 
@@ -45,7 +45,7 @@ export const SplitTab: React.FC = () => {
         >
           <FileCheck
             className={`w-4 h-4 mt-0.5 shrink-0 ${
-              pdfSplitAction === 'single_pdf' ? 'text-mint-500' : 'text-slate-400'
+              pdfSplitAction === 'single_pdf' ? 'text-mint-500' : 'text-slate-500 dark:text-slate-400'
             }`}
           />
           <div className="min-w-0 flex-1">
@@ -70,7 +70,7 @@ export const SplitTab: React.FC = () => {
         >
           <Files
             className={`w-4 h-4 mt-0.5 shrink-0 ${
-              pdfSplitAction === 'separate_pdfs' ? 'text-mint-500' : 'text-slate-400'
+              pdfSplitAction === 'separate_pdfs' ? 'text-mint-500' : 'text-slate-500 dark:text-slate-400'
             }`}
           />
           <div className="min-w-0 flex-1">
@@ -88,7 +88,7 @@ export const SplitTab: React.FC = () => {
       {pdfSplitAction === 'single_pdf' && (
         <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
           <div className="flex items-center justify-between">
-            <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+            <label className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block">
               {t.pdfSplitRangeLabel}
             </label>
             <span className="text-[11px] font-mono font-bold text-mint-500 bg-mint-500/10 px-2 py-0.5 rounded-md">
@@ -98,13 +98,14 @@ export const SplitTab: React.FC = () => {
 
           <input
             type="text"
+            aria-label={t.pdfSplitRangeLabel}
             value={pdfPageRangeInput}
             onChange={(e) => setPdfPageRangeInput(e.target.value)}
             placeholder={t.pdfSplitRangePlaceholder}
             className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-mint-500/30"
           />
 
-          <p className="text-[11px] text-slate-400 leading-relaxed">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
             {t.pdfSplitRangeHelp}
           </p>
         </div>

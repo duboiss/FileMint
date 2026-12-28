@@ -67,7 +67,7 @@ export const PrivacySection: React.FC = () => {
             <button
               type="button"
               onClick={() => setConfirmResetStats(true)}
-              className="text-[10px] text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors flex items-center gap-1 cursor-pointer shrink-0 ml-2"
+              className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors flex items-center gap-1 cursor-pointer shrink-0 ml-2"
               title={t.resetStats}
             >
               <RotateCcw className="w-3 h-3" />

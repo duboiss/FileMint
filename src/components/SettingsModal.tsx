@@ -152,7 +152,7 @@ export const SettingsModal: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                   {t.detectedProfilesInFile} ({pendingImportProfiles.length})
                 </span>
                 <div className="max-h-44 overflow-y-auto space-y-1.5 pr-1">
@@ -230,7 +230,7 @@ export const SettingsModal: React.FC = () => {
             type="button"
             onClick={() => setSettingsOpen(false)}
             aria-label={t.close}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+            className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
           >
             <X className="w-4 h-4" />
           </button>

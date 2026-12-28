@@ -79,6 +79,7 @@ export const DestinationSection: React.FC = () => {
                   <div className="flex items-center gap-1.5">
                     <input
                       type="text"
+                      aria-label={t.defaultSubfolderName}
                       value={destinationConfig.subfolder_name || 'FileMint'}
                       onChange={(e) =>
                         setDestinationConfig({ subfolder_name: e.target.value })
@@ -86,7 +87,7 @@ export const DestinationSection: React.FC = () => {
                       placeholder={t.subfolderNamePlaceholder}
                       className="w-36 px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-mono text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-mint-500"
                     />
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                       ./{destinationConfig.subfolder_name || 'FileMint'}/
                     </span>
                   </div>

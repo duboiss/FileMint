@@ -18,7 +18,7 @@ export const CompressTab: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between h-7 min-h-[28px]">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <Sliders className="w-3.5 h-3.5 text-mint-500 shrink-0" />
           <span>{t.compressionLevel}</span>
         </div>
@@ -31,7 +31,7 @@ export const CompressTab: React.FC = () => {
             className={`p-2 rounded-xl shrink-0 transition-colors ${
               imageOptions.compress !== false
                 ? 'bg-mint-500/15 text-mint-600 dark:text-mint-400'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
             }`}
           >
             <Sliders className="w-4 h-4" />
@@ -123,7 +123,7 @@ export const CompressTab: React.FC = () => {
 
               {/* Quick pills */}
               <div className="space-y-1.5">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
                   {t.targetSizeQuickPills}
                 </span>
                 <div className="grid grid-cols-5 gap-1.5">
@@ -155,12 +155,13 @@ export const CompressTab: React.FC = () => {
 
               {/* Custom input */}
               <div className="space-y-1.5 pt-1">
-                <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                <label className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
                   {t.targetSizeCustomLabel}
                 </label>
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
+                    aria-label={t.targetSizeCustomLabel}
                     min="20"
                     max="50000"
                     step={imageTargetUnit === 'mb' ? '0.1' : '50'}
@@ -183,7 +184,7 @@ export const CompressTab: React.FC = () => {
                       className={`py-1.5 px-3 rounded-lg transition-all cursor-pointer ${
                         imageTargetUnit === 'kb'
                           ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                          : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                       }`}
                     >
                       {t.kbUnit}
@@ -194,7 +195,7 @@ export const CompressTab: React.FC = () => {
                       className={`py-1.5 px-3 rounded-lg transition-all cursor-pointer ${
                         imageTargetUnit === 'mb'
                           ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                          : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                       }`}
                     >
                       {t.mbUnit}
@@ -261,6 +262,7 @@ export const CompressTab: React.FC = () => {
               <div className="space-y-1.5 pt-1">
                 <input
                   type="range"
+                  aria-label={t.compressionLevel}
                   min="10"
                   max="100"
                   value={imageOptions.quality}
@@ -269,7 +271,7 @@ export const CompressTab: React.FC = () => {
                   }
                   className="w-full accent-mint-500 cursor-pointer"
                 />
-                <div className="relative h-4 text-[10px] text-slate-400 font-mono">
+                <div className="relative h-4 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                   <button
                     type="button"
                     onClick={() => setImageOptions({ quality: 10, compress: true })}
@@ -320,7 +322,7 @@ export const CompressTab: React.FC = () => {
             />
             <div>
               <span className="font-medium block">{t.lossless}</span>
-              <span className="text-[11px] text-slate-400">{t.losslessDesc}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">{t.losslessDesc}</span>
             </div>
           </label>
         </>

@@ -76,7 +76,7 @@ export const ProfilesSection: React.FC<ProfilesSectionProps> = ({
           </span>
 
           {customProfiles.length === 0 ? (
-            <div className="text-xs text-slate-400 py-1">
+            <div className="text-xs text-slate-500 dark:text-slate-400 py-1">
               {t.noCustomProfiles}
             </div>
           ) : (

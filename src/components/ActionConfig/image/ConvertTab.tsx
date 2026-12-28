@@ -10,7 +10,7 @@ export const ConvertTab: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between h-7 min-h-[28px]">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <RefreshCw className="w-3.5 h-3.5 text-mint-500 shrink-0" />
           <span>{t.outputFormatTitle}</span>
         </div>
@@ -42,7 +42,7 @@ export const ConvertTab: React.FC = () => {
                 </span>
               )}
             </div>
-            <div className="text-[10px] text-slate-400 mt-0.5">
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
               {fmt === 'Webp' && t.webpDesc}
               {fmt === 'Avif' && t.avifDesc}
               {fmt === 'Jpeg' && t.jpegDesc}

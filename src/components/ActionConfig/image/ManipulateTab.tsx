@@ -26,7 +26,7 @@ export const ManipulateTab: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between h-7 min-h-[28px]">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 shrink-0">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
           <Sparkles className="w-3.5 h-3.5 text-mint-500 shrink-0" />
           <span className="whitespace-nowrap">{t.manipulationTitle}</span>
         </div>
@@ -34,7 +34,7 @@ export const ManipulateTab: React.FC = () => {
           <button
             type="button"
             onClick={resetManipulations}
-            className="text-[11px] text-slate-400 hover:text-mint-500 dark:hover:text-mint-400 flex items-center gap-1 transition-colors cursor-pointer shrink-0 ml-2 font-medium whitespace-nowrap"
+            className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-mint-500 dark:hover:text-mint-400 flex items-center gap-1 transition-colors cursor-pointer shrink-0 ml-2 font-medium whitespace-nowrap"
             title={t.resetManipulations}
           >
             <Undo className="w-3 h-3 shrink-0" />
@@ -205,7 +205,7 @@ export const ManipulateTab: React.FC = () => {
           </div>
 
           {activeColorFilter !== 'none' && (
-            <div className="pt-0.5 text-[10px] text-slate-400 flex items-center gap-1.5">
+            <div className="pt-0.5 text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-mint-500 shrink-0" />
               <span className="truncate">
                 {activeColorFilter === 'grayscale'

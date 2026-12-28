@@ -31,7 +31,7 @@ export const ToImageTab: React.FC = () => {
 
       {/* Output format selector: JPG, JPEG, PNG, WebP */}
       <div className="space-y-2">
-        <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
           {t.pdfToImageFormatLabel}
         </label>
         <div className="grid grid-cols-4 gap-1.5">
@@ -58,7 +58,7 @@ export const ToImageTab: React.FC = () => {
       {/* DPI Resolution selector */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
             {t.pdfToImageDpiLabel}
           </label>
           <span className="text-[11px] font-mono font-bold text-mint-500 bg-mint-500/10 px-2 py-0.5 rounded-md">
@@ -128,7 +128,7 @@ export const ToImageTab: React.FC = () => {
               <span className="text-xs font-semibold block text-slate-800 dark:text-slate-200">
                 {t.pdfToImageLossless}
               </span>
-              <span className="text-[10px] text-slate-400">{t.pdfToImageLosslessDesc}</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">{t.pdfToImageLosslessDesc}</span>
             </div>
           </label>
         )}
@@ -147,6 +147,7 @@ export const ToImageTab: React.FC = () => {
             </div>
             <input
               type="range"
+              aria-label={t.pdfToImageQualityLabel}
               min={10}
               max={100}
               step={1}
@@ -177,13 +178,13 @@ export const ToImageTab: React.FC = () => {
               <span className="text-xs font-semibold block text-slate-800 dark:text-slate-200">
                 {t.pdfToImageTransparentBg}
               </span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">
                 {t.pdfToImageTransparentBgDesc}
               </span>
             </div>
           </label>
         ) : (
-          <div className="text-[10px] text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/60">
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/60">
             {t.pdfToImageWhiteBgNote}
           </div>
         )}
@@ -192,7 +193,7 @@ export const ToImageTab: React.FC = () => {
       {/* Page Range Input synchronized with PdfPageGrid */}
       <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
         <div className="flex items-center justify-between">
-          <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+          <label className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block">
             {t.pdfSplitRangeLabel}
           </label>
           <span className="text-[11px] font-mono font-bold text-mint-500 bg-mint-500/10 px-2 py-0.5 rounded-md">
@@ -202,13 +203,14 @@ export const ToImageTab: React.FC = () => {
 
         <input
           type="text"
+          aria-label={t.pdfSplitRangeLabel}
           value={pdfPageRangeInput}
           onChange={(e) => setPdfPageRangeInput(e.target.value)}
           placeholder={t.pdfSplitRangePlaceholder}
           className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-mint-500/30"
         />
 
-        <p className="text-[11px] text-slate-400 leading-relaxed">
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
           {t.pdfSplitRangeHelp}
         </p>
       </div>

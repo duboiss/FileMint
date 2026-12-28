@@ -89,7 +89,7 @@ export const PresetsTab: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between h-7 min-h-[28px]">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <Bookmark className="w-3.5 h-3.5 text-mint-500 shrink-0" />
           <span>{t.tabPresets}</span>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
@@ -116,7 +116,7 @@ export const PresetsTab: React.FC = () => {
           <button
             type="button"
             onClick={restoreDefaultProfiles}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             title={t.restoreDefaultProfiles}
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -128,11 +128,12 @@ export const PresetsTab: React.FC = () => {
         <div className="p-3.5 rounded-2xl border border-mint-500/50 bg-mint-500/5 dark:bg-mint-500/10 space-y-2.5 animate-fadeIn">
           <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center justify-between">
             <span>{t.saveCurrentAsProfile}</span>
-            <span className="text-[10px] font-mono text-slate-400">{activeProfilesCount}/20</span>
+            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">{activeProfilesCount}/20</span>
           </div>
 
           <input
             type="text"
+            aria-label={t.profileNamePlaceholder}
             autoFocus
             value={newProfileName}
             onChange={(e) => setNewProfileName(e.target.value)}
@@ -183,7 +184,7 @@ export const PresetsTab: React.FC = () => {
       )}
 
       {customProfiles.length === 0 && !isCreatingProfile && (
-        <div className="p-6 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-center text-slate-400 space-y-3">
+        <div className="p-6 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 text-center text-slate-500 dark:text-slate-400 space-y-3">
           <p className="text-xs font-medium">{t.noCustomProfiles}</p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500 max-w-xs mx-auto">
             {t.noCustomProfilesDesc}
@@ -224,6 +225,7 @@ export const PresetsTab: React.FC = () => {
                   >
                     <input
                       type="text"
+                      aria-label={t.profileNamePlaceholder}
                       autoFocus
                       value={editingProfileName}
                       onChange={(e) => setEditingProfileName(e.target.value)}
@@ -244,7 +246,7 @@ export const PresetsTab: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setEditingProfileId(null)}
-                      className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                       title={t.cancel}
                     >
                       <X className="w-3.5 h-3.5" />
@@ -271,7 +273,7 @@ export const PresetsTab: React.FC = () => {
                             <button
                               type="button"
                               onClick={(e) => handleUpdateProfile(profile.id, e)}
-                              className="p-1 rounded-md text-slate-400 hover:text-mint-500 hover:bg-mint-500/10 transition-colors cursor-pointer"
+                              className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-mint-500 hover:bg-mint-500/10 transition-colors cursor-pointer"
                               title={t.updateProfileWithCurrent}
                             >
                               <Save className="w-3.5 h-3.5" />
@@ -284,7 +286,7 @@ export const PresetsTab: React.FC = () => {
                                 setEditingProfileId(profile.id);
                                 setEditingProfileName(getProfileDisplayName(profile, t));
                               }}
-                              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                              className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                               title={t.renameProfile}
                             >
                               <Edit2 className="w-3.5 h-3.5" />
@@ -296,7 +298,7 @@ export const PresetsTab: React.FC = () => {
                                 e.stopPropagation();
                                 deleteCustomProfile(profile.id);
                               }}
-                              className="p-1 rounded-md text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 cursor-pointer"
+                              className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100 cursor-pointer"
                               title={t.deleteProfile}
                             >
                               <Trash2 className="w-3.5 h-3.5" />

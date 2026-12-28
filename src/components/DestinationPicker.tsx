@@ -304,12 +304,12 @@ export const DestinationPicker: React.FC = () => {
                 {typeof destinationConfig.mode === 'object' && destinationConfig.mode.Custom}
               </span>
               {destinationConfig.mode === 'FileMintSubfolder' && (
-                <span className="hidden xl:inline text-slate-400 font-normal text-[11px] truncate">
+                <span className="hidden xl:inline text-slate-500 dark:text-slate-400 font-normal text-[11px] truncate">
                   ({t.modeSubfolder})
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-400 flex items-center gap-2 truncate max-w-full mt-0.5">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 truncate max-w-full mt-0.5">
               <span className="truncate">
                 {destinationConfig.mode === 'FileMintSubfolder' ? t.modeSubfolderDesc : t.modeSameDesc}
               </span>
@@ -355,7 +355,7 @@ export const DestinationPicker: React.FC = () => {
             title={!canLaunch ? (files.length > 0 ? t.noChangesHelp : t.noChangesToPerform) : undefined}
           >
             {React.createElement(launchButtonIcon, {
-              className: `w-4 h-4 ${!canLaunch ? 'text-slate-400' : 'text-slate-950'} ${
+              className: `w-4 h-4 ${!canLaunch ? 'text-slate-500 dark:text-slate-400' : 'text-slate-950'} ${
                 launchButtonIcon === Play && canLaunch ? 'fill-slate-950' : ''
               }`,
             })}
@@ -368,7 +368,7 @@ export const DestinationPicker: React.FC = () => {
         <div className="p-4 rounded-2xl bg-slate-100/60 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-4 text-xs mt-1">
           {/* Destination Folder */}
           <div className="space-y-2">
-            <span className="font-bold uppercase tracking-wider text-[10px] text-slate-400 block">
+            <span className="font-bold uppercase tracking-wider text-[10px] text-slate-500 dark:text-slate-400 block">
               {t.destinationFolder}
             </span>
             <div className="grid grid-cols-3 gap-2.5">
@@ -381,7 +381,7 @@ export const DestinationPicker: React.FC = () => {
                 }`}
               >
                 <div className="font-medium text-xs">{t.modeSubfolder}</div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                   ./{subfolderName}/
                 </div>
               </button>
@@ -395,7 +395,7 @@ export const DestinationPicker: React.FC = () => {
                 }`}
               >
                 <div className="font-medium text-xs">{t.modeSame}</div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">{t.modeSameDesc}</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">{t.modeSameDesc}</div>
               </button>
 
               <button
@@ -407,7 +407,7 @@ export const DestinationPicker: React.FC = () => {
                 }`}
               >
                 <div className="font-medium text-xs">{t.modeCustom}</div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                   {typeof destinationConfig.mode === 'object' ? destinationConfig.mode.Custom : t.chooseCustom}
                 </div>
               </button>
@@ -422,6 +422,7 @@ export const DestinationPicker: React.FC = () => {
                 <div className="relative flex-1 max-w-xs">
                   <input
                     type="text"
+                    aria-label={t.subfolderNameLabel}
                     value={destinationConfig.subfolder_name || 'FileMint'}
                     onChange={(e) => setDestinationConfig({ subfolder_name: e.target.value })}
                     placeholder={t.subfolderNamePlaceholder}
@@ -440,11 +441,11 @@ export const DestinationPicker: React.FC = () => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Tag className="w-3.5 h-3.5 text-mint-500" />
-                <span className="font-bold uppercase tracking-wider text-[10px] text-slate-400">
+                <span className="font-bold uppercase tracking-wider text-[10px] text-slate-500 dark:text-slate-400">
                   {t.namingPatternTitle}
                 </span>
               </div>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 {t.namingPatternDesc}
               </span>
             </div>
@@ -453,6 +454,7 @@ export const DestinationPicker: React.FC = () => {
               <div className="relative flex-1">
                 <input
                   type="text"
+                  aria-label={t.namingPatternTitle}
                   value={currentPattern}
                   onChange={(e) => handlePatternChange(e.target.value)}
                   placeholder={isPdfContext ? t.namingPatternPdfPlaceholder : t.namingPatternPlaceholder}
@@ -481,7 +483,7 @@ export const DestinationPicker: React.FC = () => {
 
             {/* Clickable tags to append */}
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="text-[10px] text-slate-400 mr-1">{t.namingVariablesLabel}</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 mr-1">{t.namingVariablesLabel}</span>
               {tagsToDisplay.map((item) => (
                 <button
                   key={item.tag}
@@ -498,7 +500,7 @@ export const DestinationPicker: React.FC = () => {
 
             {/* Live generated preview */}
             <div className="p-2.5 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between text-xs">
-              <span className="text-slate-400 text-[11px] font-medium flex items-center gap-1.5">
+              <span className="text-slate-500 dark:text-slate-400 text-[11px] font-medium flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-mint-500 shrink-0" />
                 <span>{t.namingPatternPreview}</span>
               </span>

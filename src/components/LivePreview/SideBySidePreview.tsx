@@ -106,7 +106,7 @@ export const SideBySidePreview: React.FC = () => {
 
   if (!activeFile) {
     return (
-      <div className="flex-1 flex items-center justify-center text-slate-400 text-xs">
+      <div className="flex-1 flex items-center justify-center text-slate-500 dark:text-slate-400 text-xs">
         {t.noFileSelected}
       </div>
     );
@@ -168,7 +168,7 @@ export const SideBySidePreview: React.FC = () => {
               </span>
               {showEstimatedSize && estimatedBytes !== undefined ? (
                 <>
-                  <ArrowRight className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                  <ArrowRight className="w-2.5 h-2.5 text-slate-500 dark:text-slate-400 shrink-0" />
                   <span
                     className="shrink-0 font-bold text-mint-600 dark:text-mint-400 cursor-help"
                     title={t.estimatedSizeTooltip}
@@ -197,7 +197,7 @@ export const SideBySidePreview: React.FC = () => {
                 </>
               ) : previewLoading ? (
                 <>
-                  <ArrowRight className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                  <ArrowRight className="w-2.5 h-2.5 text-slate-500 dark:text-slate-400 shrink-0" />
                   <span
                     className="shrink-0 flex items-center cursor-help"
                     title={t.previewLoading}
@@ -265,7 +265,7 @@ export const SideBySidePreview: React.FC = () => {
               onClick={() => setViewMode('sideBySide')}
               className={`p-1 rounded-md text-[11px] font-medium transition-all ${
                 !hasChanges
-                  ? 'opacity-40 cursor-not-allowed text-slate-400'
+                  ? 'opacity-40 cursor-not-allowed text-slate-500 dark:text-slate-400'
                   : viewMode === 'sideBySide'
                   ? 'bg-white dark:bg-slate-900 text-mint-500 shadow-sm font-semibold cursor-pointer'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer'
@@ -280,7 +280,7 @@ export const SideBySidePreview: React.FC = () => {
               onClick={() => setViewMode('split')}
               className={`p-1 rounded-md text-[11px] font-medium transition-all ${
                 !hasChanges
-                  ? 'opacity-40 cursor-not-allowed text-slate-400'
+                  ? 'opacity-40 cursor-not-allowed text-slate-500 dark:text-slate-400'
                   : viewMode === 'split'
                   ? 'bg-white dark:bg-slate-900 text-mint-500 shadow-sm font-semibold cursor-pointer'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer'
@@ -376,7 +376,7 @@ export const SideBySidePreview: React.FC = () => {
               >
                 <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none border border-white/10 shadow-lg flex items-center gap-1">
                   <span>{t.initial}</span>
-                  {isPdf && <span className="text-slate-400 text-[9px]">({t.pdfPage1Preview})</span>}
+                  {isPdf && <span className="text-slate-500 dark:text-slate-400 text-[9px]">({t.pdfPage1Preview})</span>}
                 </div>
                 <img
                   src={preview.original_data_url || preview.data_url}
@@ -457,7 +457,7 @@ export const SideBySidePreview: React.FC = () => {
                 {/* Badges for split comparison */}
                 <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none border border-white/10 shadow-lg flex items-center gap-1">
                   <span>{t.initial}</span>
-                  {isPdf && <span className="text-slate-400 text-[9px]">({t.pdfPage1Preview})</span>}
+                  {isPdf && <span className="text-slate-500 dark:text-slate-400 text-[9px]">({t.pdfPage1Preview})</span>}
                 </div>
                 <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-mint-500/90 text-slate-950 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none shadow-lg flex items-center gap-1">
                   <span>{t.result}</span>
@@ -519,7 +519,7 @@ export const SideBySidePreview: React.FC = () => {
             </div>
           )
         ) : (
-          <div className="text-center text-slate-400 text-xs">
+          <div className="text-center text-slate-500 dark:text-slate-400 text-xs">
             {previewLoading ? t.previewLoading : t.previewUnavailable}
           </div>
         )}

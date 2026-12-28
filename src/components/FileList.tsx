@@ -85,7 +85,7 @@ export const FileList: React.FC = () => {
                   e.stopPropagation();
                   removeFile(index);
                 }}
-                className="p-0.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-red-500 transition-colors ml-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+                className="p-0.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-red-500 transition-colors ml-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
                 title={t.removeFileTooltip}
               >
                 <X className="w-3 h-3" />
@@ -103,7 +103,7 @@ export const FileList: React.FC = () => {
           type="button"
           onClick={clearFiles}
           aria-label={t.clearAll}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
           title={t.clearAll}
         >
           <Trash2 className="w-3.5 h-3.5" />

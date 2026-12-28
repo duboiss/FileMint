@@ -202,6 +202,7 @@ export const GeneralSection: React.FC = () => {
 
                 <div className="relative shrink-0">
                   <select
+                    aria-label={t.contextMenuWelcomeTitle}
                     disabled={contextMenuLoading}
                     value={!contextMenuEnabled || contextMenuMode === 'disabled' ? 'disabled' : contextMenuMode}
                     onChange={(e) => setContextMenuMode(e.target.value as ContextMenuMode)}
@@ -217,7 +218,7 @@ export const GeneralSection: React.FC = () => {
                       {t.contextMenuDisabled}
                     </option>
                   </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-500 dark:text-slate-400">
                     <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
                       <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
                     </svg>

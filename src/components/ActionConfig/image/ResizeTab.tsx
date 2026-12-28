@@ -204,7 +204,7 @@ export const ResizeTab: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between h-7 min-h-[28px]">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <Maximize2 className="w-3.5 h-3.5 text-mint-500 shrink-0" />
           <span>{t.resizeMode}</span>
         </div>
@@ -287,7 +287,7 @@ export const ResizeTab: React.FC = () => {
       {liveW > 0 && liveH > 0 && (
         <div className="p-3 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
           <div className="min-w-0">
-            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider block">
               {t.previewDimensions}
             </span>
             <div className="flex items-center gap-1.5 font-mono mt-0.5">
@@ -296,7 +296,7 @@ export const ResizeTab: React.FC = () => {
                   <span className="text-slate-500 dark:text-slate-400 text-xs shrink-0">
                     {baseW} × {baseH} px
                   </span>
-                  <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
+                  <ArrowRight className="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" />
                   <span className="font-bold text-mint-600 dark:text-mint-400 text-xs shrink-0">
                     {liveW} × {liveH} px
                   </span>
@@ -326,6 +326,7 @@ export const ResizeTab: React.FC = () => {
           </div>
           <input
             type="range"
+            aria-label={t.targetPercentage}
             min="10"
             max="100"
             step="5"
@@ -337,7 +338,7 @@ export const ResizeTab: React.FC = () => {
             }
             className="w-full accent-mint-500"
           />
-          <div className="flex justify-between text-[10px] text-slate-400 font-mono">
+          <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono">
             {[10, 25, 50, 75, 100].map((pct) => (
               <button
                 key={pct}
@@ -365,14 +366,15 @@ export const ResizeTab: React.FC = () => {
           <span className="text-xs text-slate-500 block">{t.maxDimensions}</span>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="text-[10px] font-semibold text-slate-400 block mb-1">
+              <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
                 {t.maxWidth}{' '}
-                <span className="text-[9px] font-normal text-slate-400">
+                <span className="text-[9px] font-normal text-slate-500 dark:text-slate-400">
                   ({t.pixelLimitHint})
                 </span>
               </label>
               <input
                 type="number"
+                aria-label={t.maxWidth}
                 min={MIN_DIMENSION}
                 max={MAX_DIMENSION}
                 value={
@@ -391,14 +393,15 @@ export const ResizeTab: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[10px] font-semibold text-slate-400 block mb-1">
+              <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
                 {t.maxHeight}{' '}
-                <span className="text-[9px] font-normal text-slate-400">
+                <span className="text-[9px] font-normal text-slate-500 dark:text-slate-400">
                   ({t.pixelLimitHint})
                 </span>
               </label>
               <input
                 type="number"
+                aria-label={t.maxHeight}
                 min={MIN_DIMENSION}
                 max={MAX_DIMENSION}
                 value={
@@ -425,14 +428,15 @@ export const ResizeTab: React.FC = () => {
           <span className="text-xs text-slate-500 block">{t.exactDimensions}</span>
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="text-[10px] font-semibold text-slate-400 block mb-1">
+              <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
                 {t.width}{' '}
-                <span className="text-[9px] font-normal text-slate-400">
+                <span className="text-[9px] font-normal text-slate-500 dark:text-slate-400">
                   ({t.pixelLimitHint})
                 </span>
               </label>
               <input
                 type="number"
+                aria-label={t.width}
                 min={MIN_DIMENSION}
                 max={MAX_DIMENSION}
                 value={
@@ -451,14 +455,15 @@ export const ResizeTab: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-[10px] font-semibold text-slate-400 block mb-1">
+              <label className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block mb-1">
                 {t.height}{' '}
-                <span className="text-[9px] font-normal text-slate-400">
+                <span className="text-[9px] font-normal text-slate-500 dark:text-slate-400">
                   ({t.pixelLimitHint})
                 </span>
               </label>
               <input
                 type="number"
+                aria-label={t.height}
                 min={MIN_DIMENSION}
                 max={MAX_DIMENSION}
                 value={

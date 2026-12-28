@@ -151,6 +151,7 @@ export const PreviewFooter: React.FC<PreviewFooterProps> = ({
           <div className="flex-1 min-w-[200px] max-w-sm flex items-center gap-3">
             <input
               type="range"
+              aria-label={t.compressionLevel}
               min="10"
               max="100"
               step="1"

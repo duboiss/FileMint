@@ -44,12 +44,12 @@ export const MergeTab: React.FC = () => {
 
       {/* Merge Order List */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+        <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           <span className="flex items-center gap-1.5">
             <Files className="w-3.5 h-3.5 text-blue-500" />
             <span>Documents ({displayMergeFiles.length})</span>
           </span>
-          <span className="text-[10px] font-normal text-slate-400 lowercase">
+          <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 lowercase">
             {t.pdfMergeOrderTitle}
           </span>
         </div>
@@ -75,7 +75,7 @@ export const MergeTab: React.FC = () => {
                     >
                       {file.name}
                     </div>
-                    <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                       {formatFileSize(file.sizeBytes, language)}
                     </div>
                   </div>
@@ -89,7 +89,7 @@ export const MergeTab: React.FC = () => {
                     onClick={() => reorderPdfMerge(idx, idx - 1)}
                     className={`p-1.5 rounded-lg transition-all ${
                       isFirst
-                        ? 'opacity-30 cursor-not-allowed text-slate-400'
+                        ? 'opacity-30 cursor-not-allowed text-slate-500 dark:text-slate-400'
                         : 'hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer'
                     }`}
                     title={t.pdfMoveUp}
@@ -102,7 +102,7 @@ export const MergeTab: React.FC = () => {
                     onClick={() => reorderPdfMerge(idx, idx + 1)}
                     className={`p-1.5 rounded-lg transition-all ${
                       isLast
-                        ? 'opacity-30 cursor-not-allowed text-slate-400'
+                        ? 'opacity-30 cursor-not-allowed text-slate-500 dark:text-slate-400'
                         : 'hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer'
                     }`}
                     title={t.pdfMoveDown}
@@ -118,17 +118,18 @@ export const MergeTab: React.FC = () => {
 
       {/* Merged output file name */}
       <div className="p-4 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2">
-        <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+        <label className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block">
           {t.pdfMergeOutputNameLabel}
         </label>
         <input
           type="text"
+          aria-label={t.pdfMergeOutputNameLabel}
           value={pdfMergeOutputName}
           onChange={(e) => setPdfMergeOutputName(e.target.value)}
           placeholder={t.pdfMergeOutputNamePlaceholder}
           className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-mint-500/30"
         />
-        <p className="text-[11px] text-slate-400 leading-relaxed">
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
           {t.namingVariablesLabel}{' '}
           <code className="text-mint-500 font-mono font-semibold">{'{nom}'}</code> ={' '}
           <span className="font-semibold text-slate-600 dark:text-slate-300">

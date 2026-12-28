@@ -164,6 +164,7 @@ export const WatchFoldersSection: React.FC<WatchFoldersSectionProps> = ({ onErro
                     </span>
                     <input
                       type="text"
+                      aria-label={t.watchFolderDefaultName}
                       value={rule.name || ''}
                       onChange={(e) =>
                         updateWatchFolder(rule.id, { name: e.target.value })
@@ -189,6 +190,7 @@ export const WatchFoldersSection: React.FC<WatchFoldersSectionProps> = ({ onErro
                       type="button"
                       role="switch"
                       aria-checked={rule.enabled}
+                      aria-label={rule.enabled ? t.watchFolderDisableTooltip : t.watchFolderEnableTooltip}
                       onClick={() => toggleWatchFolder(rule.id)}
                       className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                         rule.enabled
@@ -207,8 +209,9 @@ export const WatchFoldersSection: React.FC<WatchFoldersSectionProps> = ({ onErro
                     {/* Delete rule button */}
                     <button
                       type="button"
+                      aria-label={t.deleteWatchFolder}
                       onClick={() => removeWatchFolder(rule.id)}
-                      className="p-1 rounded-lg hover:bg-red-500/10 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                      className="p-1 rounded-lg hover:bg-red-500/10 text-slate-500 dark:text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
                       title={t.deleteWatchFolder}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -220,12 +223,13 @@ export const WatchFoldersSection: React.FC<WatchFoldersSectionProps> = ({ onErro
                 <div className="space-y-2">
                   {/* Source folder */}
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                       {t.watchFolderPath}
                     </label>
                     <div className="flex items-center gap-2">
                       <input
                         type="text"
+                        aria-label={t.watchFolderPath}
                         readOnly
                         placeholder={t.watchFolderSelectPlaceholder}
                         value={rule.watch_path || ''}
@@ -244,12 +248,13 @@ export const WatchFoldersSection: React.FC<WatchFoldersSectionProps> = ({ onErro
 
                   {/* Destination folder */}
                   <div className="space-y-1">
-                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                       {t.watchFolderDestPath}
                     </label>
                     <div className="flex items-center gap-2">
                       <input
                         type="text"
+                        aria-label={t.watchFolderDestPath}
                         readOnly
                         placeholder={t.watchFolderDefaultSubfolder}
                         value={rule.output_path || ''}
@@ -266,8 +271,9 @@ export const WatchFoldersSection: React.FC<WatchFoldersSectionProps> = ({ onErro
                       {rule.output_path && (
                         <button
                           type="button"
+                          aria-label={t.watchFolderResetDest}
                           onClick={() => updateWatchFolder(rule.id, { output_path: null })}
-                          className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-red-50 hover:text-red-500 text-slate-400 cursor-pointer"
+                          className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-red-50 hover:text-red-500 text-slate-500 dark:text-slate-400 cursor-pointer"
                           title={t.watchFolderResetDest}
                         >
                           <X className="w-3.5 h-3.5" />
@@ -278,7 +284,7 @@ export const WatchFoldersSection: React.FC<WatchFoldersSectionProps> = ({ onErro
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         {t.watchFolderProfileLabel}
                       </label>
                       {activeProfile && (
@@ -289,6 +295,7 @@ export const WatchFoldersSection: React.FC<WatchFoldersSectionProps> = ({ onErro
                     </div>
                     <div className="relative">
                       <select
+                        aria-label={t.watchFolderProfileLabel}
                         value={rule.profile_id || ''}
                         onChange={(e) => {
                           const newProfileId = e.target.value || null;
@@ -316,7 +323,7 @@ export const WatchFoldersSection: React.FC<WatchFoldersSectionProps> = ({ onErro
                           </option>
                         ))}
                       </select>
-                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-500 dark:text-slate-400">
                         <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
                           <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
                         </svg>

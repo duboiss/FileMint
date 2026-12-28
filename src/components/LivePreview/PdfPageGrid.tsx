@@ -207,7 +207,7 @@ export const PdfPageGrid: React.FC = () => {
 
   if (!activeFile) {
     return (
-      <div className="flex-1 flex items-center justify-center text-slate-400 text-xs">
+      <div className="flex-1 flex items-center justify-center text-slate-500 dark:text-slate-400 text-xs">
         {t.noFileSelected}
       </div>
     );
@@ -240,7 +240,7 @@ export const PdfPageGrid: React.FC = () => {
           <Layers className="w-4 h-4 text-mint-500 shrink-0" />
           <span className="font-semibold text-slate-800 dark:text-slate-200">
             {selectedCount} / {totalPages}{' '}
-            <span className="text-slate-400 font-normal">
+            <span className="text-slate-500 dark:text-slate-400 font-normal">
               {t.pdfSelectedPagesCount}
             </span>
           </span>
@@ -303,7 +303,7 @@ export const PdfPageGrid: React.FC = () => {
       {/* Pages Grid Container */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
         {loading ? (
-          <div className="h-full flex flex-col items-center justify-center text-slate-400 gap-3">
+          <div className="h-full flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-mint-500" />
             <span className="text-xs">{t.previewLoading}</span>
           </div>
@@ -311,7 +311,7 @@ export const PdfPageGrid: React.FC = () => {
           <div className="h-full flex flex-col items-center justify-center text-red-500 gap-2 p-6 text-center">
             <FileText className="w-10 h-10 stroke-1 text-red-400 mb-1" />
             <p className="font-semibold text-sm">{t.previewUnavailable}</p>
-            <p className="text-xs text-slate-400">{error}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{error}</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">

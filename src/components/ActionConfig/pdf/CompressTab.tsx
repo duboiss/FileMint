@@ -88,7 +88,7 @@ export const CompressTab: React.FC = () => {
 
           {/* Quick pills */}
           <div className="space-y-1.5">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
               {t.targetSizeQuickPills}
             </span>
             <div className="grid grid-cols-5 gap-1.5">
@@ -120,12 +120,13 @@ export const CompressTab: React.FC = () => {
 
           {/* Custom input */}
           <div className="space-y-1.5 pt-1">
-            <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+            <label className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
               {t.targetSizeCustomLabel}
             </label>
             <div className="flex items-center gap-2">
               <input
                 type="number"
+                aria-label={t.targetSizeCustomLabel}
                 min="50"
                 max="100000"
                 step={pdfTargetUnit === 'mb' ? '0.1' : '100'}
@@ -148,7 +149,7 @@ export const CompressTab: React.FC = () => {
                   className={`py-1.5 px-3 rounded-lg transition-all cursor-pointer ${
                     pdfTargetUnit === 'kb'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                   }`}
                 >
                   {t.kbUnit}
@@ -159,7 +160,7 @@ export const CompressTab: React.FC = () => {
                   className={`py-1.5 px-3 rounded-lg transition-all cursor-pointer ${
                     pdfTargetUnit === 'mb'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                      : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                   }`}
                 >
                   {t.mbUnit}
@@ -175,7 +176,7 @@ export const CompressTab: React.FC = () => {
       ) : (
         /* Preset profiles list */
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <FileText className="w-3.5 h-3.5 text-mint-500" />
             <span>{t.pdfProfileTitle}</span>
           </div>
@@ -216,7 +217,7 @@ export const CompressTab: React.FC = () => {
       )}
 
       <div className="space-y-3 pt-2">
-        <label className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
+        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
           {t.advancedOptions}
         </label>
 
@@ -231,7 +232,7 @@ export const CompressTab: React.FC = () => {
             <span className="text-xs font-semibold block text-slate-800 dark:text-slate-200">
               {t.optimizeStructure}
             </span>
-            <span className="text-[11px] text-slate-400">{t.optimizeStructureDesc}</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">{t.optimizeStructureDesc}</span>
           </div>
         </label>
 
@@ -246,7 +247,7 @@ export const CompressTab: React.FC = () => {
             <span className="text-xs font-semibold block text-slate-800 dark:text-slate-200">
               {t.recompressStreams}
             </span>
-            <span className="text-[11px] text-slate-400">{t.recompressStreamsDesc}</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">{t.recompressStreamsDesc}</span>
           </div>
         </label>
       </div>

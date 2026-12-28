@@ -71,7 +71,7 @@ export const ResultsSummary: React.FC = () => {
         <h2 className="text-xl font-extrabold text-slate-800 dark:text-slate-100 mb-1">
           {batchSummary.cancelled ? t.batchCancelled : t.batchCompleted}
         </h2>
-        <p className="text-xs text-slate-400 mb-6">
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
           {isPdfToImage
             ? `${batchSummary.success_count} ${t.pdfToImageResultSubtitle}`
             : `${batchSummary.success_count} ${batchSummary.success_count > 1 ? t.fileCountPlural : t.fileCountSingle} ${t.optimizedLocally}`}
@@ -82,7 +82,7 @@ export const ResultsSummary: React.FC = () => {
           {isPdfToImage ? (
             <>
               <div className="text-left">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
                   {t.pdfToImageTotalSize}
                 </span>
                 <div className="text-2xl font-black text-mint-500 font-mono mt-0.5 flex items-center gap-1.5">
@@ -94,13 +94,13 @@ export const ResultsSummary: React.FC = () => {
               <div className="w-[1px] h-10 bg-slate-200 dark:bg-slate-700 mx-2" />
 
               <div className="text-left text-xs">
-                <div className="text-slate-400">
+                <div className="text-slate-500 dark:text-slate-400">
                   {t.pdfToImageSourceSize}{' '}
                   <span className="font-mono text-slate-700 dark:text-slate-200">
                     {formatFileSize(batchSummary.total_original_bytes, language)}
                   </span>
                 </div>
-                <div className="text-slate-400 mt-1">
+                <div className="text-slate-500 dark:text-slate-400 mt-1">
                   {t.totalFiles}{' '}
                   <span className="font-mono font-bold text-mint-500">
                     {batchSummary.success_count} / {batchSummary.total_items}
@@ -111,7 +111,7 @@ export const ResultsSummary: React.FC = () => {
           ) : (
             <>
               <div className="text-left">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider block">
                   {t.spaceSaved}
                 </span>
                 <div className="text-2xl font-black text-mint-500 font-mono mt-0.5 flex items-center gap-1.5">
@@ -124,13 +124,13 @@ export const ResultsSummary: React.FC = () => {
               <div className="w-[1px] h-10 bg-slate-200 dark:bg-slate-700 mx-2" />
 
               <div className="text-left text-xs">
-                <div className="text-slate-400">
+                <div className="text-slate-500 dark:text-slate-400">
                   {t.initial}{' '}
                   <span className="font-mono text-slate-700 dark:text-slate-200">
                     {formatFileSize(batchSummary.total_original_bytes, language)}
                   </span>
                 </div>
-                <div className="text-slate-400 mt-1">
+                <div className="text-slate-500 dark:text-slate-400 mt-1">
                   {t.result}{' '}
                   <span className="font-mono font-bold text-mint-500">
                     {formatFileSize(batchSummary.total_final_bytes, language)}
@@ -160,7 +160,7 @@ export const ResultsSummary: React.FC = () => {
               <span className="font-mono font-black text-mint-600 dark:text-mint-400 text-sm">
                 {formatFileSize(lifetimeSavedBytes, language)}
               </span>
-              <span className="text-[10px] text-slate-400 block">{t.lifetimePill}</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{t.lifetimePill}</span>
             </div>
           </div>
         )}
@@ -191,7 +191,7 @@ export const ResultsSummary: React.FC = () => {
       </div>
 
       <div className="space-y-2">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 px-2">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2">
           {t.processedFilesDetails} ({batchSummary.items.length})
         </h4>
         <div className="space-y-1.5">
@@ -236,7 +236,7 @@ export const ResultsSummary: React.FC = () => {
                       )}
                     </div>
                     {isRenamed && (
-                      <span className="text-[10px] text-slate-400 truncate mt-0.5">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                         {t.sourceFile || 'Source'} : {item.file_name}
                       </span>
                     )}
@@ -253,7 +253,7 @@ export const ResultsSummary: React.FC = () => {
                     <div className="flex items-center gap-2 font-mono text-[11px]">
                       {item.original_size > 0 && item.original_size !== item.final_size ? (
                         <>
-                          <span className="text-slate-400 line-through">
+                          <span className="text-slate-500 dark:text-slate-400 line-through">
                             {formatFileSize(item.original_size, language)}
                           </span>
                           <span className="font-bold text-mint-500">
@@ -275,7 +275,7 @@ export const ResultsSummary: React.FC = () => {
                             console.warn('Could not open file in explorer:', err)
                           )
                         }
-                        className="p-1 rounded-lg text-slate-400 hover:text-mint-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+                        className="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-mint-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
                         title={t.openDestination}
                       >
                         <FolderOpen className="w-3.5 h-3.5" />

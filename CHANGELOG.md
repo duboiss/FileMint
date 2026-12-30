@@ -4,6 +4,20 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.73](https://github.com/duboiss/FileMint/compare/v1.7.72...v1.7.73) - 2026-12-30
+
+### Added
+
+- [feat(quick-drop): add Express Batch dropzone mode for homogeneous image or PDF lots](https://github.com/duboiss/FileMint/commit/2428f6a8fba805eecfd902588b0a008b54fe915b)
+
+### Fixed
+
+- [fix(image): cap JPEG quality at 92 when compression is disabled to prevent file inflation](https://github.com/duboiss/FileMint/commit/c157870518af8b31002a48514c3425d3b31b7760)
+
+### Changed
+
+- [test: add invariant test suites for image, PDF, and store settings coherence](https://github.com/duboiss/FileMint/commit/7e0c9af58cfbf09cba1ff0e10000239d4bad0288)
+
 ## [1.7.72](https://github.com/duboiss/FileMint/compare/v1.7.71...v1.7.72) - 2026-12-28
 
 ### Fixed

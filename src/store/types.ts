@@ -26,11 +26,13 @@ import {
   PdfSecurityTabMode,
   PdfMetadataStripOptions,
   PdfOrganizePageItem,
+  QuickDropFileType,
+  QuickDropPdfAction,
 } from '../types';
 import type { Language, TranslationDictionary } from '../i18n/translations';
 
 export interface FileMintState {
-  screen: 'home' | 'config' | 'results';
+  screen: 'home' | 'config' | 'results' | 'quick_drop';
   files: FileItem[];
   activePreviewIndex: number;
   preview: PreviewResult | null;
@@ -93,7 +95,7 @@ export interface FileMintState {
 
   setLanguage: (lang: Language) => void;
   setWelcomeModalOpen: (open: boolean) => void;
-  setScreen: (screen: 'home' | 'config' | 'results') => void;
+  setScreen: (screen: 'home' | 'config' | 'results' | 'quick_drop') => void;
   setSettingsOpen: (open: boolean) => void;
   setUpdateCheckEnabled: (enabled: boolean) => void;
   setAutoSwitchToFile: (enabled: boolean) => void;
@@ -177,6 +179,21 @@ export interface FileMintState {
   toggleDeletePdfOrganizePage: (id: string) => void;
   movePdfOrganizePage: (fromIdx: number, toIdx: number) => void;
   executePdfOrganize: () => Promise<boolean>;
+  quickDropFiles: FileItem[];
+  quickDropType: QuickDropFileType | null;
+  quickDropAutoStart: boolean;
+  quickDropImageProfileId: string;
+  quickDropPdfAction: QuickDropPdfAction;
+  quickDropRunning: boolean;
+  quickDropLastSummary: BatchSummary | null;
+  openQuickDropMode: () => void;
+  setQuickDropAutoStart: (enabled: boolean) => void;
+  setQuickDropImageProfileId: (profileId: string) => void;
+  setQuickDropPdfAction: (action: QuickDropPdfAction) => void;
+  addQuickDropFiles: (paths: string[]) => Promise<void>;
+  removeQuickDropFile: (path: string) => void;
+  clearQuickDropFiles: () => void;
+  executeQuickDrop: () => Promise<boolean>;
   setDestinationConfig: (config: Partial<DestinationConfig>) => void;
   refreshPreview: () => Promise<void>;
   startBatch: () => Promise<void>;

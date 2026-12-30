@@ -4,7 +4,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { FileUp, Image as ImageIcon, FileText, ShieldCheck, Zap, Sparkles } from 'lucide-react';
 
 export const Dropzone: React.FC = () => {
-  const { addFiles, t, lifetimeSavedBytes, lifetimeFilesCount, language } = useFileMintStore();
+  const { addFiles, openQuickDropMode, t, lifetimeSavedBytes, lifetimeFilesCount, language } = useFileMintStore();
   const [isDragOver, setIsDragOver] = useState(false);
   const dragCounterRef = useRef(0);
 
@@ -92,13 +92,24 @@ export const Dropzone: React.FC = () => {
           {t.dropSubtitle}
         </p>
 
-        <button
-          onClick={() => handlePickFiles()}
-          className="px-6 py-3 rounded-xl bg-mint-500 hover:bg-mint-600 text-slate-950 font-semibold text-sm shadow-lg shadow-mint-500/25 transition-colors flex items-center gap-2 cursor-pointer"
-        >
-          <Zap className="w-4 h-4 fill-slate-950" />
-          {t.selectFiles}
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            onClick={() => handlePickFiles()}
+            className="px-6 py-3 rounded-xl bg-mint-500 hover:bg-mint-600 text-slate-950 font-semibold text-sm shadow-lg shadow-mint-500/25 transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <Zap className="w-4 h-4 fill-slate-950" />
+            {t.selectFiles}
+          </button>
+
+          <button
+            type="button"
+            onClick={openQuickDropMode}
+            className="px-5 py-3 rounded-xl border border-mint-500/40 bg-mint-500/10 hover:bg-mint-500/20 text-mint-700 dark:text-mint-300 font-semibold text-sm transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <FileUp className="w-4 h-4" aria-hidden="true" />
+            {t.quickDropOpenButton}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4 w-full mt-6">

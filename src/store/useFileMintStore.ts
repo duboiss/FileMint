@@ -19,6 +19,7 @@ import { createUpdaterSlice } from './slices/updaterSlice';
 import { createWatermarkSlice } from './slices/watermarkSlice';
 import { createImagesToPdfSlice } from './slices/imagesToPdfSlice';
 import { createPdfToolsSlice } from './slices/pdfToolsSlice';
+import { createQuickDropSlice } from './slices/quickDropSlice';
 
 export * from './helpers';
 export type { FileMintState } from './types';
@@ -58,6 +59,7 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
     ...createWatermarkSlice(set, get),
     ...createImagesToPdfSlice(set, get),
     ...createPdfToolsSlice(set, get),
+    ...createQuickDropSlice(set, get),
   };
 });
 

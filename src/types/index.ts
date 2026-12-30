@@ -120,6 +120,9 @@ export interface ImagesToPdfOptions {
 export type PdfSecurityAction = 'protect' | 'unlock';
 export type PdfSecurityTabMode = 'password' | 'metadata';
 
+export type QuickDropFileType = 'image' | 'pdf';
+export type QuickDropPdfAction = 'Readable' | 'Balanced' | 'Compact' | 'metadata_strip' | 'watermark';
+
 export interface PdfSecurityOptions {
   action: PdfSecurityAction;
   password: string;

@@ -31,6 +31,9 @@ const SettingsModal = lazy(() =>
 const WelcomeLanguageModal = lazy(() =>
   import('./components/WelcomeLanguageModal').then((m) => ({ default: m.WelcomeLanguageModal }))
 );
+const QuickDropScreen = lazy(() =>
+  import('./components/QuickDropScreen').then((m) => ({ default: m.QuickDropScreen }))
+);
 
 export const App: React.FC = () => {
   const {
@@ -177,7 +180,12 @@ export const App: React.FC = () => {
     // Listen to native window drag-and-drop events
     const unlistenDrop = listen<{ paths: string[] }>('tauri://drag-drop', (event) => {
       if (event.payload.paths && event.payload.paths.length > 0) {
-        useFileMintStore.getState().addFiles(event.payload.paths);
+        const state = useFileMintStore.getState();
+        if (state.screen === 'quick_drop') {
+          state.addQuickDropFiles(event.payload.paths);
+        } else {
+          state.addFiles(event.payload.paths);
+        }
       }
     });
 
@@ -215,9 +223,13 @@ export const App: React.FC = () => {
             ],
           });
           if (selected && Array.isArray(selected)) {
-            useFileMintStore.getState().addFiles(selected);
+            const state = useFileMintStore.getState();
+            if (state.screen === 'quick_drop') state.addQuickDropFiles(selected);
+            else state.addFiles(selected);
           } else if (selected && typeof selected === 'string') {
-            useFileMintStore.getState().addFiles([selected]);
+            const state = useFileMintStore.getState();
+            if (state.screen === 'quick_drop') state.addQuickDropFiles([selected]);
+            else state.addFiles([selected]);
           }
         } catch (err) {
           console.warn('Error opening file dialog via shortcut:', err);
@@ -251,6 +263,12 @@ export const App: React.FC = () => {
 
       <main className="flex-1 flex flex-col overflow-hidden relative">
         {screen === 'home' && <Dropzone />}
+
+        {screen === 'quick_drop' && (
+          <Suspense fallback={null}>
+            <QuickDropScreen />
+          </Suspense>
+        )}
 
         {screen === 'config' && (
           <div className="flex-1 flex flex-col overflow-hidden">

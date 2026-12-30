@@ -606,4 +606,34 @@ export interface TranslationDictionary {
   pdfMetadataStripButton: string;
   pdfMetadataSafetyNote: string;
   pdfMetadataResultSubtitle: string;
+
+  // Quick Drop / Express Batch Mode
+  quickDropOpenButton: string;
+  quickDropTitle: string;
+  quickDropSubtitle: string;
+  quickDropBack: string;
+  quickDropZoneTitle: string;
+  quickDropZoneSubtitle: string;
+  quickDropAddFiles: string;
+  quickDropAutoStartLabel: string;
+  quickDropAutoStartHint: string;
+  quickDropDetectedImages: string;
+  quickDropDetectedPdfs: string;
+  quickDropProfileLabel: string;
+  quickDropPdfActionLabel: string;
+  quickDropPdfMetadataAction: string;
+  quickDropPdfWatermarkAction: string;
+  quickDropDestinationLabel: string;
+  quickDropDestSubfolder: string;
+  quickDropDestSameFolder: string;
+  quickDropDestCustom: string;
+  quickDropLaunchButton: string;
+  quickDropClearList: string;
+  quickDropEmptyQueueHint: string;
+  quickDropMixedWarningTitle: string;
+  quickDropIgnoredPdfs: string;
+  quickDropIgnoredImages: string;
+  quickDropRunningLabel: string;
+  quickDropCompletedTitle: string;
+  quickDropOpenFolder: string;
 }

@@ -490,7 +490,12 @@ pub fn encode_single_image(
     let mut cursor = Cursor::new(&mut output_bytes);
 
     let effective_quality = if !compress {
-        100
+        match target_format {
+            // Standard JPEG has no true lossless mode: Q=100 inflates file sizes 2.5-4x
+            // even when downscaling (e.g. 75%). Q=92 preserves visual fidelity without bloat.
+            ImageFormat::Jpeg => 92,
+            _ => 100,
+        }
     } else {
         quality.clamp(1, 100)
     };
@@ -797,7 +802,10 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
     let has_alpha = render_img.color().has_alpha();
 
     let effective_quality = if !options.compress {
-        100
+        match target_format {
+            ImageFormat::Jpeg => 92,
+            _ => 100,
+        }
     } else {
         options.quality.clamp(1, 100)
     };
@@ -1403,5 +1411,45 @@ mod tests {
         assert_ne!(res1.output_path, res2.output_path);
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_jpeg_resize_75_without_compression_does_not_inflate() {
+        let mut rgb = ImageBuffer::new(400, 400);
+        for (x, y, px) in rgb.enumerate_pixels_mut() {
+            // Smooth gradient + subtle variation representative of a photo/render
+            let r = ((x as f32 / 400.0) * 200.0 + ((x * 7 + y * 13) % 25) as f32) as u8;
+            let g = ((y as f32 / 400.0) * 180.0 + ((x * 5 + y * 11) % 25) as f32) as u8;
+            let b = (((x + y) as f32 / 800.0) * 220.0 + ((x * 3 + y * 17) % 20) as f32) as u8;
+            *px = Rgb([r, g, b]);
+        }
+        let img = DynamicImage::ImageRgb8(rgb);
+
+        // Encode baseline original JPEG at standard web quality (Q=85)
+        let mut orig_bytes = Vec::new();
+        {
+            let mut cursor = Cursor::new(&mut orig_bytes);
+            let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut cursor, 85);
+            enc.encode_image(&img).unwrap();
+        }
+        let decoded = image::load_from_memory(&orig_bytes).unwrap();
+
+        let opts = ImageTransformOptions {
+            resize_mode: ResizeMode::Percentage { percent: 75 },
+            format: OutputFormat::Original,
+            quality: 100,
+            compress: false,
+            ..Default::default()
+        };
+        let (out_bytes, format, w, h, _) =
+            process_image_to_memory(&decoded, ImageFormat::Jpeg, &opts).unwrap();
+        assert_eq!(format, ImageFormat::Jpeg);
+        assert_eq!((w, h), (300, 300));
+        assert!(
+            out_bytes.len() < orig_bytes.len(),
+            "75% JPEG without compression inflated from {} to {} bytes",
+            orig_bytes.len(),
+            out_bytes.len()
+        );
     }
 }

@@ -1452,4 +1452,280 @@ mod tests {
             out_bytes.len()
         );
     }
+
+    fn make_photo_like_rgb(width: u32, height: u32) -> DynamicImage {
+        let mut rgb = ImageBuffer::new(width, height);
+        for (x, y, px) in rgb.enumerate_pixels_mut() {
+            let r = ((x as f32 / width as f32) * 210.0 + ((x * 7 + y * 13) % 31) as f32) as u8;
+            let g = ((y as f32 / height as f32) * 185.0 + ((x * 5 + y * 11) % 29) as f32) as u8;
+            let b = (((x + y) as f32 / (width + height) as f32) * 225.0
+                + ((x * 3 + y * 17) % 23) as f32) as u8;
+            *px = Rgb([r, g, b]);
+        }
+        DynamicImage::ImageRgb8(rgb)
+    }
+
+    #[test]
+    fn test_jpeg_quality_monotonicity_and_compress_toggle() {
+        let img = make_photo_like_rgb(480, 360);
+        let size_for = |compress: bool, quality: u8| -> usize {
+            let opts = ImageTransformOptions {
+                format: OutputFormat::Jpeg,
+                compress,
+                quality,
+                ..Default::default()
+            };
+            process_image_to_memory(&img, ImageFormat::Jpeg, &opts)
+                .unwrap()
+                .0
+                .len()
+        };
+
+        let s30 = size_for(true, 30);
+        let s65 = size_for(true, 65);
+        let s92 = size_for(true, 92);
+        let s100 = size_for(true, 100);
+        let s_off = size_for(false, 30); // quality ignored when compress=false -> capped at 92
+
+        assert!(s30 < s65, "Expected Q30 ({s30}) < Q65 ({s65})");
+        assert!(s65 < s92, "Expected Q65 ({s65}) < Q92 ({s92})");
+        assert!(s92 < s100, "Expected Q92 ({s92}) < Q100 ({s100})");
+        assert_eq!(
+            s_off, s92,
+            "Expected compress=false JPEG to match Q=92 master cap"
+        );
+    }
+
+    #[test]
+    fn test_resize_modes_rotation_and_preview_coherence() {
+        let unique_id = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let path = std::env::temp_dir().join(format!("filemint_inv_resize_{}.jpg", unique_id));
+        let img = make_photo_like_rgb(800, 400);
+        let mut orig_bytes = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut Cursor::new(&mut orig_bytes), 88)
+            .encode_image(&img)
+            .unwrap();
+        std::fs::write(&path, &orig_bytes).unwrap();
+
+        // Percentage ordering: 50% < 75% < 100% in dimensions AND preview bytes
+        let prev = |pct: u32, rotation: u16, compress: bool| {
+            generate_preview(
+                &path,
+                &ImageTransformOptions {
+                    resize_mode: ResizeMode::Percentage { percent: pct },
+                    rotation,
+                    compress,
+                    quality: 85,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+        };
+        let p50 = prev(50, 0, true);
+        let p75 = prev(75, 0, true);
+        let p100 = prev(100, 0, true);
+        assert_eq!((p50.new_width, p50.new_height), (400, 200));
+        assert_eq!((p75.new_width, p75.new_height), (600, 300));
+        assert_eq!((p100.new_width, p100.new_height), (800, 400));
+        assert!(p50.estimated_bytes < p75.estimated_bytes);
+        assert!(p75.estimated_bytes < p100.estimated_bytes);
+
+        // Rotation 90 swaps dimensions in both preview and real output
+        let p_rot = prev(100, 90, false);
+        assert_eq!((p_rot.new_width, p_rot.new_height), (400, 800));
+        let (_, _, out_w, out_h, _) = process_image_to_memory(
+            &img,
+            ImageFormat::Jpeg,
+            &ImageTransformOptions {
+                rotation: 90,
+                compress: false,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!((out_w, out_h), (400, 800));
+
+        // MaxBounds respects do_not_upscale toggle
+        let small = DynamicImage::new_rgb8(200, 100);
+        let (_, _, uw, uh, _) = process_image_to_memory(
+            &small,
+            ImageFormat::Png,
+            &ImageTransformOptions {
+                resize_mode: ResizeMode::MaxBounds {
+                    max_width: 800,
+                    max_height: 800,
+                },
+                do_not_upscale: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!((uw, uh), (200, 100));
+
+        let (_, _, sw, sh, _) = process_image_to_memory(
+            &small,
+            ImageFormat::Png,
+            &ImageTransformOptions {
+                resize_mode: ResizeMode::MaxBounds {
+                    max_width: 800,
+                    max_height: 800,
+                },
+                do_not_upscale: false,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!((sw, sh), (800, 400));
+
+        // Exact with maintain_aspect_ratio=false vs true
+        let (_, _, ew_stretch, eh_stretch, _) = process_image_to_memory(
+            &img,
+            ImageFormat::Png,
+            &ImageTransformOptions {
+                resize_mode: ResizeMode::Exact {
+                    width: 300,
+                    height: 300,
+                },
+                maintain_aspect_ratio: false,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!((ew_stretch, eh_stretch), (300, 300));
+
+        let (_, _, ew_keep, eh_keep, _) = process_image_to_memory(
+            &img,
+            ImageFormat::Png,
+            &ImageTransformOptions {
+                resize_mode: ResizeMode::Exact {
+                    width: 300,
+                    height: 300,
+                },
+                maintain_aspect_ratio: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!((ew_keep, eh_keep), (300, 150));
+
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn test_target_size_and_transparency_warning_coherence() {
+        let img = make_photo_like_rgb(600, 400);
+
+        // target_size_kb ignored when compress=false
+        let base_no_comp = process_image_to_memory(
+            &img,
+            ImageFormat::Jpeg,
+            &ImageTransformOptions {
+                format: OutputFormat::Jpeg,
+                compress: false,
+                target_size_kb: None,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .0
+        .len();
+        let target_ignored = process_image_to_memory(
+            &img,
+            ImageFormat::Jpeg,
+            &ImageTransformOptions {
+                format: OutputFormat::Jpeg,
+                compress: false,
+                target_size_kb: Some(10),
+                ..Default::default()
+            },
+        )
+        .unwrap()
+        .0
+        .len();
+        assert_eq!(base_no_comp, target_ignored);
+
+        // Transparency loss warning: RGBA -> JPEG warns, RGBA -> PNG/WebP and RGB -> JPEG do not
+        let rgba = DynamicImage::new_rgba8(64, 64);
+        let (_, _, _, _, warn_jpeg) = process_image_to_memory(
+            &rgba,
+            ImageFormat::Png,
+            &ImageTransformOptions {
+                format: OutputFormat::Jpeg,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(warn_jpeg);
+
+        let (_, _, _, _, warn_png) = process_image_to_memory(
+            &rgba,
+            ImageFormat::Png,
+            &ImageTransformOptions {
+                format: OutputFormat::Png,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(!warn_png);
+
+        let (_, _, _, _, warn_rgb_jpeg) = process_image_to_memory(
+            &img,
+            ImageFormat::Jpeg,
+            &ImageTransformOptions {
+                format: OutputFormat::Jpeg,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(!warn_rgb_jpeg);
+    }
+
+    #[test]
+    fn test_color_filters_pixel_semantics() {
+        let mut rgb = ImageBuffer::new(10, 10);
+        for (x, y, px) in rgb.enumerate_pixels_mut() {
+            *px = Rgb([(x * 25) as u8, (y * 20) as u8, 120]);
+        }
+        let img = DynamicImage::ImageRgb8(rgb);
+
+        let gray = apply_transformations(
+            img.clone(),
+            &ImageTransformOptions {
+                color_filter: ColorFilter::Grayscale,
+                ..Default::default()
+            },
+        )
+        .to_rgb8();
+        assert!(gray.pixels().all(|p| p[0] == p[1] && p[1] == p[2]));
+
+        let inv = apply_transformations(
+            img.clone(),
+            &ImageTransformOptions {
+                color_filter: ColorFilter::Invert,
+                ..Default::default()
+            },
+        )
+        .to_rgb8();
+        let orig_px = img.to_rgb8().get_pixel(2, 3).0;
+        let inv_px = inv.get_pixel(2, 3).0;
+        assert_eq!(
+            inv_px,
+            [255 - orig_px[0], 255 - orig_px[1], 255 - orig_px[2]]
+        );
+
+        let bin = apply_transformations(
+            img,
+            &ImageTransformOptions {
+                color_filter: ColorFilter::Binarize,
+                ..Default::default()
+            },
+        )
+        .to_rgb8();
+        assert!(bin
+            .pixels()
+            .all(|p| (p[0] == 0 || p[0] == 255) && p[0] == p[1] && p[1] == p[2]));
+    }
 }

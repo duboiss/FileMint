@@ -1186,3 +1186,266 @@ fn test_pdf_metadata_inspect_and_strip() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn test_pdf_metadata_strip_options_honored_individually() {
+    let unique_id = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!("filemint_pdf_meta_ind_{}", unique_id));
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let mut doc = Document::load_mem(SAMPLE_PDF_BYTES).unwrap();
+    let info_id = doc.add_object(dictionary! {
+        "Author" => Object::string_literal("Keep Or Strip"),
+    });
+    doc.trailer.set("Info", info_id);
+    let xmp_id = doc.add_object(Stream::new(
+        dictionary! { "Type" => "Metadata", "Subtype" => "XML" },
+        b"<x:xmpmeta/>".to_vec(),
+    ));
+    let catalog_id = doc.trailer.get(b"Root").unwrap().as_reference().unwrap();
+    doc.get_dictionary_mut(catalog_id)
+        .unwrap()
+        .set("Metadata", xmp_id);
+    let thumb_id = doc.add_object(Stream::new(dictionary! {}, vec![1, 2, 3]));
+    let page_id = *doc.get_pages().get(&1).unwrap();
+    doc.get_dictionary_mut(page_id)
+        .unwrap()
+        .set("Thumb", thumb_id);
+
+    let src_pdf = dir.join("source.pdf");
+    doc.save(&src_pdf).unwrap();
+
+    let dest = crate::engine::file_manager::DestinationConfig {
+        mode: crate::engine::file_manager::DestinationMode::Custom(
+            dir.to_string_lossy().to_string(),
+        ),
+        custom_suffix: None,
+        naming_pattern: None,
+        overwrite_existing: false,
+        subfolder_name: None,
+    };
+
+    // Strip XMP only -> /Info and /Thumb preserved
+    let xmp_only = strip_pdf_metadata(
+        &src_pdf,
+        &PdfMetadataStripOptions {
+            strip_info: false,
+            strip_xmp: true,
+            strip_thumbnails: false,
+            strip_annotations: false,
+        },
+        &dest,
+    )
+    .unwrap();
+    let s1 = get_pdf_metadata_summary(&PathBuf::from(&xmp_only.output_path)).unwrap();
+    assert!(!s1.has_xmp_metadata);
+    assert_eq!(s1.info_fields.len(), 1);
+    assert_eq!(s1.thumbnail_count, 1);
+
+    // Strip Info only -> XMP and /Thumb preserved
+    let info_only = strip_pdf_metadata(
+        &src_pdf,
+        &PdfMetadataStripOptions {
+            strip_info: true,
+            strip_xmp: false,
+            strip_thumbnails: false,
+            strip_annotations: false,
+        },
+        &dest,
+    )
+    .unwrap();
+    let s2 = get_pdf_metadata_summary(&PathBuf::from(&info_only.output_path)).unwrap();
+    assert!(s2.info_fields.is_empty());
+    assert!(s2.has_xmp_metadata);
+    assert_eq!(s2.thumbnail_count, 1);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_pdf_security_permissions_reflect_selected_flags() {
+    let unique_id = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!("filemint_pdf_perms_{}", unique_id));
+    std::fs::create_dir_all(&dir).unwrap();
+    let src_pdf = dir.join("doc.pdf");
+    std::fs::write(&src_pdf, SAMPLE_PDF_BYTES).unwrap();
+
+    let dest = crate::engine::file_manager::DestinationConfig {
+        mode: crate::engine::file_manager::DestinationMode::Custom(
+            dir.to_string_lossy().to_string(),
+        ),
+        custom_suffix: None,
+        naming_pattern: None,
+        overwrite_existing: false,
+        subfolder_name: None,
+    };
+
+    let restricted = protect_pdf_with_password(
+        &src_pdf,
+        "Pass!123",
+        &PdfSecurityOptions {
+            allow_print: false,
+            allow_copy: false,
+            allow_modify: false,
+        },
+        &dest,
+    )
+    .unwrap();
+    let permissive = protect_pdf_with_password(
+        &src_pdf,
+        "Pass!123",
+        &PdfSecurityOptions {
+            allow_print: true,
+            allow_copy: true,
+            allow_modify: true,
+        },
+        &dest,
+    )
+    .unwrap();
+
+    let read_p = |path: &str| -> i64 {
+        let doc = Document::load(path).unwrap();
+        let enc_id = doc.trailer.get(b"Encrypt").unwrap().as_reference().unwrap();
+        doc.get_dictionary(enc_id)
+            .unwrap()
+            .get(b"P")
+            .unwrap()
+            .as_i64()
+            .unwrap()
+    };
+
+    assert_ne!(
+        read_p(&restricted.output_path),
+        read_p(&permissive.output_path),
+        "Permission bits /P must change when allow_print/copy/modify toggles change"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_organize_pdf_pages_full_rotation_wraps_and_duplicates() {
+    let unique_id = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!("filemint_pdf_org_wrap_{}", unique_id));
+    std::fs::create_dir_all(&dir).unwrap();
+    let src_pdf = dir.join("single.pdf");
+    std::fs::write(&src_pdf, SAMPLE_PDF_BYTES).unwrap();
+
+    let dest = crate::engine::file_manager::DestinationConfig {
+        mode: crate::engine::file_manager::DestinationMode::Custom(
+            dir.to_string_lossy().to_string(),
+        ),
+        custom_suffix: None,
+        naming_pattern: None,
+        overwrite_existing: false,
+        subfolder_name: None,
+    };
+
+    // Full 360° rotation normalizes to 0 (no /Rotate key), plus page duplicated to 2 pages
+    let ops = vec![
+        PdfPageOperation {
+            page_number: 1,
+            rotation_delta: 360,
+        },
+        PdfPageOperation {
+            page_number: 1,
+            rotation_delta: 180,
+        },
+    ];
+    let res = organize_pdf_pages(&src_pdf, &ops, &dest).unwrap();
+    let out_doc = Document::load(&res.output_path).unwrap();
+    let pages = out_doc.get_pages();
+    assert_eq!(pages.len(), 2);
+    let p1 = out_doc.get_dictionary(*pages.get(&1).unwrap()).unwrap();
+    let p2 = out_doc.get_dictionary(*pages.get(&2).unwrap()).unwrap();
+    assert!(
+        p1.get(b"Rotate").is_err(),
+        "360° rotation should normalize to omitted /Rotate"
+    );
+    assert_eq!(p2.get(b"Rotate").unwrap().as_i64().unwrap(), 180);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_pdf_compression_profiles_monotonicity() {
+    let unique_id = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!("filemint_pdf_prof_{}", unique_id));
+    std::fs::create_dir_all(&dir).unwrap();
+
+    // Create an image-heavy PDF via save_images_as_pdf so profiles meaningfully differentiate
+    let img_path = dir.join("photo.png");
+    let mut rgb = image::ImageBuffer::new(1600, 1200);
+    for (x, y, px) in rgb.enumerate_pixels_mut() {
+        *px = image::Rgb([
+            ((x * 3 + y) % 255) as u8,
+            ((x + y * 5) % 255) as u8,
+            ((x * 2 + y * 2) % 255) as u8,
+        ]);
+    }
+    image::DynamicImage::ImageRgb8(rgb).save(&img_path).unwrap();
+
+    let dest = crate::engine::file_manager::DestinationConfig {
+        mode: crate::engine::file_manager::DestinationMode::Custom(
+            dir.to_string_lossy().to_string(),
+        ),
+        custom_suffix: None,
+        naming_pattern: None,
+        overwrite_existing: false,
+        subfolder_name: None,
+    };
+
+    let created = save_images_as_pdf(
+        &[img_path],
+        &ImagesToPdfOptions {
+            page_size: ImagesToPdfPageSize::A4,
+            orientation: ImagesToPdfOrientation::Auto,
+            margin_pt: 10.0,
+            jpeg_quality: 95,
+            output_name: "heavy".to_string(),
+        },
+        &dest,
+    )
+    .unwrap();
+    let src_pdf = PathBuf::from(&created.output_path);
+
+    let run_profile = |profile: PdfCompressionProfile, name: &str| -> u64 {
+        let out = dir.join(name);
+        let res = compress_pdf(
+            &src_pdf,
+            &out,
+            &PdfCompressionOptions {
+                profile,
+                optimize_structure: true,
+                recompress_images: true,
+                target_size_kb: None,
+            },
+        )
+        .unwrap();
+        assert_eq!(Document::load(&out).unwrap().get_pages().len(), 1);
+        res.compressed_bytes
+    };
+
+    let readable = run_profile(PdfCompressionProfile::Readable, "readable.pdf");
+    let balanced = run_profile(PdfCompressionProfile::Balanced, "balanced.pdf");
+    let compact = run_profile(PdfCompressionProfile::Compact, "compact.pdf");
+
+    assert!(
+        compact <= balanced && balanced <= readable,
+        "Expected Compact ({compact}) <= Balanced ({balanced}) <= Readable ({readable})"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

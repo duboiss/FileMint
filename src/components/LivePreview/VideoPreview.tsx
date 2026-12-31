@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useFileMintStore, formatFileSize, isTauriEnv } from '../../store/useFileMintStore';
+import { useFileMintStore, formatFileSize, isTauriEnv, getActiveFileProgress } from '../../store/useFileMintStore';
 import { invoke } from '@tauri-apps/api/core';
 import type { VideoInfo } from '../../types';
 import { Film, Loader2, ExternalLink, StopCircle } from 'lucide-react';
@@ -29,7 +29,9 @@ export const VideoPreview: React.FC = () => {
     videoOptions,
     ffmpegStatus,
     batchRunning,
+    runningBatchTypes,
     batchProgress,
+    fileProgressMap,
     cancelBatch,
     language,
     t,
@@ -37,12 +39,17 @@ export const VideoPreview: React.FC = () => {
   const activeFile = files[activePreviewIndex];
   const activeFilePath = activeFile?.path;
   const activeFileType = activeFile?.fileType;
-  const isProcessingThisVideo = Boolean(
-    batchRunning && activeFile && batchProgress?.current_file === activeFile.name
+  const activeVideoProgress = getActiveFileProgress(
+    activeFile,
+    batchRunning,
+    runningBatchTypes,
+    batchProgress,
+    fileProgressMap
   );
+  const isProcessingThisVideo = Boolean(activeVideoProgress);
   const progressPct =
-    isProcessingThisVideo && typeof batchProgress?.file_progress === 'number'
-      ? Math.min(99, Math.max(0, Math.round(batchProgress.file_progress * 100)))
+    isProcessingThisVideo && typeof activeVideoProgress?.file_progress === 'number'
+      ? Math.min(99, Math.max(0, Math.round(activeVideoProgress.file_progress * 100)))
       : 0;
 
   const [info, setInfo] = useState<VideoInfo | null>(null);

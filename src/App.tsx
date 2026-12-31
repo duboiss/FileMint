@@ -173,7 +173,18 @@ export const App: React.FC = () => {
     const unlistenProgress = listen<ProgressEventPayload>(
       'filemint://batch-progress',
       (event) => {
-        useFileMintStore.setState({ batchProgress: event.payload });
+        const payload = event.payload;
+        useFileMintStore.setState((state) => ({
+          batchProgress: payload,
+          ...(payload.current_file
+            ? {
+                fileProgressMap: {
+                  ...state.fileProgressMap,
+                  [payload.current_file]: payload,
+                },
+              }
+            : {}),
+        }));
       }
     );
 
@@ -275,7 +286,7 @@ export const App: React.FC = () => {
       <Header />
 
       <main className="flex-1 flex flex-col overflow-hidden relative">
-        {screen === 'home' && <Dropzone />}
+        {screen === 'home' && files.length === 0 && <Dropzone />}
 
         {screen === 'quick_drop' && (
           <Suspense fallback={null}>
@@ -283,7 +294,7 @@ export const App: React.FC = () => {
           </Suspense>
         )}
 
-        {screen === 'config' && (
+        {(screen === 'config' || (screen === 'home' && files.length > 0)) && (
           <div className="flex-1 flex flex-col overflow-hidden">
             <FileList />
 

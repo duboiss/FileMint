@@ -55,6 +55,7 @@ export interface FileMintState {
   batchRunning: boolean;
   runningBatchTypes: Partial<Record<'image' | 'pdf' | 'video', boolean>>;
   batchProgress: ProgressEventPayload | null;
+  fileProgressMap: Record<string, ProgressEventPayload>;
   batchSummary: BatchSummary | null;
 
   lifetimeSavedBytes: number;

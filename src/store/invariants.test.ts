@@ -14,6 +14,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 import {
+  getActiveFileProgress,
   getPresetOptions,
   hasActiveImageChanges,
   useFileMintStore,
@@ -141,5 +142,73 @@ describe('Settings & calculation invariants across toggles', () => {
     expect(sec.allow_print).toBe(false);
     expect(sec.allow_copy).toBe(true);
     expect(sec.allow_modify).toBe(true);
+  });
+
+  it('never drops to home while files remain and isolates concurrent batch progress', () => {
+    const videoFile: FileItem = {
+      path: '/tmp/clip.mp4',
+      name: 'clip.mp4',
+      fileType: 'video',
+      format: 'MP4',
+      sizeBytes: 25_000_000,
+    };
+    const imgProg = {
+      current_index: 0,
+      total_items: 1,
+      current_file: 'lamp.jpg',
+      success: true,
+      error_message: null,
+      saved_bytes: 0,
+      file_progress: 0.9,
+    };
+    const vidProg = {
+      current_index: 0,
+      total_items: 1,
+      current_file: 'clip.mp4',
+      success: true,
+      error_message: null,
+      saved_bytes: 0,
+      file_progress: 0.35,
+    };
+
+    useFileMintStore.setState({
+      files: [videoFile, sampleImage],
+      screen: 'config',
+      activePreviewIndex: 0,
+      runningBatchTypes: { video: true, image: true },
+      batchRunning: true,
+      batchProgress: imgProg,
+      fileProgressMap: {
+        'lamp.jpg': imgProg,
+        'clip.mp4': vidProg,
+      },
+    });
+
+    const state = useFileMintStore.getState();
+    expect(
+      getActiveFileProgress(
+        videoFile,
+        state.batchRunning,
+        state.runningBatchTypes,
+        state.batchProgress,
+        state.fileProgressMap
+      )?.file_progress
+    ).toBe(0.35);
+
+    state.setScreen('home');
+    expect(useFileMintStore.getState().screen).toBe('config');
+
+    state.resetToHome();
+    expect(useFileMintStore.getState().screen).toBe('config');
+    expect(useFileMintStore.getState().files).toHaveLength(2);
+    expect(useFileMintStore.getState().runningBatchTypes).toEqual({ video: true, image: true });
+
+    state.removeFile(0);
+    expect(useFileMintStore.getState().files).toHaveLength(2);
+
+    useFileMintStore.setState({ runningBatchTypes: { video: true } });
+    state.clearFiles();
+    expect(useFileMintStore.getState().screen).toBe('config');
+    expect(useFileMintStore.getState().files.map((f) => f.name)).toEqual(['clip.mp4']);
   });
 });

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useFileMintStore, formatFileSize } from '../store/useFileMintStore';
 import { invoke } from '@tauri-apps/api/core';
-import { CheckCircle2, AlertCircle, FolderOpen, RotateCcw, ArrowDownRight, FileText, Image as ImageIcon, Sparkles } from 'lucide-react';
+import { CheckCircle2, AlertCircle, FolderOpen, RotateCcw, ArrowLeft, ArrowDownRight, FileText, Image as ImageIcon, Sparkles } from 'lucide-react';
 import type { ItemSummary } from '../types';
 
 export const hasMultipleOutputFolders = (items: Pick<ItemSummary, 'output_path'>[]): boolean => {
@@ -18,7 +18,8 @@ export const hasMultipleOutputFolders = (items: Pick<ItemSummary, 'output_path'>
 };
 
 export const ResultsSummary: React.FC = () => {
-  const { batchSummary, resetToHome, t, language, lifetimeSavedBytes, lifetimeFilesCount } = useFileMintStore();
+  const { files, batchSummary, resetToHome, t, language, lifetimeSavedBytes, lifetimeFilesCount } = useFileMintStore();
+  const hasOpenFiles = files.length > 0;
 
   useEffect(() => {
     if (!batchSummary) return;
@@ -208,11 +209,11 @@ export const ResultsSummary: React.FC = () => {
 
           <button
             onClick={resetToHome}
-            title={`${t.newBatch} (Esc)`}
+            title={`${hasOpenFiles ? t.back : t.newBatch} (Esc)`}
             className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" />
-            <span>{t.newBatch}</span>
+            {hasOpenFiles ? <ArrowLeft className="w-4 h-4" /> : <RotateCcw className="w-4 h-4" />}
+            <span>{hasOpenFiles ? t.back : t.newBatch}</span>
           </button>
         </div>
       </div>

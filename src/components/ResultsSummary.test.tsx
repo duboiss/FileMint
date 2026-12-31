@@ -149,4 +149,53 @@ describe('ResultsSummary UI flows', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(useFileMintStore.getState().screen).toBe('home');
   });
+
+  it('returns to config without clearing open files or running batches when files remain', () => {
+    useFileMintStore.setState({
+      screen: 'results',
+      files: [
+        {
+          path: '/tmp/clip.mp4',
+          name: 'clip.mp4',
+          fileType: 'video',
+          format: 'MP4',
+          sizeBytes: 40_000_000,
+        },
+      ],
+      runningBatchTypes: { video: true },
+      batchRunning: true,
+      fileProgressMap: {
+        'clip.mp4': {
+          current_index: 0,
+          total_items: 1,
+          current_file: 'clip.mp4',
+          success: true,
+          error_message: null,
+          saved_bytes: 0,
+          file_progress: 0.42,
+        },
+      },
+      batchSummary: {
+        total_items: 1,
+        success_count: 1,
+        failure_count: 0,
+        total_original_bytes: 100_000,
+        total_final_bytes: 50_000,
+        total_saved_bytes: 50_000,
+        cancelled: false,
+        items: [],
+      },
+    });
+
+    render(<ResultsSummary />);
+    const backBtn = screen.getByRole('button', { name: translations.fr.back });
+    fireEvent.click(backBtn);
+
+    const state = useFileMintStore.getState();
+    expect(state.screen).toBe('config');
+    expect(state.batchSummary).toBeNull();
+    expect(state.files).toHaveLength(1);
+    expect(state.runningBatchTypes).toEqual({ video: true });
+    expect(state.fileProgressMap['clip.mp4']?.file_progress).toBe(0.42);
+  });
 });

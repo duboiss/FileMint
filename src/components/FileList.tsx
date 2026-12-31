@@ -1,5 +1,5 @@
 import React from 'react';
-import { useFileMintStore, formatFileSize } from '../store/useFileMintStore';
+import { useFileMintStore, formatFileSize, getActiveFileProgress } from '../store/useFileMintStore';
 import { open } from '@tauri-apps/plugin-dialog';
 import { X, Plus, FileText, Image as ImageIcon, Film, Trash2, Loader2 } from 'lucide-react';
 
@@ -12,7 +12,9 @@ export const FileList: React.FC = () => {
     clearFiles,
     addFiles,
     batchRunning,
+    runningBatchTypes,
     batchProgress,
+    fileProgressMap,
     t,
     language,
   } = useFileMintStore();
@@ -49,11 +51,17 @@ export const FileList: React.FC = () => {
           const isActive = index === activePreviewIndex;
           const isPdf = file.fileType === 'pdf';
           const isVideo = file.fileType === 'video';
-          const isProcessingThisFile =
-            batchRunning && Boolean(batchProgress?.current_file) && batchProgress?.current_file === file.name;
+          const fileProg = getActiveFileProgress(
+            file,
+            batchRunning,
+            runningBatchTypes,
+            batchProgress,
+            fileProgressMap
+          );
+          const isProcessingThisFile = Boolean(fileProg);
           const filePct =
-            isProcessingThisFile && typeof batchProgress?.file_progress === 'number'
-              ? Math.min(99, Math.max(0, Math.round(batchProgress.file_progress * 100)))
+            isProcessingThisFile && typeof fileProg?.file_progress === 'number'
+              ? Math.min(99, Math.max(0, Math.round(fileProg.file_progress * 100)))
               : null;
 
           return (

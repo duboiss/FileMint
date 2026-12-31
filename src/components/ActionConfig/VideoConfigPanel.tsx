@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useFileMintStore } from '../../store/useFileMintStore';
+import { useFileMintStore, getActiveFileProgress } from '../../store/useFileMintStore';
 import type { VideoMaxResolution, VideoOutputFormat, VideoProfile } from '../../types';
 import { Film, VolumeX, Eraser, Info, ExternalLink, AlertTriangle } from 'lucide-react';
 
@@ -20,13 +20,15 @@ export const VideoConfigPanel: React.FC = () => {
     checkFfmpegAvailability,
     setSettingsOpen,
     batchRunning,
+    runningBatchTypes,
     batchProgress,
+    fileProgressMap,
     t,
   } = useFileMintStore();
 
   const activeFile = files[activePreviewIndex];
   const isProcessingThisVideo = Boolean(
-    batchRunning && activeFile && batchProgress?.current_file === activeFile.name
+    getActiveFileProgress(activeFile, batchRunning, runningBatchTypes, batchProgress, fileProgressMap)
   );
 
   useEffect(() => {

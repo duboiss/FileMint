@@ -5,6 +5,7 @@ import type {
   FileItem,
   PdfPreviewResponse,
   PreviewResult,
+  ProgressEventPayload,
 } from '../../types';
 import {
   base64ToUint8Array,
@@ -52,6 +53,7 @@ export const createFilesSlice = (
     batchRunning: false,
     runningBatchTypes: {} as Partial<Record<'image' | 'pdf' | 'video', boolean>>,
     batchProgress: null,
+    fileProgressMap: {} as Record<string, ProgressEventPayload>,
     batchSummary: null,
 
     addFiles: async (paths: string[]) => {
@@ -208,6 +210,10 @@ export const createFilesSlice = (
 
     removeFile: (index: number) => {
       const removed = get().files[index];
+      if (removed && removed.fileType !== 'unknown' && get().runningBatchTypes[removed.fileType]) {
+        get().showAppToast(get().t.batchAlreadyRunning, undefined, 'info');
+        return;
+      }
       const files = get().files.filter((_, i) => i !== index);
       const newMergeOrder = removed ? get().pdfMergeOrder.filter((p) => p !== removed.path) : get().pdfMergeOrder;
       if (files.length === 0) {
@@ -219,7 +225,20 @@ export const createFilesSlice = (
       }
     },
 
-    clearFiles: () => set({ files: [], pdfMergeOrder: [], screen: 'home', preview: null, activePreviewIndex: 0 }),
+    clearFiles: () => {
+      const { files, pdfMergeOrder, runningBatchTypes, activePreviewIndex } = get();
+      const kept = files.filter((f) => f.fileType !== 'unknown' && Boolean(runningBatchTypes[f.fileType]));
+      if (kept.length === 0) {
+        set({ files: [], pdfMergeOrder: [], screen: 'home', preview: null, activePreviewIndex: 0 });
+        return;
+      }
+      const keptPaths = new Set(kept.map((f) => f.path));
+      const newMergeOrder = pdfMergeOrder.filter((p) => keptPaths.has(p));
+      const newActive = Math.min(activePreviewIndex, kept.length - 1);
+      set({ files: kept, pdfMergeOrder: newMergeOrder, screen: 'config', activePreviewIndex: newActive });
+      get().showAppToast(get().t.batchAlreadyRunning, undefined, 'info');
+      get().refreshPreview();
+    },
 
     setActivePreviewIndex: (index: number) => {
       set({ activePreviewIndex: index });
@@ -482,46 +501,72 @@ export const createFilesSlice = (
       if (batchFiles.length === 0) return;
 
       const processedPaths = new Set(batchFiles.map((f) => f.path));
+      const processedNames = new Set(batchFiles.map((f) => f.name));
+      const initialProgress: ProgressEventPayload = {
+        current_index: 0,
+        total_items: batchFiles.length,
+        current_file: batchFiles[0]?.name || '',
+        success: true,
+        error_message: null,
+        saved_bytes: 0,
+        file_progress: 0,
+      };
 
       set((state) => {
         const nextTypes = { ...state.runningBatchTypes, [activeType]: true };
+        const nextMap = { ...state.fileProgressMap };
+        if (initialProgress.current_file) {
+          nextMap[initialProgress.current_file] = initialProgress;
+        }
         return {
           runningBatchTypes: nextTypes,
           batchRunning: true,
-          batchProgress: {
-            current_index: 0,
-            total_items: batchFiles.length,
-            current_file: batchFiles[0]?.name || '',
-            success: true,
-            error_message: null,
-            saved_bytes: 0,
-            file_progress: 0,
-          },
+          batchProgress: initialProgress,
+          fileProgressMap: nextMap,
           batchSummary: null,
         };
       });
 
-      const finishType = () => {
-        const nextTypes = { ...get().runningBatchTypes };
-        delete nextTypes[activeType];
-        const anyRunning = Object.values(nextTypes).some(Boolean);
-        return { runningBatchTypes: nextTypes, batchRunning: anyRunning };
+      const finishType = (extra: Partial<FileMintState> = {}) => {
+        set((state) => {
+          const nextTypes = { ...state.runningBatchTypes };
+          delete nextTypes[activeType];
+          const anyRunning = Object.values(nextTypes).some(Boolean);
+          const nextMap = { ...state.fileProgressMap };
+          for (const name of processedNames) {
+            delete nextMap[name];
+          }
+          const nextBatchProgress = anyRunning
+            ? state.batchProgress && processedNames.has(state.batchProgress.current_file)
+              ? null
+              : state.batchProgress
+            : null;
+          return {
+            runningBatchTypes: nextTypes,
+            batchRunning: anyRunning,
+            fileProgressMap: nextMap,
+            batchProgress: nextBatchProgress,
+            ...extra,
+          };
+        });
       };
 
       if (!isTauriEnv()) {
         for (let i = 0; i < batchFiles.length; i++) {
           await new Promise((r) => setTimeout(r, 200));
           const file = batchFiles[i];
-          set({
-            batchProgress: {
-              current_index: i + 1,
-              total_items: batchFiles.length,
-              current_file: file.name,
-              success: true,
-              error_message: null,
-              saved_bytes: 0,
-            },
-          });
+          const prog: ProgressEventPayload = {
+            current_index: i + 1,
+            total_items: batchFiles.length,
+            current_file: file.name,
+            success: true,
+            error_message: null,
+            saved_bytes: 0,
+          };
+          set((state) => ({
+            batchProgress: prog,
+            fileProgressMap: { ...state.fileProgressMap, [file.name]: prog },
+          }));
         }
 
         const mockSummary: BatchSummary = {
@@ -543,9 +588,8 @@ export const createFilesSlice = (
         };
         get().recordBatchCompletion(mockSummary);
         const curr = get();
-        const typeState = finishType();
         if (mockSummary.cancelled) {
-          set({ ...typeState, batchSummary: null, batchProgress: null });
+          finishType({ batchSummary: null });
           get().showAppToast(curr.t.batchCancelled, undefined, 'info');
           return;
         }
@@ -554,7 +598,7 @@ export const createFilesSlice = (
           const detail = item
             ? `${formatFileSize(item.original_size, curr.language)} → ${formatFileSize(item.final_size, curr.language)}`
             : undefined;
-          set({ ...typeState, batchSummary: null, batchProgress: null });
+          finishType({ batchSummary: null });
           get().showAppToast(curr.t.batchCompleted, detail, 'success');
           return;
         }
@@ -562,8 +606,7 @@ export const createFilesSlice = (
           curr.screen === 'config' &&
           Boolean(curr.files[curr.activePreviewIndex]) &&
           processedPaths.has(curr.files[curr.activePreviewIndex].path);
-        set({
-          ...typeState,
+        finishType({
           batchSummary: mockSummary,
           ...(stillOnProcessed ? { screen: 'results' as const } : {}),
         });
@@ -601,9 +644,8 @@ export const createFilesSlice = (
         });
         get().recordBatchCompletion(summary);
         const curr = get();
-        const typeState = finishType();
         if (summary.cancelled) {
-          set({ ...typeState, batchSummary: null, batchProgress: null });
+          finishType({ batchSummary: null });
           get().showAppToast(curr.t.batchCancelled, undefined, 'info');
           return;
         }
@@ -616,7 +658,7 @@ export const createFilesSlice = (
           const detail = item
             ? `${formatFileSize(item.original_size, curr.language)} → ${formatFileSize(item.final_size, curr.language)}${pct}`
             : undefined;
-          set({ ...typeState, batchSummary: null, batchProgress: null });
+          finishType({ batchSummary: null });
           get().showAppToast(curr.t.batchCompleted, detail, 'success');
           return;
         }
@@ -624,9 +666,8 @@ export const createFilesSlice = (
           curr.screen === 'config' &&
           Boolean(curr.files[curr.activePreviewIndex]) &&
           processedPaths.has(curr.files[curr.activePreviewIndex].path);
-        set({
+        finishType({
           batchSummary: summary,
-          ...typeState,
           ...(stillOnProcessed ? { screen: 'results' as const } : {}),
         });
         if (!stillOnProcessed && curr.screen !== 'results') {
@@ -634,7 +675,7 @@ export const createFilesSlice = (
         }
       } catch (err) {
         console.error('Erreur durant le traitement par lot :', err);
-        set(finishType());
+        finishType();
       }
     },
 
@@ -642,40 +683,73 @@ export const createFilesSlice = (
       if (!batchType || batchType === 'pdf') {
         setPdfToImageCancelled(true);
       }
-      if (!isTauriEnv()) {
+      const applyCancelState = () => {
         set((state) => {
-          if (!batchType) return { runningBatchTypes: {}, batchRunning: false };
+          if (!batchType) {
+            return {
+              runningBatchTypes: {},
+              batchRunning: false,
+              batchProgress: null,
+              fileProgressMap: {},
+            };
+          }
           const next = { ...state.runningBatchTypes };
           delete next[batchType];
-          return { runningBatchTypes: next, batchRunning: Object.values(next).some(Boolean) };
+          const anyRunning = Object.values(next).some(Boolean);
+          const nextMap = { ...state.fileProgressMap };
+          const cancelledNames = new Set(
+            state.files.filter((f) => f.fileType === batchType).map((f) => f.name)
+          );
+          for (const name of cancelledNames) {
+            delete nextMap[name];
+          }
+          return {
+            runningBatchTypes: next,
+            batchRunning: anyRunning,
+            fileProgressMap: nextMap,
+            batchProgress: anyRunning
+              ? state.batchProgress && cancelledNames.has(state.batchProgress.current_file)
+                ? null
+                : state.batchProgress
+              : null,
+          };
         });
+      };
+      if (!isTauriEnv()) {
+        applyCancelState();
         return;
       }
       try {
         await invoke('cancel_batch_processing', { batchType: batchType || null });
-        set((state) => {
-          if (!batchType) return { runningBatchTypes: {}, batchRunning: false };
-          const next = { ...state.runningBatchTypes };
-          delete next[batchType];
-          return { runningBatchTypes: next, batchRunning: Object.values(next).some(Boolean) };
-        });
+        applyCancelState();
       } catch (err) {
         console.error("Erreur lors de l'annulation :", err);
       }
     },
 
     resetToHome: () => {
+      if (get().files.length > 0) {
+        set({ screen: 'config' as FileMintState['screen'], batchSummary: null });
+        get().refreshPreview();
+        return;
+      }
       const defaultPresetId = get().defaultImagePreset;
       const defaultProfile =
         get().customProfiles.find((p) => p.id === defaultPresetId) || get().customProfiles[0];
+      const anyRunning = Object.values(get().runningBatchTypes).some(Boolean);
       set({
         files: [],
         screen: 'home' as FileMintState['screen'],
         preview: null,
-        batchProgress: null,
         batchSummary: null,
-        batchRunning: false,
-        runningBatchTypes: {},
+        ...(anyRunning
+          ? {}
+          : {
+              batchProgress: null,
+              fileProgressMap: {},
+              batchRunning: false,
+              runningBatchTypes: {},
+            }),
         selectedImagePreset: defaultProfile?.id || 'preset_none',
         activeCustomProfileId: defaultProfile?.id || null,
         imageOptions: defaultProfile

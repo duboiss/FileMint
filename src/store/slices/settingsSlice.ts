@@ -224,7 +224,10 @@ export const createSettingsSlice = (
       set({ showWelcomeModal: open });
     },
 
-    setScreen: (screen: FileMintState['screen']) => set({ screen }),
+    setScreen: (screen: FileMintState['screen']) =>
+      set((state) => ({
+        screen: screen === 'home' && state.files.length > 0 ? 'config' : screen,
+      })),
     setSettingsOpen: (open: boolean) => set({ settingsOpen: open }),
     setUpdateCheckEnabled: (enabled: boolean) => {
       try {

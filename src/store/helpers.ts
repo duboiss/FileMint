@@ -6,6 +6,7 @@ import {
   CustomProfile,
   DestinationConfig,
   PreviewResult,
+  ProgressEventPayload,
   ThemeMode,
   ContextMenuMode,
   WatchFolderConfig,
@@ -40,6 +41,25 @@ export const isTauriEnv = (): boolean => {
     __TAURI_IPC__?: unknown;
   };
   return typeof w.__TAURI_INTERNALS__?.ipc === 'function' || typeof w.__TAURI_IPC__ === 'function';
+};
+
+export const getActiveFileProgress = (
+  file: Pick<FileItem, 'name' | 'fileType'> | undefined,
+  batchRunning: boolean,
+  runningBatchTypes: Partial<Record<'image' | 'pdf' | 'video', boolean>>,
+  batchProgress: ProgressEventPayload | null,
+  fileProgressMap: Record<string, ProgressEventPayload>
+): ProgressEventPayload | null => {
+  if (!file) return null;
+  const hasPerTypeState = Object.keys(runningBatchTypes).length > 0;
+  const typeIsRunning =
+    file.fileType !== 'unknown' && hasPerTypeState
+      ? Boolean(runningBatchTypes[file.fileType])
+      : batchRunning;
+  if (!typeIsRunning) return null;
+  if (fileProgressMap[file.name]) return fileProgressMap[file.name];
+  if (batchProgress && batchProgress.current_file === file.name) return batchProgress;
+  return null;
 };
 
 export const getPresetOptions = (

@@ -180,7 +180,7 @@ export const VideoPreview: React.FC = () => {
             <div className="flex justify-end">
               <button
                 type="button"
-                onClick={cancelBatch}
+                onClick={() => cancelBatch('video')}
                 className="px-4 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-red-500 text-slate-600 dark:text-slate-300 hover:text-red-500 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <StopCircle className="w-3.5 h-3.5" aria-hidden="true" />

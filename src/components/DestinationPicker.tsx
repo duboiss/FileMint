@@ -142,7 +142,7 @@ export const DestinationPicker: React.FC = () => {
     pdfSplitAction,
     activePdfTotalPages,
     preview,
-    batchRunning,
+    runningBatchTypes,
     language,
     t,
   } = useFileMintStore();
@@ -161,8 +161,17 @@ export const DestinationPicker: React.FC = () => {
   };
 
   const sampleFile = files[activePreviewIndex] || files[0];
-  const isPdfActive = sampleFile ? sampleFile.fileType === 'pdf' : false;
-  const isVideoActive = sampleFile ? sampleFile.fileType === 'video' : false;
+  const activeType = sampleFile?.fileType;
+  const isPdfActive = activeType === 'pdf';
+  const isVideoActive = activeType === 'video';
+  const typeFiles =
+    activeType === 'image' || activeType === 'pdf' || activeType === 'video'
+      ? files.filter((f) => f.fileType === activeType)
+      : files;
+  const isActiveTypeRunning = Boolean(
+    (activeType === 'image' || activeType === 'pdf' || activeType === 'video') &&
+      runningBatchTypes[activeType]
+  );
   const pdfFiles = files.filter((f) => f.fileType === 'pdf');
 
   let canLaunch = false;
@@ -220,19 +229,20 @@ export const DestinationPicker: React.FC = () => {
     launchButtonLabel = `${t.pdfToImageButton} ${fmtLabel} (${selectedPdfPages.length} ${selectedPdfPages.length === 1 ? t.pageWord : t.pagesWord})`;
   } else if (isVideoActive) {
     launchButtonIcon = Play;
-    canLaunch = Boolean(ffmpegStatus?.available);
-    launchButtonLabel = `${t.launchBatch} (${files.length})`;
+    canLaunch = Boolean(ffmpegStatus?.available) && typeFiles.length > 0;
+    launchButtonLabel = `${t.launchBatch} (${typeFiles.length})`;
+  } else if (isPdfActive) {
+    launchButtonIcon = Play;
+    canLaunch = typeFiles.length > 0;
+    launchButtonLabel = `${t.launchBatch} (${typeFiles.length})`;
   } else {
-    canLaunch =
-      files.length > 0 &&
-      (files.some((f) => f.fileType === 'pdf' || (f.fileType === 'video' && Boolean(ffmpegStatus?.available))) ||
-        hasActiveImageChanges(imageOptions, files));
-    launchButtonLabel = `${t.launchBatch} (${files.length})`;
+    canLaunch = typeFiles.length > 0 && hasActiveImageChanges(imageOptions, typeFiles);
+    launchButtonLabel = `${t.launchBatch} (${typeFiles.length})`;
     launchButtonIcon = Play;
   }
 
   const handleLaunch = () => {
-    if (!canLaunch || batchRunning) return;
+    if (!canLaunch || isActiveTypeRunning) return;
     if (isPdfActive && pdfToolMode === 'organize') {
       executePdfOrganize();
       return;
@@ -403,14 +413,14 @@ export const DestinationPicker: React.FC = () => {
 
           <button
             onClick={handleLaunch}
-            disabled={!canLaunch || batchRunning}
+            disabled={!canLaunch || isActiveTypeRunning}
             className={`px-4 sm:px-6 py-2.5 rounded-xl font-bold text-xs shadow-lg transition-all flex items-center gap-2 shrink-0 whitespace-nowrap ${
-              !canLaunch || batchRunning
+              !canLaunch || isActiveTypeRunning
                 ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shadow-none'
                 : 'bg-mint-500 hover:bg-mint-600 text-slate-950 shadow-mint-500/20 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
             }`}
             title={
-              batchRunning
+              isActiveTypeRunning
                 ? t.batchAlreadyRunning
                 : !canLaunch
                 ? (files.length > 0 ? t.noChangesHelp : t.noChangesToPerform)

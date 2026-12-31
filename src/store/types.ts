@@ -53,6 +53,7 @@ export interface FileMintState {
   destinationConfig: DestinationConfig;
 
   batchRunning: boolean;
+  runningBatchTypes: Partial<Record<'image' | 'pdf' | 'video', boolean>>;
   batchProgress: ProgressEventPayload | null;
   batchSummary: BatchSummary | null;
 
@@ -215,7 +216,7 @@ export interface FileMintState {
   setDestinationConfig: (config: Partial<DestinationConfig>) => void;
   refreshPreview: () => Promise<void>;
   startBatch: () => Promise<void>;
-  cancelBatch: () => Promise<void>;
+  cancelBatch: (batchType?: 'image' | 'pdf' | 'video') => Promise<void>;
   resetToHome: () => void;
   checkUpdates: () => Promise<void>;
   downloadUpdate: () => Promise<void>;

@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -17,6 +18,7 @@ use crate::shell::windows_registry;
 pub struct AppState {
     pub runner: Mutex<BatchRunner>,
     pub cancel_flag: Arc<AtomicBool>,
+    pub cancel_flags: Mutex<HashMap<String, Arc<AtomicBool>>>,
     pub cli_files: Mutex<Vec<String>>,
     pub watch_manager: WatchFolderManager,
 }
@@ -358,26 +360,61 @@ pub async fn save_pdf_page_image(
     .map_err(|e| e.to_string())?
 }
 
+fn infer_batch_type_key(request: &BatchRequest) -> &'static str {
+    match request.items.first().map(|i| &i.action) {
+        Some(crate::engine::batch_runner::ItemAction::Video(_)) => "video",
+        Some(crate::engine::batch_runner::ItemAction::Pdf(_)) => "pdf",
+        Some(crate::engine::batch_runner::ItemAction::Image(_)) => "image",
+        None => "default",
+    }
+}
+
 #[tauri::command]
 pub async fn start_batch_processing(
     app: AppHandle,
     state: State<'_, AppState>,
     request: BatchRequest,
 ) -> Result<BatchSummary, String> {
-    let cancel_flag = state.cancel_flag.clone();
-    cancel_flag.store(false, Ordering::SeqCst);
+    let type_key = infer_batch_type_key(&request).to_string();
+    let cancel_flag = Arc::new(AtomicBool::new(false));
+    {
+        let mut flags = state.cancel_flags.lock().unwrap_or_else(|e| e.into_inner());
+        flags.insert(type_key.clone(), cancel_flag.clone());
+    }
+    state.cancel_flag.store(false, Ordering::SeqCst);
 
-    tokio::task::spawn_blocking(move || {
+    let result = tokio::task::spawn_blocking(move || {
         let runner = BatchRunner::with_cancel_flag(cancel_flag);
         runner.run(app, request).map_err(|e| e.to_string())
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+
+    if let Ok(mut flags) = state.cancel_flags.lock() {
+        flags.remove(&type_key);
+    }
+    result
 }
 
 #[tauri::command]
-pub fn cancel_batch_processing(state: State<'_, AppState>) -> Result<(), String> {
+pub fn cancel_batch_processing(
+    state: State<'_, AppState>,
+    batch_type: Option<String>,
+) -> Result<(), String> {
+    if let Some(key) = batch_type {
+        if let Ok(flags) = state.cancel_flags.lock() {
+            if let Some(flag) = flags.get(&key) {
+                flag.store(true, Ordering::SeqCst);
+            }
+        }
+        return Ok(());
+    }
     state.cancel_flag.store(true, Ordering::SeqCst);
+    if let Ok(flags) = state.cancel_flags.lock() {
+        for flag in flags.values() {
+            flag.store(true, Ordering::SeqCst);
+        }
+    }
     Ok(())
 }
 

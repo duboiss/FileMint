@@ -30,6 +30,7 @@ pub fn run() {
     let app_state = AppState {
         runner: Mutex::new(BatchRunner::with_cancel_flag(cancel_flag.clone())),
         cancel_flag,
+        cancel_flags: Mutex::new(std::collections::HashMap::new()),
         cli_files: Mutex::new(args),
         watch_manager: engine::watch_folder::WatchFolderManager::new(),
     };

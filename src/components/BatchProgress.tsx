@@ -6,8 +6,17 @@ export const BatchProgress: React.FC = () => {
   const { batchProgress, cancelBatch, files, t, language } = useFileMintStore();
 
   const total = batchProgress?.total_items || files.length || 1;
-  const current = batchProgress?.current_index || 0;
-  const percentage = Math.round((current / total) * 100);
+  const completed = batchProgress?.current_index || 0;
+  const fileProgress =
+    typeof batchProgress?.file_progress === 'number'
+      ? Math.max(0, Math.min(1, batchProgress.file_progress))
+      : 0;
+  const percentage =
+    completed >= total
+      ? 100
+      : Math.min(99, Math.max(0, Math.round(((completed + fileProgress) / total) * 100)));
+  const displayIndex =
+    completed < total && fileProgress > 0 ? Math.min(total, completed + 1) : completed;
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-8 max-w-xl mx-auto w-full select-none">
@@ -28,7 +37,7 @@ export const BatchProgress: React.FC = () => {
           <div className="flex justify-between text-xs font-semibold">
             <span className="text-slate-500">{t.progressLabel}</span>
             <span className="font-mono text-mint-500">
-              {current} / {total} ({percentage}%)
+              {displayIndex} / {total} ({percentage}%)
             </span>
           </div>
           <div

@@ -39,6 +39,8 @@ pub struct ProgressEventPayload {
     pub success: bool,
     pub error_message: Option<String>,
     pub saved_bytes: i64,
+    #[serde(default)]
+    pub file_progress: Option<f32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -162,6 +164,7 @@ impl BatchRunner {
                     success,
                     error_message: err_msg,
                     saved_bytes: item_saved,
+                    file_progress: Some(1.0),
                 },
             );
         }
@@ -257,7 +260,8 @@ impl BatchRunner {
                     || options.flip_vertical
                     || options.grayscale
                     || options.color_filter != image_processor::ColorFilter::None
-                    || is_resizing;
+                    || is_resizing
+                    || options.watermark.as_ref().is_some_and(|w| w.is_active());
 
                 // Fast path: when compression is disabled and no pixel transforms or format conversions are needed,
                 // keep original bytes intact (bit-exact) with zero re-encoding artifacts.
@@ -409,12 +413,13 @@ impl BatchRunner {
                             let _ = app_handle.emit(
                                 "filemint://batch-progress",
                                 ProgressEventPayload {
-                                    current_index: item_index,
+                                    current_index: item_index.saturating_sub(1),
                                     total_items,
-                                    current_file: format!("{} ({}%)", file_name, rounded),
+                                    current_file: file_name.clone(),
                                     success: true,
                                     error_message: None,
                                     saved_bytes: 0,
+                                    file_progress: Some(pct.clamp(0.0, 0.99)),
                                 },
                             );
                         }

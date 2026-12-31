@@ -403,15 +403,18 @@ pub fn get_video_info(input_path: &Path, custom_ffmpeg_path: Option<&str>) -> Re
 }
 
 /// Builds deterministic FFmpeg CLI arguments for MP4 (H.264) compression.
+/// When `source_size_and_duration` is provided, adds a soft `-maxrate`/`-bufsize`
+/// ceiling derived from the source bitrate so already-compressed clips do not bloat.
 pub fn build_mp4_ffmpeg_args(
     input_path: &Path,
     output_path: &Path,
     options: &VideoCompressionOptions,
+    source_size_and_duration: Option<(u64, f64)>,
 ) -> Vec<String> {
-    let (crf, preset) = match options.profile {
-        VideoProfile::High => ("20", "medium"),
-        VideoProfile::Balanced => ("24", "medium"),
-        VideoProfile::Compact => ("28", "fast"),
+    let (crf, preset, audio_kbps, max_bitrate_factor) = match options.profile {
+        VideoProfile::High => ("23", "medium", 128u64, 0.90f64),
+        VideoProfile::Balanced => ("26", "medium", 96u64, 0.70f64),
+        VideoProfile::Compact => ("30", "fast", 64u64, 0.45f64),
     };
 
     let mut args = vec![
@@ -432,6 +435,24 @@ pub fn build_mp4_ffmpeg_args(
         "-pix_fmt".to_string(),
         "yuv420p".to_string(),
     ];
+
+    if let Some((orig_bytes, duration_secs)) = source_size_and_duration {
+        if orig_bytes > 0 && duration_secs > 0.5 {
+            let source_total_kbps = ((orig_bytes as f64) * 8.0) / (duration_secs * 1000.0);
+            let reserved_audio_kbps = if options.strip_audio {
+                0.0
+            } else {
+                audio_kbps as f64
+            };
+            let target_total_kbps = source_total_kbps * max_bitrate_factor;
+            let max_video_kbps =
+                (target_total_kbps - reserved_audio_kbps).round().max(150.0) as u64;
+            args.push("-maxrate".to_string());
+            args.push(format!("{}k", max_video_kbps));
+            args.push("-bufsize".to_string());
+            args.push(format!("{}k", max_video_kbps * 2));
+        }
+    }
 
     // Never upscale; enforce even dimensions required by H.264
     let max_height = match options.max_resolution {
@@ -456,7 +477,7 @@ pub fn build_mp4_ffmpeg_args(
         args.push("-c:a".to_string());
         args.push("aac".to_string());
         args.push("-b:a".to_string());
-        args.push("128k".to_string());
+        args.push(format!("{}k", audio_kbps));
     }
 
     if options.strip_metadata {
@@ -492,12 +513,17 @@ where
         )
     })?;
 
-    let duration_us = get_video_info(input_path, custom_ffmpeg_path)
-        .ok()
-        .map(|i| (i.duration_secs * 1_000_000.0) as u64)
-        .unwrap_or(0);
+    let orig_size = std::fs::metadata(input_path).map(|m| m.len()).unwrap_or(0);
+    let info = get_video_info(input_path, custom_ffmpeg_path).ok();
+    let duration_secs = info.as_ref().map(|i| i.duration_secs).unwrap_or(0.0);
+    let duration_us = (duration_secs * 1_000_000.0) as u64;
+    let source_meta = if orig_size > 0 && duration_secs > 0.5 {
+        Some((orig_size, duration_secs))
+    } else {
+        None
+    };
 
-    let args = build_mp4_ffmpeg_args(input_path, output_temp_path, options);
+    let args = build_mp4_ffmpeg_args(input_path, output_temp_path, options, source_meta);
     let mut cmd = Command::new(&ffmpeg_bin);
     configure_command(&mut cmd);
     let mut child = cmd
@@ -534,7 +560,22 @@ where
     }
 
     on_progress(1.0);
-    let final_size = std::fs::metadata(output_temp_path)?.len();
+    let mut final_size = std::fs::metadata(output_temp_path)?.len();
+
+    // Anti-bloat safety net: if no forced edit was requested (same resolution, keep audio & metadata)
+    // and the source is already an MP4 smaller than our re-encoded output, keep the original bytes.
+    let is_mp4_input = input_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("mp4"));
+    let has_forced_edit = options.strip_audio
+        || options.strip_metadata
+        || !matches!(options.max_resolution, VideoMaxResolution::Original);
+    if is_mp4_input && !has_forced_edit && orig_size > 0 && final_size >= orig_size {
+        std::fs::copy(input_path, output_temp_path)?;
+        final_size = orig_size;
+    }
+
     Ok(final_size)
 }
 
@@ -578,9 +619,11 @@ mod tests {
                 strip_audio: true,
                 strip_metadata: true,
             },
+            Some((40_000_000, 60.0)),
         );
         assert!(compact_muted.contains(&"libx264".to_string()));
-        assert!(compact_muted.contains(&"28".to_string()));
+        assert!(compact_muted.contains(&"30".to_string()));
+        assert!(compact_muted.contains(&"-maxrate".to_string()));
         assert!(compact_muted.contains(&"-an".to_string()));
         assert!(compact_muted.contains(&"-map_metadata".to_string()));
         assert!(compact_muted.contains(&"+faststart".to_string()));
@@ -595,9 +638,11 @@ mod tests {
                 strip_audio: false,
                 strip_metadata: false,
             },
+            None,
         );
-        assert!(high_audio.contains(&"20".to_string()));
+        assert!(high_audio.contains(&"23".to_string()));
         assert!(high_audio.contains(&"aac".to_string()));
+        assert!(!high_audio.contains(&"-maxrate".to_string()));
         assert!(!high_audio.contains(&"-an".to_string()));
         assert!(!high_audio.contains(&"-map_metadata".to_string()));
     }

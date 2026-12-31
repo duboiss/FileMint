@@ -252,6 +252,7 @@ export interface ProgressEventPayload {
   success: boolean;
   error_message: string | null;
   saved_bytes: number;
+  file_progress?: number | null;
 }
 
 export interface ItemSummary {

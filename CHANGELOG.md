@@ -4,6 +4,37 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.74](https://github.com/duboiss/FileMint/compare/v1.7.73...v1.7.74) - 2026-12-31
+
+### Added
+
+- [feat(ui): keep batch counter honest and add live background batch pill](https://github.com/duboiss/FileMint/commit/daabf772d03fbf7b87ede48918a3c6d73a1af615)
+- [feat(ui): add Videos card with FFmpeg required badge on home dropzone](https://github.com/duboiss/FileMint/commit/83f0a5812e65b25cc4666ec41533e03899d1d822)
+- [feat(ui): replace All with Multiples checkboxes in Export PDF tab](https://github.com/duboiss/FileMint/commit/df1b2060d1ebe1f24303c509ca21188757250db8)
+- [feat(ui): rename tab to Export PDF and add current/all image scope selector](https://github.com/duboiss/FileMint/commit/82bd34836715d9c31f9aeb981378ed3392e316cf)
+- [feat(watermark): add full color picker and hex input](https://github.com/duboiss/FileMint/commit/5fc85cf7e481132690374651207e2d8acc4f85b2)
+- [feat(watermark): unify image watermark into Rust processing pipeline](https://github.com/duboiss/FileMint/commit/1eb1142dfb37fc15bcceeaee5825f2d3cd2eafe1)
+- [feat(video): add local FFmpeg MP4 (H.264) compression and Express Batch support](https://github.com/duboiss/FileMint/commit/511de461a8fb17aa588b819f0077dde2e64371e2)
+- [feat(quick-drop): allow opening Express Batch without losing active session](https://github.com/duboiss/FileMint/commit/9479ae43a0b2ffc38508278c8473ad21852c624e)
+
+### Fixed
+
+- [fix(video): unify progress bar percentage, cap H.264 bitrate, and prevent bloat](https://github.com/duboiss/FileMint/commit/d715eab962eee9b026a8e681b54f1f6c226a0135)
+- [fix(ui): shorten To PDF tab label, localize US Letter, and move output name first](https://github.com/duboiss/FileMint/commit/444da48ad48dc0ba48bd1bbc2bfe7007a9c2eaa8)
+- [fix(preview): prevent image cropping and tiny collapsed split preview on resize](https://github.com/duboiss/FileMint/commit/281b073b837c2751243d13daf33a13959d4c7035)
+- [fix(ui): hide active dot on Presets tab when preset is custom](https://github.com/duboiss/FileMint/commit/92e80da452d6dd06e73293eff6aa3cc98dcafa78)
+- [fix(ui): hide active dot on Presets tab when preset_none is selected](https://github.com/duboiss/FileMint/commit/c20b75bcc2f02b860e148369e24d52f2d2c209ac)
+- [fix(ui): remove blinking pulse animation from active tab indicator dots](https://github.com/duboiss/FileMint/commit/1b3ff4f10a5d484a244bb4adffdf106ad906ce03)
+- [fix(ui,image): Escape in QuickDrop, active dots on all tabs, preview toolbar wrap, compression toggle Q=82](https://github.com/duboiss/FileMint/commit/e3db5e130ef008232ddb74f0399bdaa6dbbd03be)
+
+### Performance
+
+- [perf(preview): speed up AVIF preview estimation with speed 10 and 240px sample](https://github.com/duboiss/FileMint/commit/9840a2bf54e5ca2c2421a4776acfb43676ba2226)
+
+### Changed
+
+- [test(ui): verify Create PDF button disables when all images are unchecked](https://github.com/duboiss/FileMint/commit/ea8d18a2f86f042bfe0c8d4eb42be89e4315e073)
+
 ## [1.7.73](https://github.com/duboiss/FileMint/compare/v1.7.72...v1.7.73) - 2026-12-30
 
 ### Added

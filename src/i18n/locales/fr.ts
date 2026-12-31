@@ -53,7 +53,7 @@ export const fr: TranslationDictionary = {
   pdfCardTitle: 'Documents PDF',
   pdfCardSubtitle: 'Compresser, fusionner, découper, images, filigrane et mot de passe local.',
   videosCardTitle: 'Vidéos',
-  videosCardSubtitle: 'MP4, MOV, MKV, WebM → MP4',
+  videosCardSubtitle: 'MP4, MOV, MKV, WebM → H.264, H.265, VP9, AV1',
   videosCardFfmpegBadge: 'FFmpeg requis',
   privacyBadge: '100% local & hors ligne : aucun fichier n\'est transmis à un serveur.',
   privacyBadgeShort: '100% local & hors ligne',

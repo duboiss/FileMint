@@ -53,7 +53,7 @@ export const de: TranslationDictionary = {
   pdfCardTitle: 'PDF-Dokumente',
   pdfCardSubtitle: 'Komprimieren, fügen, teilen, Bilder, Wasserzeichen & Passwortschutz.',
   videosCardTitle: 'Videos',
-  videosCardSubtitle: 'MP4, MOV, MKV, WebM → MP4',
+  videosCardSubtitle: 'MP4, MOV, MKV, WebM → H.264, H.265, VP9, AV1',
   videosCardFfmpegBadge: 'FFmpeg erforderlich',
   privacyBadge: '100% lokal & offline: Keine Datei wird an einen Server gesendet.',
   privacyBadgeShort: '100% lokal & offline',

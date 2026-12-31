@@ -212,6 +212,7 @@ export const hasActiveImageChanges = (
   const isTargetSizeActive = Boolean(
     options.target_size_kb && options.target_size_kb > 0 && options.compress !== false
   );
+  const isWatermarkActive = Boolean(options.watermark?.text?.trim());
 
   return (
     isResizeActive ||
@@ -219,7 +220,8 @@ export const hasActiveImageChanges = (
     isCompressionActive ||
     isManipulationsActive ||
     isMetadataActive ||
-    isTargetSizeActive
+    isTargetSizeActive ||
+    isWatermarkActive
   );
 };
 

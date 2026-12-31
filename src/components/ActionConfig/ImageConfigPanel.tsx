@@ -36,8 +36,6 @@ export const ImageConfigPanel: React.FC = () => {
     activeCustomProfileId,
     defaultImageTab,
     setActiveImageTab,
-    watermarkOptions,
-    defaultWatermarkText,
     imagesToPdfOrder,
     t,
   } = useFileMintStore();
@@ -88,9 +86,7 @@ export const ImageConfigPanel: React.FC = () => {
   const hasActiveCompress = imageOptions.compress !== false;
   const hasActiveConvert =
     imageOptions.format !== 'Original' || imageOptions.metadata_policy !== 'KeepAll';
-  const hasActiveWatermark =
-    watermarkOptions.text.trim().length > 0 &&
-    watermarkOptions.text.trim() !== defaultWatermarkText.trim();
+  const hasActiveWatermark = Boolean(imageOptions.watermark?.text?.trim());
   const hasActiveToPdf =
     files.filter((f) => f.fileType === 'image').length >= 2 && imagesToPdfOrder.length > 0;
 

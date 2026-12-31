@@ -499,6 +499,8 @@ export const es: TranslationDictionary = {
   watermarkColorLabel: 'Color',
   watermarkPdfDpiLabel: 'Nitidez del PDF aplanado',
   watermarkImageFormatLabel: 'Formato de salida',
+  watermarkEnableLabel: 'Activar marca de agua',
+  watermarkUnifiedFormatNote: 'Combinada con Tamaño, Calidad, Ajustes y Formato (Original, JPG, PNG, WebP, AVIF) en un solo paso.',
   watermarkFlattenedNote: 'Marca incrustada en los píxeles (no editable en lectores PDF). Procesamiento 100% sin conexión.',
   watermarkApplyButton: 'Aplicar marca de agua',
   watermarkEmptyTextError: 'Introduce un texto antes de iniciar.',

@@ -163,13 +163,6 @@ pub fn save_pdf_page_image(
     })
 }
 
-pub(crate) fn resolve_output_dir(
-    input_path: &Path,
-    destination: &super::super::file_manager::DestinationConfig,
-) -> Result<PathBuf> {
-    resolve_pdf_image_target_dir(input_path, destination)
-}
-
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ImagesToPdfPageSize {

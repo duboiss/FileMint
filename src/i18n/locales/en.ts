@@ -499,6 +499,8 @@ export const en: TranslationDictionary = {
   watermarkColorLabel: 'Color',
   watermarkPdfDpiLabel: 'Flattened PDF sharpness',
   watermarkImageFormatLabel: 'Output format',
+  watermarkEnableLabel: 'Enable watermark',
+  watermarkUnifiedFormatNote: 'Combined with Resize, Quality, Adjust, and Format tabs (Original, JPG, PNG, WebP, AVIF) in a single pass.',
   watermarkFlattenedNote: 'Watermark baked directly into pixels (cannot be removed in PDF editors). 100% offline processing.',
   watermarkApplyButton: 'Apply watermark',
   watermarkEmptyTextError: 'Enter watermark text before starting.',

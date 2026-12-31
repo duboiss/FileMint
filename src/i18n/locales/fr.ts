@@ -499,6 +499,8 @@ export const fr: TranslationDictionary = {
   watermarkColorLabel: 'Couleur',
   watermarkPdfDpiLabel: 'Netteté du PDF aplati',
   watermarkImageFormatLabel: 'Format de sortie',
+  watermarkEnableLabel: 'Activer le filigrane',
+  watermarkUnifiedFormatNote: 'Combiné avec vos onglets Taille, Qualité, Retouche et Format (Original, JPG, PNG, WebP, AVIF) en un seul traitement.',
   watermarkFlattenedNote: 'Filigrane incrusté dans les pixels (impossible à effacer dans un éditeur PDF). Traitement 100% hors-ligne.',
   watermarkApplyButton: 'Appliquer le filigrane',
   watermarkEmptyTextError: 'Saisissez un texte de filigrane avant de lancer.',

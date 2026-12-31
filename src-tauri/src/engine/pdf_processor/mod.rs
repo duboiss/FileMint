@@ -17,7 +17,7 @@ pub use compress::{
     compress_pdf, generate_pdf_preview, PdfCompressionOptions, PdfCompressionProfile,
     PdfPreviewResponse, PdfResultInfo,
 };
-pub(crate) use convert::{resolve_output_dir, resolve_pdf_image_target_dir};
+pub(crate) use convert::resolve_pdf_image_target_dir;
 pub use convert::{
     save_images_as_pdf, save_pdf_page_image, ImagesToPdfOptions, ImagesToPdfOrientation,
     ImagesToPdfPageSize, PdfPageImageResult,

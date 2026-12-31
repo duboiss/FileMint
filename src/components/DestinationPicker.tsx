@@ -129,7 +129,6 @@ export const DestinationPicker: React.FC = () => {
     activeImageTab,
     watermarkOptions,
     executePdfWatermark,
-    executeImageWatermark,
     executeImagesToPdf,
     pdfSecurityOptions,
     executePdfSecurity,
@@ -209,11 +208,6 @@ export const DestinationPicker: React.FC = () => {
     const imgCount = files.filter((f) => f.fileType === 'image').length;
     canLaunch = imgCount > 0;
     launchButtonLabel = `${t.imagesToPdfButton} (${imgCount})`;
-  } else if (!isPdfActive && activeImageTab === 'watermark') {
-    launchButtonIcon = Stamp;
-    const imgCount = files.filter((f) => f.fileType === 'image').length;
-    canLaunch = imgCount > 0 && Boolean(watermarkOptions.text.trim());
-    launchButtonLabel = `${t.watermarkApplyButton} (${imgCount})`;
   } else if (isPdfActive && pdfToolMode === 'to_image') {
     launchButtonIcon = ImageIcon;
     canLaunch = selectedPdfPages.length > 0;
@@ -252,10 +246,6 @@ export const DestinationPicker: React.FC = () => {
     }
     if (!isPdfActive && activeImageTab === 'to_pdf') {
       executeImagesToPdf();
-      return;
-    }
-    if (!isPdfActive && activeImageTab === 'watermark') {
-      executeImageWatermark();
       return;
     }
     const pattern = destinationConfig.naming_pattern?.trim() || '';

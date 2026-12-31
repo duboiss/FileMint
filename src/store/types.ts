@@ -161,7 +161,6 @@ export interface FileMintState {
   defaultWatermarkText: string;
   setDefaultWatermarkText: (text: string) => void;
   executePdfWatermark: () => Promise<boolean>;
-  executeImageWatermark: () => Promise<boolean>;
   imagesToPdfOptions: ImagesToPdfOptions;
   setImagesToPdfOptions: (options: Partial<ImagesToPdfOptions>) => void;
   imagesToPdfOrder: string[];

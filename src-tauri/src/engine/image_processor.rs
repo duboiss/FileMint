@@ -77,6 +77,8 @@ pub struct ImageTransformOptions {
     pub compress: bool,
     #[serde(default)]
     pub target_size_kb: Option<u32>,
+    #[serde(default)]
+    pub watermark: Option<super::watermark::ImageWatermarkOptions>,
 }
 
 fn default_compress() -> bool {
@@ -100,6 +102,7 @@ impl Default for ImageTransformOptions {
             metadata_policy: MetadataPolicy::RemoveGps,
             compress: true,
             target_size_kb: None,
+            watermark: None,
         }
     }
 }
@@ -562,6 +565,13 @@ pub fn process_image_to_memory(
         transformed
     };
 
+    // Apply watermark AFTER resize/rotation/filters so text is always crisp,
+    // properly oriented, and retains its selected color regardless of filters.
+    let processed_img = match options.watermark.as_ref() {
+        Some(wm) if wm.is_active() => super::watermark::apply_watermark(processed_img, wm),
+        _ => processed_img,
+    };
+
     let target_format = match options.format {
         OutputFormat::Original => orig_format,
         OutputFormat::Jpeg => ImageFormat::Jpeg,
@@ -799,6 +809,11 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
         transformed_preview
     };
 
+    let render_img = match options.watermark.as_ref() {
+        Some(wm) if wm.is_active() => super::watermark::apply_watermark(render_img, wm),
+        _ => render_img,
+    };
+
     let target_format = match options.format {
         OutputFormat::Original => orig_format,
         OutputFormat::Jpeg => ImageFormat::Jpeg,
@@ -829,12 +844,15 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
         _ => target_w != eff_orig_w || target_h != eff_orig_h,
     };
 
+    let has_watermark = options.watermark.as_ref().is_some_and(|w| w.is_active());
+
     let has_pixel_transformations = options.rotation != 0
         || options.flip_horizontal
         || options.flip_vertical
         || options.grayscale
         || options.color_filter != ColorFilter::None
-        || is_resizing;
+        || is_resizing
+        || has_watermark;
 
     let is_untouched = !options.compress
         && is_format_same
@@ -977,84 +995,6 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
         estimated_bytes,
         saved_percentage,
         transparency_loss_warning: transparency_warning,
-    })
-}
-
-/// Saves flattened watermarked image bytes into the resolved destination directory
-/// with atomic writes and collision protection. Always strips metadata to protect
-/// privacy on sensitive documents.
-pub fn save_watermarked_image(
-    input_path: &Path,
-    image_bytes: &[u8],
-    format: &str,
-    quality: u8,
-    destination: &super::file_manager::DestinationConfig,
-) -> Result<super::pdf_processor::PdfPageImageResult> {
-    let normalized_ext = match format.trim().to_ascii_lowercase().as_str() {
-        "jpg" | "jpeg" => "jpg",
-        "png" => "png",
-        "webp" => "webp",
-        other => return Err(anyhow!("Format d'image non supporté : '{}'", other)),
-    };
-    if image_bytes.is_empty() {
-        return Err(anyhow!("Données d'image filigranée vides"));
-    }
-
-    let target_dir = super::pdf_processor::resolve_output_dir(input_path, destination)?;
-    let stem = input_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| anyhow!("Nom de fichier image invalide"))?;
-
-    let base_name = format!("{}_filigrane", stem);
-    let mut candidate = target_dir.join(format!("{}.{}", base_name, normalized_ext));
-    if !destination.overwrite_existing {
-        let mut counter = 1;
-        while candidate.exists() {
-            candidate = target_dir.join(format!("{} ({}).{}", base_name, counter, normalized_ext));
-            counter += 1;
-        }
-    }
-
-    let effective_quality = quality.clamp(1, 100);
-    let is_webp_input =
-        image_bytes.len() >= 12 && &image_bytes[0..4] == b"RIFF" && &image_bytes[8..12] == b"WEBP";
-
-    let output_bytes: Vec<u8> = if normalized_ext == "webp" && is_webp_input {
-        image_bytes.to_vec()
-    } else {
-        let img = image::load_from_memory(image_bytes)
-            .map_err(|e| anyhow!("Impossible de décoder l'image filigranée : {}", e))?;
-        let target_format = match normalized_ext {
-            "jpg" => ImageFormat::Jpeg,
-            "png" => ImageFormat::Png,
-            "webp" => ImageFormat::WebP,
-            _ => unreachable!(),
-        };
-        let (encoded, _) = encode_single_image(
-            &img,
-            target_format,
-            effective_quality,
-            target_format == ImageFormat::Png,
-            true,
-        )?;
-        encoded
-    };
-
-    let (temp_path, guard) = super::file_manager::create_temp_target(&candidate)?;
-    std::fs::write(&temp_path, &output_bytes)?;
-    super::file_manager::commit_temp_file(&temp_path, &candidate, guard)?;
-
-    let file_name = candidate
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("")
-        .to_string();
-
-    Ok(super::pdf_processor::PdfPageImageResult {
-        output_path: candidate.to_string_lossy().to_string(),
-        file_name,
-        size_bytes: output_bytes.len() as u64,
     })
 }
 
@@ -1391,38 +1331,57 @@ mod tests {
     }
 
     #[test]
-    fn test_save_watermarked_image_writes_output() {
-        let unique_id = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0);
-        let dir = std::env::temp_dir().join(format!("filemint_wm_img_{}", unique_id));
-        std::fs::create_dir_all(&dir).unwrap();
-        let input = dir.join("id_card.png");
-        let img = DynamicImage::new_rgb8(64, 48);
-        img.save(&input).unwrap();
-        let bytes = std::fs::read(&input).unwrap();
-
-        let dest = super::super::file_manager::DestinationConfig {
-            mode: super::super::file_manager::DestinationMode::SameAsOriginal,
-            custom_suffix: None,
-            naming_pattern: None,
-            overwrite_existing: false,
-            subfolder_name: None,
+    fn test_unified_watermark_with_resize_filter_and_avif() {
+        let img = DynamicImage::ImageRgb8(ImageBuffer::from_pixel(240, 180, Rgb([240, 240, 240])));
+        let opts_plain = ImageTransformOptions {
+            resize_mode: ResizeMode::Percentage { percent: 50 },
+            color_filter: ColorFilter::Grayscale,
+            format: OutputFormat::Png,
+            compress: false,
+            ..Default::default()
+        };
+        let opts_wm = ImageTransformOptions {
+            watermark: Some(super::super::watermark::ImageWatermarkOptions {
+                text: "CONFIDENTIEL".to_string(),
+                mode: "center".to_string(),
+                opacity: 60,
+                font_size: 40,
+                angle: 0,
+                spacing: 100,
+                color: "#dc2626".to_string(),
+            }),
+            ..opts_plain.clone()
         };
 
-        let res1 = save_watermarked_image(&input, &bytes, "jpg", 85, &dest).unwrap();
-        assert!(res1.file_name.starts_with("id_card_filigrane"));
-        assert!(res1.file_name.ends_with(".jpg"));
-        assert!(std::path::Path::new(&res1.output_path).exists());
-        assert!(res1.size_bytes > 0);
+        let (plain_png, fmt_p, wp, hp, _) =
+            process_image_to_memory(&img, ImageFormat::Png, &opts_plain).unwrap();
+        let (wm_png, fmt_w, ww, hw, _) =
+            process_image_to_memory(&img, ImageFormat::Png, &opts_wm).unwrap();
+        assert_eq!((fmt_p, wp, hp), (ImageFormat::Png, 120, 90));
+        assert_eq!((fmt_w, ww, hw), (ImageFormat::Png, 120, 90));
+        assert_ne!(plain_png, wm_png, "Watermark must modify output pixels");
 
-        // Second write without overwrite should append (1)
-        let res2 = save_watermarked_image(&input, &bytes, "jpg", 85, &dest).unwrap();
-        assert!(res2.file_name.contains("(1)"));
-        assert_ne!(res1.output_path, res2.output_path);
+        // Watermark color must stay red even when grayscale filter is active
+        let decoded = image::load_from_memory(&wm_png).unwrap().to_rgb8();
+        let has_red_tint = decoded
+            .pixels()
+            .any(|p| p[0] > p[1].saturating_add(15) && p[0] > p[2].saturating_add(15));
+        assert!(
+            has_red_tint,
+            "Watermark should retain its color after grayscale filter"
+        );
 
-        let _ = std::fs::remove_dir_all(&dir);
+        // Must also work seamlessly with AVIF output format in a single pass
+        let opts_avif = ImageTransformOptions {
+            format: OutputFormat::Avif,
+            quality: 75,
+            compress: true,
+            ..opts_wm
+        };
+        let (avif_bytes, fmt_a, wa, ha, _) =
+            process_image_to_memory(&img, ImageFormat::Png, &opts_avif).unwrap();
+        assert_eq!((fmt_a, wa, ha), (ImageFormat::Avif, 120, 90));
+        assert!(!avif_bytes.is_empty());
     }
 
     #[test]

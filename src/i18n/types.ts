@@ -514,6 +514,8 @@ export interface TranslationDictionary {
   watermarkColorLabel: string;
   watermarkPdfDpiLabel: string;
   watermarkImageFormatLabel: string;
+  watermarkEnableLabel: string;
+  watermarkUnifiedFormatNote: string;
   watermarkFlattenedNote: string;
   watermarkApplyButton: string;
   watermarkEmptyTextError: string;

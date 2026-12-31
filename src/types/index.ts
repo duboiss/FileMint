@@ -33,6 +33,16 @@ export type OutputFormat = 'Original' | 'Jpeg' | 'Png' | 'Webp' | 'Avif';
 
 export type ColorFilter = 'none' | 'grayscale' | 'sepia' | 'invert' | 'binarize';
 
+export interface ImageWatermarkOptions {
+  text: string;
+  mode: WatermarkMode;
+  opacity: number; // 10 - 80
+  font_size: number; // 12 - 64 (relative scale factor)
+  angle: number; // -60 to 60 deg
+  spacing: number; // 60 - 200 percent
+  color: string; // hex color
+}
+
 export interface ImageTransformOptions {
   resize_mode: {
     None?: null;
@@ -53,6 +63,7 @@ export interface ImageTransformOptions {
   metadata_policy: MetadataPolicy;
   compress?: boolean;
   target_size_kb?: number | null;
+  watermark?: ImageWatermarkOptions | null;
 }
 
 export type PdfProfile = 'Readable' | 'Balanced' | 'Compact';

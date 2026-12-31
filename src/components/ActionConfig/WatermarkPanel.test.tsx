@@ -63,15 +63,33 @@ describe('WatermarkPanel UI & store flows', () => {
     expect(screen.queryByLabelText(translations.fr.watermarkSpacingLabel)).not.toBeInTheDocument();
   });
 
-  it('allows switching PDF DPI and image output format', () => {
+  it('allows switching PDF DPI and toggles unified image watermark pipeline', () => {
     const { rerender } = render(<WatermarkPanel mode="pdf" />);
 
     fireEvent.click(screen.getByRole('button', { name: '200 DPI' }));
     expect(useFileMintStore.getState().watermarkOptions.pdfDpi).toBe(200);
 
+    useFileMintStore.setState({
+      imageOptions: { ...useFileMintStore.getState().imageOptions, watermark: null },
+    });
     rerender(<WatermarkPanel mode="image" />);
-    fireEvent.click(screen.getByRole('button', { name: 'webp' }));
-    expect(useFileMintStore.getState().watermarkOptions.imageFormat).toBe('webp');
+
+    // No redundant JPG/PNG/WebP output selector in unified image mode
+    expect(screen.queryByRole('button', { name: 'webp' })).not.toBeInTheDocument();
+    expect(screen.getByText(translations.fr.watermarkUnifiedFormatNote)).toBeInTheDocument();
+
+    const toggle = screen.getByRole('switch', { name: translations.fr.watermarkEnableLabel });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(toggle);
+    expect(useFileMintStore.getState().imageOptions.watermark?.text).toBe('Confidentiel');
+
+    fireEvent.change(screen.getByLabelText(translations.fr.watermarkTextLabel), {
+      target: { value: 'Dossier 2027' },
+    });
+    expect(useFileMintStore.getState().imageOptions.watermark?.text).toBe('Dossier 2027');
+
+    fireEvent.click(toggle);
+    expect(useFileMintStore.getState().imageOptions.watermark).toBeNull();
   });
 
   it('rejects watermark execution when text is empty', async () => {

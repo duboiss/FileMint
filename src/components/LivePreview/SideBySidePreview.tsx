@@ -35,7 +35,6 @@ export const SideBySidePreview: React.FC = () => {
     imageOptions,
     pdfOptions,
     pdfToolMode,
-    activeImageTab,
     t,
     language,
   } = useFileMintStore();
@@ -99,7 +98,7 @@ export const SideBySidePreview: React.FC = () => {
   const isPdf = activeFile?.fileType === 'pdf';
   const isImageStageActive = Boolean(
     activeFile &&
-      !((isPdf && pdfToolMode === 'watermark') || (!isPdf && activeImageTab === 'watermark')) &&
+      !(isPdf && pdfToolMode === 'watermark') &&
       !(isPdf && (pdfToolMode === 'organize' || pdfToolMode === 'split' || pdfToolMode === 'to_image'))
   );
   const stageSize = useElementSize(stageRef, isImageStageActive);
@@ -129,7 +128,7 @@ export const SideBySidePreview: React.FC = () => {
     );
   }
 
-  if ((isPdf && pdfToolMode === 'watermark') || (!isPdf && activeImageTab === 'watermark')) {
+  if (isPdf && pdfToolMode === 'watermark') {
     return (
       <Suspense fallback={null}>
         <WatermarkPreview />

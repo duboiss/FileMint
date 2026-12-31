@@ -499,6 +499,8 @@ export const de: TranslationDictionary = {
   watermarkColorLabel: 'Farbe',
   watermarkPdfDpiLabel: 'Schärfe des abgeflachten PDF',
   watermarkImageFormatLabel: 'Ausgabeformat',
+  watermarkEnableLabel: 'Wasserzeichen aktivieren',
+  watermarkUnifiedFormatNote: 'Kombiniert mit Größe, Qualität, Anpassen und Format (Original, JPG, PNG, WebP, AVIF) in einem Durchlauf.',
   watermarkFlattenedNote: 'Fest in die Pixel eingebrannt (in PDF-Editoren nicht entfernbar). 100% offline.',
   watermarkApplyButton: 'Wasserzeichen anwenden',
   watermarkEmptyTextError: 'Bitte zuerst einen Wasserzeichen-Text eingeben.',

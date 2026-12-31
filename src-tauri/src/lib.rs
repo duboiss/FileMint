@@ -51,7 +51,6 @@ pub fn run() {
             commands::load_pdf_bytes,
             commands::load_image_bytes,
             commands::save_pdf_page_image,
-            commands::save_watermarked_image,
             commands::save_watermarked_pdf,
             commands::save_images_as_pdf,
             commands::check_pdf_encrypted,

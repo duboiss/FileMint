@@ -217,29 +217,6 @@ pub async fn load_image_bytes(path: String) -> Result<tauri::ipc::Response, Stri
 }
 
 #[tauri::command]
-pub async fn save_watermarked_image(
-    input_path: String,
-    image_bytes: Vec<u8>,
-    format: String,
-    quality: u8,
-    destination: file_manager::DestinationConfig,
-) -> Result<pdf_processor::PdfPageImageResult, String> {
-    tokio::task::spawn_blocking(move || {
-        let input = PathBuf::from(input_path);
-        image_processor::save_watermarked_image(
-            &input,
-            &image_bytes,
-            &format,
-            quality,
-            &destination,
-        )
-        .map_err(|e| e.to_string())
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
 pub async fn save_watermarked_pdf(
     input_path: String,
     pages: Vec<pdf_processor::WatermarkedPdfPage>,

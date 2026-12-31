@@ -333,7 +333,9 @@ export const App: React.FC = () => {
         role="status"
         aria-live="polite"
         aria-atomic="false"
-        className="fixed bottom-6 right-6 z-50 flex flex-col gap-2.5 pointer-events-none"
+        className={`fixed right-6 z-50 flex flex-col gap-2.5 pointer-events-none ${
+          screen === 'config' ? 'bottom-24' : 'bottom-6'
+        }`}
       >
         {/* Watch Folder Toast */}
         {watchToastVisible && lastWatchEvent && (

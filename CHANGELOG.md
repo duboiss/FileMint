@@ -4,6 +4,21 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.75](https://github.com/duboiss/FileMint/compare/v1.7.74...v1.7.75) - 2026-12-31
+
+### Added
+
+- [feat(video): add H.265 (HEVC), WebM (VP9), and AV1 output formats with encoder detection](https://github.com/duboiss/FileMint/commit/f3d1966567abe13aa677533ef33f4b18e09df6f0)
+
+### Fixed
+
+- [fix(ui): return to config screen during background batch and reopen queued files](https://github.com/duboiss/FileMint/commit/d62f592e6eb6b31cf8723f7846fbd036b587f466)
+
+### Changed
+
+- [chore(i18n): update home Videos card subtitle for all output codecs](https://github.com/duboiss/FileMint/commit/a4146cd230197a3dba1548c9f0ce621447d2cda7)
+- [refactor(ui): remove redundant Optimize (Quality Profile) footer button](https://github.com/duboiss/FileMint/commit/bea3b4e0b5402f0966b9c05b6617576abe9cdddd)
+
 ## [1.7.74](https://github.com/duboiss/FileMint/compare/v1.7.73...v1.7.74) - 2026-12-31
 
 ### Added

@@ -512,6 +512,7 @@ export interface TranslationDictionary {
   watermarkAngleLabel: string;
   watermarkSpacingLabel: string;
   watermarkColorLabel: string;
+  watermarkCustomColorLabel: string;
   watermarkPdfDpiLabel: string;
   watermarkImageFormatLabel: string;
   watermarkEnableLabel: string;

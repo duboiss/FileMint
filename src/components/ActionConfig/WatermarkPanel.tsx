@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useFileMintStore } from '../../store/useFileMintStore';
 import {
   WATERMARK_COLORS,
   appendDateToWatermarkText,
 } from '../../utils/watermarkRenderer';
 import type { ImageWatermarkOptions, WatermarkOptions } from '../../types';
-import { Stamp, Calendar, ShieldCheck, Grid3X3, AlignCenter, Info } from 'lucide-react';
+import { Stamp, Calendar, ShieldCheck, Grid3X3, AlignCenter, Info, Palette } from 'lucide-react';
 
 interface WatermarkPanelProps {
   mode: 'image' | 'pdf';
@@ -34,6 +34,13 @@ export const WatermarkPanel: React.FC<WatermarkPanelProps> = ({ mode }) => {
   const currentAngle = isImageMode ? (activeImageWm?.angle ?? watermarkOptions.angle) : watermarkOptions.angle;
   const currentSpacing = isImageMode ? (activeImageWm?.spacing ?? watermarkOptions.spacing) : watermarkOptions.spacing;
   const currentColor = isImageMode ? (activeImageWm?.color ?? watermarkOptions.color) : watermarkOptions.color;
+  const normalizedHex = /^#[0-9a-fA-F]{6}$/.test(currentColor) ? currentColor.toLowerCase() : '#475569';
+  const isCustomColor = !WATERMARK_COLORS.some((c) => c.hex.toLowerCase() === normalizedHex);
+  const [hexDraft, setHexDraft] = useState(normalizedHex);
+
+  useEffect(() => {
+    setHexDraft(normalizedHex);
+  }, [normalizedHex]);
 
   const buildImageWm = (patch: Partial<ImageWatermarkOptions>): ImageWatermarkOptions => ({
     text: activeImageWm?.text ?? (watermarkOptions.text || defaultWatermarkText),
@@ -262,29 +269,96 @@ export const WatermarkPanel: React.FC<WatermarkPanelProps> = ({ mode }) => {
             </div>
           )}
 
-          {/* Color swatches */}
-          <div className="flex items-center justify-between pt-1 border-t border-slate-200/70 dark:border-slate-700/60">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
-              {t.watermarkColorLabel}
-            </span>
-            <div className="flex items-center gap-2">
-              {WATERMARK_COLORS.map((c) => {
-                const selected = currentColor.toLowerCase() === c.hex.toLowerCase();
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    disabled={controlsDisabled}
-                    aria-label={`${t.watermarkColorLabel}: ${c.id}`}
-                    aria-pressed={selected}
-                    onClick={() => updateFields({ color: c.hex })}
-                    className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
-                      selected ? 'border-mint-500 scale-110 ring-2 ring-mint-500/30' : 'border-slate-300 dark:border-slate-600'
-                    }`}
-                    style={{ backgroundColor: c.hex }}
+          {/* Color swatches + full palette picker + hex input */}
+          <div className="space-y-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/60">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                {t.watermarkColorLabel}
+              </span>
+              <div className="flex items-center gap-1.5">
+                {WATERMARK_COLORS.map((c) => {
+                  const selected = normalizedHex === c.hex.toLowerCase();
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      disabled={controlsDisabled}
+                      aria-label={`${t.watermarkColorLabel}: ${c.id}`}
+                      aria-pressed={selected}
+                      onClick={() => updateFields({ color: c.hex })}
+                      className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
+                        selected ? 'border-mint-500 scale-110 ring-2 ring-mint-500/30' : 'border-slate-300 dark:border-slate-600'
+                      }`}
+                      style={{ backgroundColor: c.hex }}
+                    />
+                  );
+                })}
+                <label
+                  title={t.watermarkCustomColorLabel}
+                  className={`relative w-6 h-6 rounded-full border-2 flex items-center justify-center transition-transform overflow-hidden ${
+                    controlsDisabled ? 'cursor-not-allowed' : 'cursor-pointer'
+                  } ${
+                    isCustomColor
+                      ? 'border-mint-500 scale-110 ring-2 ring-mint-500/30'
+                      : 'border-slate-300 dark:border-slate-600 hover:scale-105'
+                  }`}
+                  style={
+                    isCustomColor
+                      ? { backgroundColor: normalizedHex }
+                      : {
+                          background:
+                            'conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444)',
+                        }
+                  }
+                >
+                  <Palette
+                    className="w-3 h-3 text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)] pointer-events-none"
+                    aria-hidden="true"
                   />
-                );
-              })}
+                  <input
+                    type="color"
+                    aria-label={t.watermarkCustomColorLabel}
+                    disabled={controlsDisabled}
+                    value={normalizedHex}
+                    onChange={(e) => {
+                      const next = e.target.value.toLowerCase();
+                      setHexDraft(next);
+                      updateFields({ color: next });
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-1.5">
+              <span
+                className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600 shrink-0"
+                style={{ backgroundColor: normalizedHex }}
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                aria-label="Hex"
+                disabled={controlsDisabled}
+                maxLength={7}
+                spellCheck={false}
+                value={hexDraft.toUpperCase()}
+                onChange={(e) => {
+                  const raw = e.target.value.trim();
+                  const prefixed = raw.startsWith('#') ? raw : `#${raw}`;
+                  const cleaned = `#${prefixed.slice(1).replace(/[^0-9a-fA-F]/g, '').slice(0, 6)}`;
+                  setHexDraft(cleaned);
+                  if (/^#[0-9a-fA-F]{6}$/.test(cleaned)) {
+                    updateFields({ color: cleaned.toLowerCase() });
+                  }
+                }}
+                onBlur={() => {
+                  if (!/^#[0-9a-fA-F]{6}$/.test(hexDraft)) {
+                    setHexDraft(normalizedHex);
+                  }
+                }}
+                className="w-[74px] px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-mono text-[10px] uppercase text-center focus:outline-none focus:ring-2 focus:ring-mint-500/40"
+              />
             </div>
           </div>
         </div>

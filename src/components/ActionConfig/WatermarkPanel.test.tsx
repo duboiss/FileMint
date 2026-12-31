@@ -92,6 +92,24 @@ describe('WatermarkPanel UI & store flows', () => {
     expect(useFileMintStore.getState().imageOptions.watermark).toBeNull();
   });
 
+  it('supports full custom color picker and hex input', () => {
+    render(<WatermarkPanel mode="pdf" />);
+
+    const colorInput = screen.getByLabelText(translations.fr.watermarkCustomColorLabel);
+    fireEvent.change(colorInput, { target: { value: '#ff5500' } });
+    expect(useFileMintStore.getState().watermarkOptions.color).toBe('#ff5500');
+
+    const hexInput = screen.getByLabelText('Hex');
+    expect(hexInput).toHaveValue('#FF5500');
+    fireEvent.change(hexInput, { target: { value: '#12AB34' } });
+    expect(useFileMintStore.getState().watermarkOptions.color).toBe('#12ab34');
+
+    // Invalid partial hex reverts cleanly on blur
+    fireEvent.change(hexInput, { target: { value: '#12' } });
+    fireEvent.blur(hexInput);
+    expect(hexInput).toHaveValue('#12AB34');
+  });
+
   it('rejects watermark execution when text is empty', async () => {
     useFileMintStore.setState({
       watermarkOptions: { ...DEFAULT_WATERMARK_OPTIONS, text: '   ' },

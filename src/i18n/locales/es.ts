@@ -497,6 +497,7 @@ export const es: TranslationDictionary = {
   watermarkAngleLabel: 'Ángulo',
   watermarkSpacingLabel: 'Espaciado',
   watermarkColorLabel: 'Color',
+  watermarkCustomColorLabel: 'Color personalizado',
   watermarkPdfDpiLabel: 'Nitidez del PDF aplanado',
   watermarkImageFormatLabel: 'Formato de salida',
   watermarkEnableLabel: 'Activar marca de agua',

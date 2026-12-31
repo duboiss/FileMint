@@ -32,9 +32,50 @@ const PDF_TAB_ORDER: PdfToolMode[] = [
 ];
 
 export const PdfConfigPanel: React.FC = () => {
-  const { files, pdfToolMode, setPdfToolMode, t } = useFileMintStore();
+  const {
+    files,
+    pdfToolMode,
+    setPdfToolMode,
+    pdfOptions,
+    pdfSplitAction,
+    selectedPdfPages,
+    activePdfTotalPages,
+    pdfOrganizePages,
+    watermarkOptions,
+    defaultWatermarkText,
+    pdfSecurityOptions,
+    pdfMetadataStripOptions,
+    t,
+  } = useFileMintStore();
   const pdfFiles = files.filter((f) => f.fileType === 'pdf');
   const tabRefs = useRef<Partial<Record<PdfToolMode, HTMLButtonElement | null>>>({});
+
+  const hasActiveCompress =
+    Boolean(pdfOptions.target_size_kb) ||
+    pdfOptions.profile !== 'Balanced' ||
+    !pdfOptions.optimize_structure ||
+    !pdfOptions.recompress_images;
+  const hasPartialPages =
+    activePdfTotalPages > 0 &&
+    selectedPdfPages.length > 0 &&
+    selectedPdfPages.length < activePdfTotalPages;
+  const hasActiveSplit = pdfSplitAction === 'separate_pdfs' || hasPartialPages;
+  const hasActiveOrganize = pdfOrganizePages.some(
+    (p, idx) => p.deleted || p.rotation_delta !== 0 || p.page_number !== idx + 1
+  );
+  const hasActiveWatermark =
+    watermarkOptions.text.trim().length > 0 &&
+    watermarkOptions.text.trim() !== defaultWatermarkText.trim();
+  const hasActiveSecurity = pdfSecurityOptions.password.length > 0;
+  const hasActiveMetadata =
+    !pdfMetadataStripOptions.strip_info ||
+    !pdfMetadataStripOptions.strip_xmp ||
+    !pdfMetadataStripOptions.strip_thumbnails ||
+    pdfMetadataStripOptions.strip_annotations;
+
+  const ActiveDot = () => (
+    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-mint-500 animate-pulse shrink-0" />
+  );
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
     let nextIndex = -1;
@@ -80,6 +121,7 @@ export const PdfConfigPanel: React.FC = () => {
         >
           <FileDown className="w-3.5 h-3.5 text-mint-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfCompress}</span>
+          {hasActiveCompress && <ActiveDot />}
         </button>
 
         <button
@@ -137,6 +179,7 @@ export const PdfConfigPanel: React.FC = () => {
         >
           <Scissors className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfSplit}</span>
+          {hasActiveSplit && <ActiveDot />}
         </button>
 
         <button
@@ -160,6 +203,7 @@ export const PdfConfigPanel: React.FC = () => {
         >
           <LayoutGrid className="w-3.5 h-3.5 text-cyan-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfOrganize}</span>
+          {hasActiveOrganize && <ActiveDot />}
         </button>
 
         <button
@@ -183,6 +227,7 @@ export const PdfConfigPanel: React.FC = () => {
         >
           <ImageIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfToImage}</span>
+          {hasPartialPages && <ActiveDot />}
         </button>
 
         <button
@@ -206,6 +251,7 @@ export const PdfConfigPanel: React.FC = () => {
         >
           <Stamp className="w-3.5 h-3.5 text-rose-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabWatermark}</span>
+          {hasActiveWatermark && <ActiveDot />}
         </button>
 
         <button
@@ -229,6 +275,7 @@ export const PdfConfigPanel: React.FC = () => {
         >
           <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfSecurity}</span>
+          {hasActiveSecurity && <ActiveDot />}
         </button>
 
         <button
@@ -252,6 +299,7 @@ export const PdfConfigPanel: React.FC = () => {
         >
           <Eraser className="w-3.5 h-3.5 text-violet-500 shrink-0" aria-hidden="true" />
           <span className="truncate max-w-full">{t.tabPdfMetadata}</span>
+          {hasActiveMetadata && <ActiveDot />}
         </button>
       </div>
 

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   useFileMintStore,
   formatFileSize,
@@ -35,6 +35,7 @@ export const QuickDropScreen: React.FC = () => {
     quickDropRunning,
     quickDropLastSummary,
     batchProgress,
+    settingsOpen,
     customProfiles,
     destinationConfig,
     watermarkOptions,
@@ -54,6 +55,17 @@ export const QuickDropScreen: React.FC = () => {
 
   const [isDragOver, setIsDragOver] = useState(false);
   const dragCounterRef = useRef(0);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !quickDropRunning && !settingsOpen) {
+        e.preventDefault();
+        setScreen('home');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [quickDropRunning, settingsOpen, setScreen]);
 
   const selectableImageProfiles = customProfiles.filter((p) => p.id !== 'preset_none');
   const effectiveWatermarkText = watermarkOptions.text.trim() || defaultWatermarkText || 'Confidentiel';

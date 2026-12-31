@@ -165,10 +165,10 @@ export const SideBySidePreview: React.FC = () => {
   // Dynamic preview rendering (Images and PDF Page 1)
   return (
     <div className="flex-1 flex flex-col bg-slate-100/50 dark:bg-slate-950/40 overflow-hidden relative select-none">
-      {/* Streamlined, responsive toolbar */}
-      <div className="h-12 px-4 sm:px-5 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 flex items-center justify-between gap-3 text-xs backdrop-blur-sm z-10 shrink-0">
+      {/* Streamlined, responsive toolbar (wraps cleanly on narrow screens to prevent overlap) */}
+      <div className="min-h-12 py-1.5 px-4 sm:px-5 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs backdrop-blur-sm z-10 shrink-0">
         {/* Left: Metadata comparison */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0 max-w-full overflow-hidden">
           <div className="min-w-0 flex flex-col justify-center">
             <div className="flex items-center gap-1.5 min-w-0">
               <span
@@ -185,7 +185,7 @@ export const SideBySidePreview: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-none">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-none">
               <span className="shrink-0 text-slate-600 dark:text-slate-400">
                 {formatFileSize(activeFile.sizeBytes, language)}
               </span>

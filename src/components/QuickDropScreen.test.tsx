@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 
 vi.mock('pdfjs-dist', () => ({
@@ -126,5 +126,25 @@ describe('QuickDropScreen UI & store flows', () => {
     expect(useFileMintStore.getState().quickDropFiles).toHaveLength(0);
     expect(useFileMintStore.getState().quickDropType).toBeNull();
     expect(useFileMintStore.getState().quickDropLastSummary?.operation).toBe('pdf_metadata');
+  });
+
+  it('returns to home on Escape key when idle, and ignores Escape while running', () => {
+    useFileMintStore.setState({ screen: 'quick_drop', quickDropRunning: false, settingsOpen: false });
+    render(<QuickDropScreen />);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useFileMintStore.getState().screen).toBe('home');
+
+    act(() => {
+      useFileMintStore.setState({ screen: 'quick_drop', quickDropRunning: true, settingsOpen: false });
+    });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useFileMintStore.getState().screen).toBe('quick_drop');
+
+    act(() => {
+      useFileMintStore.setState({ screen: 'quick_drop', quickDropRunning: false, settingsOpen: true });
+    });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useFileMintStore.getState().screen).toBe('quick_drop');
   });
 });

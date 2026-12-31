@@ -29,7 +29,18 @@ const IMAGE_TAB_ORDER: ImageConfigTab[] = [
 ];
 
 export const ImageConfigPanel: React.FC = () => {
-  const { imageOptions, defaultImageTab, setActiveImageTab, t } = useFileMintStore();
+  const {
+    files,
+    imageOptions,
+    selectedImagePreset,
+    activeCustomProfileId,
+    defaultImageTab,
+    setActiveImageTab,
+    watermarkOptions,
+    defaultWatermarkText,
+    imagesToPdfOrder,
+    t,
+  } = useFileMintStore();
   const [activeTab, setActiveTab] = useState<ImageConfigTab>(defaultImageTab);
   const tabRefs = useRef<Partial<Record<ImageConfigTab, HTMLButtonElement | null>>>({});
 
@@ -51,10 +62,31 @@ export const ImageConfigPanel: React.FC = () => {
     imageOptions.color_filter || (imageOptions.grayscale ? 'grayscale' : 'none');
 
   const hasActiveManipulations =
-    (imageOptions.rotation || 0) !== 0 ||
+    (imageOptions.rotation || 0) % 360 !== 0 ||
     imageOptions.flip_horizontal ||
     imageOptions.flip_vertical ||
     activeColorFilter !== 'none';
+
+  const hasActivePresets =
+    Boolean(activeCustomProfileId) ||
+    (selectedImagePreset !== 'preset_none' && selectedImagePreset !== 'none');
+
+  const rm = imageOptions.resize_mode;
+  const hasActiveResize = Boolean(
+    rm &&
+      ((rm.Percentage && rm.Percentage.percent !== 100) ||
+        rm.Exact ||
+        rm.MaxBounds)
+  );
+
+  const hasActiveCompress = imageOptions.compress !== false;
+  const hasActiveConvert =
+    imageOptions.format !== 'Original' || imageOptions.metadata_policy !== 'KeepAll';
+  const hasActiveWatermark =
+    watermarkOptions.text.trim().length > 0 &&
+    watermarkOptions.text.trim() !== defaultWatermarkText.trim();
+  const hasActiveToPdf =
+    files.filter((f) => f.fileType === 'image').length >= 2 && imagesToPdfOrder.length > 0;
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
     let nextIndex = -1;
@@ -78,9 +110,9 @@ export const ImageConfigPanel: React.FC = () => {
     iconClass: string;
     hasBadge?: boolean;
   }> = [
-    { id: 'presets', label: t.tabPresets, icon: Sparkles, iconClass: 'text-mint-500' },
-    { id: 'resize', label: t.tabResize, icon: Maximize2, iconClass: 'text-blue-500' },
-    { id: 'compress', label: t.tabCompress, icon: Minimize2, iconClass: 'text-amber-500' },
+    { id: 'presets', label: t.tabPresets, icon: Sparkles, iconClass: 'text-mint-500', hasBadge: hasActivePresets },
+    { id: 'resize', label: t.tabResize, icon: Maximize2, iconClass: 'text-blue-500', hasBadge: hasActiveResize },
+    { id: 'compress', label: t.tabCompress, icon: Minimize2, iconClass: 'text-amber-500', hasBadge: hasActiveCompress },
     {
       id: 'manipulate',
       label: t.tabManipulate,
@@ -88,9 +120,9 @@ export const ImageConfigPanel: React.FC = () => {
       iconClass: 'text-cyan-500',
       hasBadge: hasActiveManipulations,
     },
-    { id: 'convert', label: t.tabConvert, icon: RefreshCw, iconClass: 'text-indigo-500' },
-    { id: 'watermark', label: t.tabWatermark, icon: Stamp, iconClass: 'text-rose-500' },
-    { id: 'to_pdf', label: t.tabImagesToPdf, icon: FilePlus2, iconClass: 'text-emerald-500' },
+    { id: 'convert', label: t.tabConvert, icon: RefreshCw, iconClass: 'text-indigo-500', hasBadge: hasActiveConvert },
+    { id: 'watermark', label: t.tabWatermark, icon: Stamp, iconClass: 'text-rose-500', hasBadge: hasActiveWatermark },
+    { id: 'to_pdf', label: t.tabImagesToPdf, icon: FilePlus2, iconClass: 'text-emerald-500', hasBadge: hasActiveToPdf },
   ];
 
   return (

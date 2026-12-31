@@ -50,9 +50,19 @@ export const CompressTab: React.FC = () => {
           type="button"
           role="switch"
           aria-checked={imageOptions.compress !== false}
-          onClick={() =>
-            setImageOptions({ compress: imageOptions.compress === false ? true : false })
-          }
+          onClick={() => {
+            const enabling = imageOptions.compress === false;
+            if (enabling) {
+              // Avoid silently jumping from the !compress JPEG cap (Q=92) up to Q=100
+              // left over from preset_none, which would inflate file size unexpectedly.
+              setImageOptions({
+                compress: true,
+                ...(imageOptions.quality >= 100 ? { quality: 82 } : {}),
+              });
+            } else {
+              setImageOptions({ compress: false });
+            }
+          }}
           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ml-2 ${
             imageOptions.compress !== false ? 'bg-mint-500' : 'bg-slate-300 dark:bg-slate-700'
           }`}

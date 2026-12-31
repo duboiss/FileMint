@@ -70,8 +70,12 @@ export const ImageConfigPanel: React.FC = () => {
   const hasActivePresets =
     (Boolean(activeCustomProfileId) &&
       activeCustomProfileId !== 'preset_none' &&
-      activeCustomProfileId !== 'none') ||
-    (selectedImagePreset !== 'preset_none' && selectedImagePreset !== 'none');
+      activeCustomProfileId !== 'none' &&
+      activeCustomProfileId !== 'custom') ||
+    (Boolean(selectedImagePreset) &&
+      selectedImagePreset !== 'preset_none' &&
+      selectedImagePreset !== 'none' &&
+      selectedImagePreset !== 'custom');
 
   const rm = imageOptions.resize_mode;
   const hasActiveResize = Boolean(

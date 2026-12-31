@@ -1,24 +1,32 @@
 import React, { useState, useRef } from 'react';
 import { useFileMintStore, formatFileSize } from '../store/useFileMintStore';
 import { open } from '@tauri-apps/plugin-dialog';
-import { FileUp, Image as ImageIcon, FileText, ShieldCheck, Zap, Sparkles } from 'lucide-react';
+import { FileUp, Image as ImageIcon, FileText, Film, ShieldCheck, Zap, Sparkles } from 'lucide-react';
 
 export const Dropzone: React.FC = () => {
-  const { addFiles, openQuickDropMode, ffmpegStatus, t, lifetimeSavedBytes, lifetimeFilesCount, language } = useFileMintStore();
+  const { addFiles, openQuickDropMode, setSettingsOpen, ffmpegStatus, t, lifetimeSavedBytes, lifetimeFilesCount, language } = useFileMintStore();
   const [isDragOver, setIsDragOver] = useState(false);
   const dragCounterRef = useRef(0);
 
-  const handlePickFiles = async (types?: 'images' | 'pdf') => {
+  const isFfmpegReady = Boolean(ffmpegStatus?.available);
+
+  const handlePickFiles = async (types?: 'images' | 'pdf' | 'videos') => {
+    if (types === 'videos' && !isFfmpegReady) {
+      setSettingsOpen(true);
+      return;
+    }
     try {
       const filters = types === 'images'
         ? [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff'] }]
         : types === 'pdf'
         ? [{ name: 'Documents PDF', extensions: ['pdf'] }]
+        : types === 'videos'
+        ? [{ name: 'Vidéos', extensions: ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v'] }]
         : [{
             name: 'Fichiers supportés',
             extensions: [
               'jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff', 'pdf',
-              ...(ffmpegStatus?.available ? ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v'] : []),
+              ...(isFfmpegReady ? ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v'] : []),
             ],
           }];
 
@@ -118,15 +126,15 @@ export const Dropzone: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 w-full mt-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full mt-6">
         <button
           onClick={() => handlePickFiles('images')}
-          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-800/50 text-left transition-all hover:border-slate-300 dark:hover:border-slate-700 flex items-start gap-4 group"
+          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-800/50 text-left transition-all hover:border-slate-300 dark:hover:border-slate-700 flex items-start gap-3.5 group cursor-pointer"
         >
-          <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500 group-hover:scale-110 transition-transform">
+          <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500 group-hover:scale-110 transition-transform shrink-0">
             <ImageIcon className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="font-semibold text-sm text-slate-800 dark:text-slate-200 mb-0.5">
               {t.imagesCardTitle}
             </h3>
@@ -138,17 +146,42 @@ export const Dropzone: React.FC = () => {
 
         <button
           onClick={() => handlePickFiles('pdf')}
-          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-800/50 text-left transition-all hover:border-slate-300 dark:hover:border-slate-700 flex items-start gap-4 group"
+          className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-800/50 text-left transition-all hover:border-slate-300 dark:hover:border-slate-700 flex items-start gap-3.5 group cursor-pointer"
         >
-          <div className="p-3 rounded-xl bg-red-500/10 text-red-500 group-hover:scale-110 transition-transform">
+          <div className="p-3 rounded-xl bg-red-500/10 text-red-500 group-hover:scale-110 transition-transform shrink-0">
             <FileText className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="font-semibold text-sm text-slate-800 dark:text-slate-200 mb-0.5">
               {t.pdfCardTitle}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {t.pdfCardSubtitle}
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handlePickFiles('videos')}
+          className="relative p-5 rounded-2xl border border-slate-200 dark:border-slate-800/80 bg-white/60 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-800/50 text-left transition-all hover:border-slate-300 dark:hover:border-slate-700 flex items-start gap-3.5 group cursor-pointer"
+        >
+          <div className="p-3 rounded-xl bg-purple-500/10 text-purple-500 group-hover:scale-110 transition-transform shrink-0">
+            <Film className="w-5 h-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+              <h3 className="font-semibold text-sm text-slate-800 dark:text-slate-200">
+                {t.videosCardTitle}
+              </h3>
+              {!isFfmpegReady && (
+                <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9px] font-bold leading-none whitespace-nowrap">
+                  {t.videosCardFfmpegBadge}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {t.videosCardSubtitle}
             </p>
           </div>
         </button>

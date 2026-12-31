@@ -52,6 +52,9 @@ export const fr: TranslationDictionary = {
   imagesCardSubtitle: 'Redimensionner, convertir (WebP, AVIF, JPEG, PNG), filigraner et assembler en PDF.',
   pdfCardTitle: 'Documents PDF',
   pdfCardSubtitle: 'Compresser, fusionner, découper, images, filigrane et mot de passe local.',
+  videosCardTitle: 'Vidéos',
+  videosCardSubtitle: 'MP4, MOV, MKV, WebM → MP4',
+  videosCardFfmpegBadge: 'FFmpeg requis',
   privacyBadge: '100% local & hors ligne : aucun fichier n\'est transmis à un serveur.',
   privacyBadgeShort: '100% local & hors ligne',
 

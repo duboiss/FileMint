@@ -52,6 +52,9 @@ export const en: TranslationDictionary = {
   imagesCardSubtitle: 'Resize, convert (WebP, AVIF, JPEG, PNG), watermark, and combine into PDF.',
   pdfCardTitle: 'PDF Documents',
   pdfCardSubtitle: 'Compress, merge, split, images, watermark, and password protection locally.',
+  videosCardTitle: 'Videos',
+  videosCardSubtitle: 'MP4, MOV, MKV, WebM → MP4',
+  videosCardFfmpegBadge: 'FFmpeg required',
   privacyBadge: '100% local & offline: no files are ever uploaded or transmitted.',
   privacyBadgeShort: '100% local & offline',
 

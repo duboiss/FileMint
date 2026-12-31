@@ -56,6 +56,9 @@ export interface TranslationDictionary {
   imagesCardSubtitle: string;
   pdfCardTitle: string;
   pdfCardSubtitle: string;
+  videosCardTitle: string;
+  videosCardSubtitle: string;
+  videosCardFfmpegBadge: string;
   privacyBadge: string;
   privacyBadgeShort: string;
 

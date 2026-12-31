@@ -52,6 +52,9 @@ export const es: TranslationDictionary = {
   imagesCardSubtitle: 'Redimensiona, convierte (WebP, AVIF, JPEG, PNG), añade marca de agua y crea PDF.',
   pdfCardTitle: 'Documentos PDF',
   pdfCardSubtitle: 'Comprime, une, divide, imágenes, marca de agua y contraseña local.',
+  videosCardTitle: 'Vídeos',
+  videosCardSubtitle: 'MP4, MOV, MKV, WebM → MP4',
+  videosCardFfmpegBadge: 'FFmpeg requerido',
   privacyBadge: '100% local y sin conexión: ningún archivo se envía a ningún servidor.',
   privacyBadgeShort: '100% local y sin conexión',
 

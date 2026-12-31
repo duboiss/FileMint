@@ -1347,7 +1347,7 @@ dependencies = [
 
 [[package]]
 name = "filemint"
-version = "1.7.75"
+version = "1.7.76"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -1381,7 +1381,7 @@ dependencies = [
 
 [[package]]
 name = "filemint-shell-ext"
-version = "1.7.75"
+version = "1.7.76"
 dependencies = [
  "serde_json",
  "windows",

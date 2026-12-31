@@ -4,6 +4,24 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.76](https://github.com/duboiss/FileMint/compare/v1.7.75...v1.7.76) - 2026-12-31
+
+### Added
+
+- [feat(updater): check for updates every 3 hours while app remains open](https://github.com/duboiss/FileMint/commit/0bc4639cfcf99cd87d8e2442d586a028e535d7a4)
+- [feat(video): lock settings sidebar and show inline progress bar during encoding](https://github.com/duboiss/FileMint/commit/06e53703882e6d576bf8c505dfaacc13343f0548)
+- [feat(ui): show batch spinner and percentage inside active file tab instead of header](https://github.com/duboiss/FileMint/commit/10a5fee9b979b1009977069bcccf7307d894128b)
+
+### Fixed
+
+- [fix(ui): position floating toast above footer Launch button](https://github.com/duboiss/FileMint/commit/bd96e49339ce27c0006de0d002be9b1b8a2a8cc7)
+- [fix(ui): show toast only on batch cancel without opening fullscreen summary](https://github.com/duboiss/FileMint/commit/3d41af46ad9c3fb58f1610413e29419660104376)
+- [fix(ui): show clear stopped message and amber status when batch is cancelled](https://github.com/duboiss/FileMint/commit/64b79daeef0966a2e16b397fdcacc560ef729679)
+
+### Changed
+
+- [refactor(ui): remove full-page BatchProgress screen and keep active tab visible](https://github.com/duboiss/FileMint/commit/007196a2eabe385c9e6de7ea438c887b25616237)
+
 ## [1.7.75](https://github.com/duboiss/FileMint/compare/v1.7.74...v1.7.75) - 2026-12-31
 
 ### Added

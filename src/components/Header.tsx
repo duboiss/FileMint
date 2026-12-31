@@ -6,7 +6,6 @@ export const Header: React.FC = () => {
   const {
     screen,
     batchRunning,
-    batchProgress,
     batchSummary,
     openQuickDropMode,
     setSettingsOpen,
@@ -26,18 +25,6 @@ export const Header: React.FC = () => {
     [watchFolders]
   );
   const activeCount = activeWatchFolders.length;
-  const activeBatchPct = useMemo(() => {
-    if (!batchProgress || batchProgress.total_items <= 0) return 0;
-    const fp =
-      typeof batchProgress.file_progress === 'number'
-        ? Math.max(0, Math.min(1, batchProgress.file_progress))
-        : 0;
-    if (batchProgress.current_index >= batchProgress.total_items) return 100;
-    return Math.min(
-      99,
-      Math.max(0, Math.round(((batchProgress.current_index + fp) / batchProgress.total_items) * 100))
-    );
-  }, [batchProgress]);
 
   return (
     <header className="h-14 border-b border-slate-200 dark:border-slate-800/80 px-6 flex items-center justify-between bg-white/70 dark:bg-slate-900/70 backdrop-blur-md select-none z-20">
@@ -58,19 +45,6 @@ export const Header: React.FC = () => {
       </div>
 
       <div className="flex items-center gap-2">
-        {screen !== 'results' && batchRunning && (
-          <button
-            type="button"
-            onClick={() => useFileMintStore.setState({ screen: 'results' })}
-            className="flex items-center gap-1.5 text-xs font-bold px-2.5 py-1.5 rounded-lg border border-mint-500/40 bg-mint-500/15 hover:bg-mint-500/25 text-mint-700 dark:text-mint-300 transition-colors cursor-pointer"
-            title={batchProgress?.current_file || t.processingTitle}
-          >
-            <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" aria-hidden="true" />
-            <span className="hidden sm:inline">{t.batchActivePill}</span>
-            <span className="font-mono">{activeBatchPct}%</span>
-          </button>
-        )}
-
         {screen !== 'results' && !batchRunning && batchSummary && (
           <button
             type="button"

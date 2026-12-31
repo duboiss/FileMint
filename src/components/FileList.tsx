@@ -1,11 +1,21 @@
 import React from 'react';
 import { useFileMintStore, formatFileSize } from '../store/useFileMintStore';
 import { open } from '@tauri-apps/plugin-dialog';
-import { X, Plus, FileText, Image as ImageIcon, Film, Trash2 } from 'lucide-react';
+import { X, Plus, FileText, Image as ImageIcon, Film, Trash2, Loader2 } from 'lucide-react';
 
 export const FileList: React.FC = () => {
-  const { files, activePreviewIndex, setActivePreviewIndex, removeFile, clearFiles, addFiles, t, language } =
-    useFileMintStore();
+  const {
+    files,
+    activePreviewIndex,
+    setActivePreviewIndex,
+    removeFile,
+    clearFiles,
+    addFiles,
+    batchRunning,
+    batchProgress,
+    t,
+    language,
+  } = useFileMintStore();
 
   const handleAddMore = async () => {
     try {
@@ -39,6 +49,12 @@ export const FileList: React.FC = () => {
           const isActive = index === activePreviewIndex;
           const isPdf = file.fileType === 'pdf';
           const isVideo = file.fileType === 'video';
+          const isProcessingThisFile =
+            batchRunning && Boolean(batchProgress?.current_file) && batchProgress?.current_file === file.name;
+          const filePct =
+            isProcessingThisFile && typeof batchProgress?.file_progress === 'number'
+              ? Math.min(99, Math.max(0, Math.round(batchProgress.file_progress * 100)))
+              : null;
 
           return (
             <div
@@ -60,7 +76,9 @@ export const FileList: React.FC = () => {
                   : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
               }`}
             >
-              {isPdf ? (
+              {isProcessingThisFile ? (
+                <Loader2 className="w-3.5 h-3.5 text-mint-500 animate-spin shrink-0" aria-hidden="true" />
+              ) : isPdf ? (
                 <FileText className="w-3.5 h-3.5 text-red-500 shrink-0" />
               ) : isVideo ? (
                 <Film className="w-3.5 h-3.5 text-mint-500 shrink-0" />
@@ -70,9 +88,23 @@ export const FileList: React.FC = () => {
               <span className="max-w-[130px] truncate" title={file.path}>
                 {file.name}
               </span>
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
-                {formatFileSize(file.sizeBytes, language)}
-              </span>
+              {isProcessingThisFile ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    useFileMintStore.setState({ screen: 'results' });
+                  }}
+                  title={t.processingTitle}
+                  className="text-[10px] px-1.5 py-0.5 rounded-md bg-mint-500/20 text-mint-600 dark:text-mint-400 font-mono font-bold hover:bg-mint-500/30 transition-colors cursor-pointer"
+                >
+                  {filePct !== null ? `${filePct}%` : '…'}
+                </button>
+              ) : (
+                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+                  {formatFileSize(file.sizeBytes, language)}
+                </span>
+              )}
               {file.hasGps && (
                 <span
                   className="text-[9px] px-1 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-medium cursor-help"

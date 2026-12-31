@@ -338,7 +338,6 @@ export const de: TranslationDictionary = {
   processingTitle: 'Verarbeitung läuft...',
   cancelBatch: 'Stopp',
   batchRunInBackground: 'Im Hintergrund fortfahren',
-  batchActivePill: 'Verarbeitung',
   batchViewResultsPill: 'Ergebnis ansehen',
   batchAlreadyRunning: 'Eine Verarbeitung läuft bereits.',
   cancelling: 'Abbruch...',

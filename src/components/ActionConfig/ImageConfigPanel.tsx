@@ -159,7 +159,7 @@ export const ImageConfigPanel: React.FC = () => {
               <Icon className={`w-3.5 h-3.5 ${tab.iconClass} shrink-0`} aria-hidden="true" />
               <span className="truncate max-w-full">{tab.label}</span>
               {tab.hasBadge && (
-                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-mint-500 animate-pulse shrink-0" />
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-mint-500 shrink-0" />
               )}
             </button>
           );

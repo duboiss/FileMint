@@ -74,7 +74,7 @@ export const PdfConfigPanel: React.FC = () => {
     pdfMetadataStripOptions.strip_annotations;
 
   const ActiveDot = () => (
-    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-mint-500 animate-pulse shrink-0" />
+    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-mint-500 shrink-0" />
   );
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {

@@ -49,10 +49,20 @@ export const Header: React.FC = () => {
           <button
             type="button"
             onClick={() => useFileMintStore.setState({ screen: 'results' })}
-            className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+            className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer ${
+              batchSummary.cancelled
+                ? 'border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                : 'border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+            }`}
           >
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">{t.batchViewResultsPill}</span>
+            {batchSummary.cancelled ? (
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {batchSummary.cancelled ? t.batchCancelled : t.batchViewResultsPill}
+            </span>
           </button>
         )}
 

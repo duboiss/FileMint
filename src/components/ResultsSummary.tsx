@@ -69,8 +69,18 @@ export const ResultsSummary: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col p-8 max-w-4xl mx-auto w-full overflow-y-auto select-none">
       <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl flex flex-col items-center text-center mb-6">
-        <div className="h-16 w-16 rounded-2xl bg-mint-500/10 text-mint-500 flex items-center justify-center mb-4">
-          <CheckCircle2 className="w-8 h-8 text-mint-500" />
+        <div
+          className={`h-16 w-16 rounded-2xl flex items-center justify-center mb-4 ${
+            batchSummary.cancelled
+              ? 'bg-amber-500/10 text-amber-500'
+              : 'bg-mint-500/10 text-mint-500'
+          }`}
+        >
+          {batchSummary.cancelled ? (
+            <AlertCircle className="w-8 h-8 text-amber-500" />
+          ) : (
+            <CheckCircle2 className="w-8 h-8 text-mint-500" />
+          )}
         </div>
 
         <h2 className="text-xl font-extrabold text-slate-800 dark:text-slate-100 mb-1">

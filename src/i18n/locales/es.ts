@@ -341,7 +341,7 @@ export const es: TranslationDictionary = {
   batchAlreadyRunning: 'Ya hay un proceso en curso.',
   cancelling: 'Cancelando...',
   batchCompleted: '¡Procesamiento completado!',
-  batchCancelled: 'Procesamiento interrumpido',
+  batchCancelled: 'Procesamiento detenido',
   totalFiles: 'Archivos procesados',
   spaceSaved: 'Espacio ahorrado',
   successRate: 'Éxito',

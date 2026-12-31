@@ -533,7 +533,11 @@ export const createFilesSlice = (
           ...(stillOnProcessed ? { screen: 'results' as const } : {}),
         });
         if (!stillOnProcessed && curr.screen !== 'results') {
-          get().showAppToast(curr.t.batchCompleted, undefined, 'success');
+          get().showAppToast(
+            mockSummary.cancelled ? curr.t.batchCancelled : curr.t.batchCompleted,
+            undefined,
+            mockSummary.cancelled ? 'info' : 'success'
+          );
         }
         return;
       }
@@ -576,7 +580,11 @@ export const createFilesSlice = (
           ...(stillOnProcessed ? { screen: 'results' as const } : {}),
         });
         if (!stillOnProcessed && curr.screen !== 'results') {
-          get().showAppToast(curr.t.batchCompleted, undefined, 'success');
+          get().showAppToast(
+            summary.cancelled ? curr.t.batchCancelled : curr.t.batchCompleted,
+            undefined,
+            summary.cancelled ? 'info' : 'success'
+          );
         }
       } catch (err) {
         console.error('Erreur durant le traitement par lot :', err);

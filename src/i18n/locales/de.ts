@@ -341,7 +341,7 @@ export const de: TranslationDictionary = {
   batchAlreadyRunning: 'Eine Verarbeitung läuft bereits.',
   cancelling: 'Abbruch...',
   batchCompleted: 'Erfolgreich abgeschlossen!',
-  batchCancelled: 'Verarbeitung abgebrochen',
+  batchCancelled: 'Verarbeitung gestoppt',
   totalFiles: 'Verarbeitete Dateien',
   spaceSaved: 'Gesparter Platz',
   successRate: 'Erfolgsquote',

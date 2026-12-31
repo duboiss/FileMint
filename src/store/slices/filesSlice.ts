@@ -523,6 +523,11 @@ export const createFilesSlice = (
         };
         get().recordBatchCompletion(mockSummary);
         const curr = get();
+        if (mockSummary.cancelled) {
+          set({ batchRunning: false, batchSummary: null, batchProgress: null });
+          get().showAppToast(curr.t.batchCancelled, undefined, 'info');
+          return;
+        }
         const stillOnProcessed =
           curr.screen === 'config' &&
           Boolean(curr.files[curr.activePreviewIndex]) &&
@@ -533,11 +538,7 @@ export const createFilesSlice = (
           ...(stillOnProcessed ? { screen: 'results' as const } : {}),
         });
         if (!stillOnProcessed && curr.screen !== 'results') {
-          get().showAppToast(
-            mockSummary.cancelled ? curr.t.batchCancelled : curr.t.batchCompleted,
-            undefined,
-            mockSummary.cancelled ? 'info' : 'success'
-          );
+          get().showAppToast(curr.t.batchCompleted, undefined, 'success');
         }
         return;
       }
@@ -570,6 +571,11 @@ export const createFilesSlice = (
         });
         get().recordBatchCompletion(summary);
         const curr = get();
+        if (summary.cancelled) {
+          set({ batchRunning: false, batchSummary: null, batchProgress: null });
+          get().showAppToast(curr.t.batchCancelled, undefined, 'info');
+          return;
+        }
         const stillOnProcessed =
           curr.screen === 'config' &&
           Boolean(curr.files[curr.activePreviewIndex]) &&
@@ -580,11 +586,7 @@ export const createFilesSlice = (
           ...(stillOnProcessed ? { screen: 'results' as const } : {}),
         });
         if (!stillOnProcessed && curr.screen !== 'results') {
-          get().showAppToast(
-            summary.cancelled ? curr.t.batchCancelled : curr.t.batchCompleted,
-            undefined,
-            summary.cancelled ? 'info' : 'success'
-          );
+          get().showAppToast(curr.t.batchCompleted, undefined, 'success');
         }
       } catch (err) {
         console.error('Erreur durant le traitement par lot :', err);

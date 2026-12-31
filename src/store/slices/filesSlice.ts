@@ -419,6 +419,7 @@ export const createFilesSlice = (
         files,
         imageOptions,
         pdfOptions,
+        videoOptions,
         destinationConfig,
         pdfToolMode,
         activePreviewIndex,
@@ -523,6 +524,11 @@ export const createFilesSlice = (
           return {
             input_path: file.path,
             action: { Pdf: pdfOptions },
+          };
+        } else if (file.fileType === 'video') {
+          return {
+            input_path: file.path,
+            action: { Video: videoOptions },
           };
         } else {
           return {

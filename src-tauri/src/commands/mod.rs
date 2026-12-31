@@ -10,6 +10,7 @@ use crate::engine::file_manager;
 use crate::engine::image_processor::{self, ImageTransformOptions, PreviewResult};
 use crate::engine::pdf_processor::{self, PdfCompressionOptions, PdfPreviewResponse};
 use crate::engine::update_checker::{self, UpdateInfo};
+use crate::engine::video_processor;
 use crate::engine::watch_folder::{WatchFolderConfig, WatchFolderManager, WatchFolderRule};
 use crate::shell::windows_registry;
 
@@ -88,6 +89,18 @@ pub fn get_files_metadata(paths: Vec<String>) -> Vec<FileMetadataResponse> {
                     height: img_meta.as_ref().map(|m| m.height),
                     has_gps: img_meta.as_ref().map(|m| m.has_gps),
                     has_exif: img_meta.as_ref().map(|m| m.has_exif),
+                })
+            } else if video_processor::is_video_extension(&ext) {
+                Some(FileMetadataResponse {
+                    path: p_str,
+                    name,
+                    size_bytes,
+                    file_type: "video".to_string(),
+                    format: ext.to_uppercase(),
+                    width: None,
+                    height: None,
+                    has_gps: None,
+                    has_exif: None,
                 })
             } else {
                 None
@@ -530,4 +543,28 @@ pub fn save_app_config(config: AppConfig) -> Result<(), String> {
 #[tauri::command]
 pub fn get_platform_os() -> String {
     std::env::consts::OS.to_string()
+}
+
+#[tauri::command]
+pub async fn check_ffmpeg_available(
+    custom_path: Option<String>,
+) -> Result<video_processor::FfmpegStatus, String> {
+    tokio::task::spawn_blocking(move || {
+        let cfg = config_manager::load_config();
+        let target = custom_path.or(cfg.ffmpeg_path);
+        Ok(video_processor::resolve_ffmpeg_binaries(target.as_deref()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn get_video_info(path: String) -> Result<video_processor::VideoInfo, String> {
+    tokio::task::spawn_blocking(move || {
+        let cfg = config_manager::load_config();
+        let p = Path::new(&path);
+        video_processor::get_video_info(p, cfg.ffmpeg_path.as_deref()).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }

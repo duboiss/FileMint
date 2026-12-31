@@ -23,6 +23,7 @@ import {
   Stamp,
   Folder,
   Play,
+  Film,
 } from 'lucide-react';
 
 export const QuickDropScreen: React.FC = () => {
@@ -32,6 +33,8 @@ export const QuickDropScreen: React.FC = () => {
     quickDropAutoStart,
     quickDropImageProfileId,
     quickDropPdfAction,
+    quickDropVideoProfile,
+    ffmpegStatus,
     quickDropRunning,
     quickDropLastSummary,
     batchProgress,
@@ -44,6 +47,7 @@ export const QuickDropScreen: React.FC = () => {
     setQuickDropAutoStart,
     setQuickDropImageProfileId,
     setQuickDropPdfAction,
+    setQuickDropVideoProfile,
     addQuickDropFiles,
     removeQuickDropFile,
     clearQuickDropFiles,
@@ -81,10 +85,15 @@ export const QuickDropScreen: React.FC = () => {
           ]
         : quickDropType === 'pdf'
         ? [{ name: 'Documents PDF', extensions: ['pdf'] }]
+        : quickDropType === 'video'
+        ? [{ name: 'Vidéos', extensions: ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v'] }]
         : [
             {
-              name: 'Images / PDF',
-              extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff', 'pdf'],
+              name: 'Images / PDF / Vidéos',
+              extensions: [
+                'jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff', 'pdf',
+                ...(ffmpegStatus?.available ? ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v'] : []),
+              ],
             },
           ];
 
@@ -182,16 +191,24 @@ export const QuickDropScreen: React.FC = () => {
             className={`px-3 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 shrink-0 border ${
               quickDropType === 'image'
                 ? 'bg-blue-500/10 border-blue-500/30 text-blue-600 dark:text-blue-400'
+                : quickDropType === 'video'
+                ? 'bg-mint-500/10 border-mint-500/30 text-mint-700 dark:text-mint-300'
                 : 'bg-red-500/10 border-red-500/30 text-red-600 dark:text-red-400'
             }`}
           >
             {quickDropType === 'image' ? (
               <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : quickDropType === 'video' ? (
+              <Film className="w-3.5 h-3.5" aria-hidden="true" />
             ) : (
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
             )}
             <span>
-              {quickDropType === 'image' ? t.quickDropDetectedImages : t.quickDropDetectedPdfs}
+              {quickDropType === 'image'
+                ? t.quickDropDetectedImages
+                : quickDropType === 'video'
+                ? t.quickDropDetectedVideos
+                : t.quickDropDetectedPdfs}
             </span>
           </span>
         )}
@@ -268,7 +285,7 @@ export const QuickDropScreen: React.FC = () => {
       {/* Profile / Action selector + Compact destination */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Image Profile card (shown when null or 'image') */}
-        {quickDropType !== 'pdf' && (
+        {quickDropType !== 'pdf' && quickDropType !== 'video' && (
           <div
             className={`p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 space-y-2.5 ${
               quickDropType === 'image' ? 'md:col-span-2' : ''
@@ -301,7 +318,7 @@ export const QuickDropScreen: React.FC = () => {
         )}
 
         {/* PDF Action card (shown when null or 'pdf') */}
-        {quickDropType !== 'image' && (
+        {quickDropType !== 'image' && quickDropType !== 'video' && (
           <div
             className={`p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 space-y-2.5 ${
               quickDropType === 'pdf' ? 'md:col-span-2' : ''
@@ -337,6 +354,39 @@ export const QuickDropScreen: React.FC = () => {
                 {t.watermarkTextLabel}: <strong className="text-slate-700 dark:text-slate-200">{effectiveWatermarkText}</strong>
               </p>
             )}
+          </div>
+        )}
+
+        {/* Video MP4 profile card (shown when 'video') */}
+        {quickDropType === 'video' && (
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 space-y-2.5 md:col-span-2">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <Film className="w-3.5 h-3.5 text-mint-500" aria-hidden="true" />
+              <span>{t.quickDropVideoProfileLabel}</span>
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                { id: 'high', label: t.videoProfileHigh },
+                { id: 'balanced', label: t.videoProfileBalanced },
+                { id: 'compact', label: t.videoProfileCompact },
+              ] as const).map((vp) => {
+                const selected = quickDropVideoProfile === vp.id;
+                return (
+                  <button
+                    key={vp.id}
+                    type="button"
+                    onClick={() => setQuickDropVideoProfile(vp.id)}
+                    className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                      selected
+                        ? 'border-mint-500 bg-mint-500/15 text-mint-700 dark:text-mint-300 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                    }`}
+                  >
+                    {vp.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
@@ -458,6 +508,8 @@ export const QuickDropScreen: React.FC = () => {
                 <div className="flex items-center gap-2 min-w-0">
                   {file.fileType === 'image' ? (
                     <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" aria-hidden="true" />
+                  ) : file.fileType === 'video' ? (
+                    <Film className="w-3.5 h-3.5 text-mint-500 shrink-0" aria-hidden="true" />
                   ) : (
                     <FileText className="w-3.5 h-3.5 text-red-500 shrink-0" aria-hidden="true" />
                   )}

@@ -28,6 +28,9 @@ import {
   PdfOrganizePageItem,
   QuickDropFileType,
   QuickDropPdfAction,
+  FfmpegStatus,
+  VideoCompressionOptions,
+  VideoProfile,
 } from '../types';
 import type { Language, TranslationDictionary } from '../i18n/translations';
 
@@ -196,6 +199,15 @@ export interface FileMintState {
   removeQuickDropFile: (path: string) => void;
   clearQuickDropFiles: () => void;
   executeQuickDrop: () => Promise<boolean>;
+  ffmpegPath: string;
+  ffmpegStatus: FfmpegStatus | null;
+  ffmpegChecking: boolean;
+  videoOptions: VideoCompressionOptions;
+  quickDropVideoProfile: VideoProfile;
+  setVideoOptions: (options: Partial<VideoCompressionOptions>) => void;
+  setQuickDropVideoProfile: (profile: VideoProfile) => void;
+  setFfmpegPath: (path: string) => Promise<void>;
+  checkFfmpegAvailability: (customPath?: string) => Promise<void>;
   setDestinationConfig: (config: Partial<DestinationConfig>) => void;
   refreshPreview: () => Promise<void>;
   startBatch: () => Promise<void>;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useFileMintStore, formatFileSize } from '../store/useFileMintStore';
 import { open } from '@tauri-apps/plugin-dialog';
-import { X, Plus, FileText, Image as ImageIcon, Trash2 } from 'lucide-react';
+import { X, Plus, FileText, Image as ImageIcon, Film, Trash2 } from 'lucide-react';
 
 export const FileList: React.FC = () => {
   const { files, activePreviewIndex, setActivePreviewIndex, removeFile, clearFiles, addFiles, t, language } =
@@ -38,6 +38,7 @@ export const FileList: React.FC = () => {
         {files.map((file, index) => {
           const isActive = index === activePreviewIndex;
           const isPdf = file.fileType === 'pdf';
+          const isVideo = file.fileType === 'video';
 
           return (
             <div
@@ -61,6 +62,8 @@ export const FileList: React.FC = () => {
             >
               {isPdf ? (
                 <FileText className="w-3.5 h-3.5 text-red-500 shrink-0" />
+              ) : isVideo ? (
+                <Film className="w-3.5 h-3.5 text-mint-500 shrink-0" />
               ) : (
                 <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
               )}

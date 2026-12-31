@@ -124,6 +124,7 @@ export const DestinationPicker: React.FC = () => {
     activePreviewIndex,
     imageOptions,
     pdfOptions,
+    ffmpegStatus,
     pdfToolMode,
     activeImageTab,
     watermarkOptions,
@@ -160,6 +161,7 @@ export const DestinationPicker: React.FC = () => {
 
   const sampleFile = files[activePreviewIndex] || files[0];
   const isPdfActive = sampleFile ? sampleFile.fileType === 'pdf' : false;
+  const isVideoActive = sampleFile ? sampleFile.fileType === 'video' : false;
   const pdfFiles = files.filter((f) => f.fileType === 'pdf');
 
   let canLaunch = false;
@@ -217,10 +219,15 @@ export const DestinationPicker: React.FC = () => {
     canLaunch = selectedPdfPages.length > 0;
     const fmtLabel = pdfToImageOptions.format.toUpperCase();
     launchButtonLabel = `${t.pdfToImageButton} ${fmtLabel} (${selectedPdfPages.length} ${selectedPdfPages.length === 1 ? t.pageWord : t.pagesWord})`;
+  } else if (isVideoActive) {
+    launchButtonIcon = Play;
+    canLaunch = Boolean(ffmpegStatus?.available);
+    launchButtonLabel = `${t.launchBatch} (${files.length})`;
   } else {
     canLaunch =
       files.length > 0 &&
-      (files.some((f) => f.fileType === 'pdf') || hasActiveImageChanges(imageOptions, files));
+      (files.some((f) => f.fileType === 'pdf' || (f.fileType === 'video' && Boolean(ffmpegStatus?.available))) ||
+        hasActiveImageChanges(imageOptions, files));
     launchButtonLabel = `${t.launchBatch} (${files.length})`;
     launchButtonIcon = Play;
   }

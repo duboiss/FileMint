@@ -16,6 +16,7 @@ import { GeneralSection } from './settings/GeneralSection';
 import { ProfilesSection } from './settings/ProfilesSection';
 import { DestinationSection } from './settings/DestinationSection';
 import { WatchFoldersSection } from './settings/WatchFoldersSection';
+import { FfmpegSection } from './settings/FfmpegSection';
 import { PrivacySection } from './settings/PrivacySection';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
@@ -248,6 +249,7 @@ export const SettingsModal: React.FC = () => {
           />
           <DestinationSection />
           <WatchFoldersSection onError={setErrorMessage} />
+          <FfmpegSection />
           <PrivacySection />
         </div>
 

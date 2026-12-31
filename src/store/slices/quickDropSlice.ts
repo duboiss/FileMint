@@ -41,7 +41,7 @@ export const filterQuickDropBatch = (
 
   for (const item of incoming) {
     if (existingPaths.has(item.path)) continue;
-    if (item.fileType !== 'image' && item.fileType !== 'pdf') {
+    if (item.fileType !== 'image' && item.fileType !== 'pdf' && item.fileType !== 'video') {
       ignoredUnsupportedCount += 1;
       continue;
     }
@@ -134,13 +134,20 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
       incoming = paths.map((p, idx) => {
         const lower = p.toLowerCase();
         const isPdf = lower.endsWith('.pdf');
+        const isVideo = /\.(mp4|mov|mkv|webm|avi|m4v)$/.test(lower);
         const isImg = /\.(jpg|jpeg|png|webp|avif|bmp|gif|tiff|tif|heic|heif)$/.test(lower);
         return {
           path: p,
           name: p.split(/[\\/]/).pop() || `file_${idx + 1}`,
-          sizeBytes: isPdf ? 1_200_000 : 850_000,
-          fileType: isPdf ? 'pdf' : isImg ? 'image' : 'unknown',
-          format: isPdf ? 'PDF' : isImg ? (lower.split('.').pop() || 'JPG').toUpperCase() : 'UNKNOWN',
+          sizeBytes: isVideo ? 18_000_000 : isPdf ? 1_200_000 : 850_000,
+          fileType: isPdf ? 'pdf' : isVideo ? 'video' : isImg ? 'image' : 'unknown',
+          format: isPdf
+            ? 'PDF'
+            : isVideo
+            ? (lower.split('.').pop() || 'MP4').toUpperCase()
+            : isImg
+            ? (lower.split('.').pop() || 'JPG').toUpperCase()
+            : 'UNKNOWN',
         };
       });
     } else {
@@ -150,7 +157,7 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
             path: string;
             name: string;
             size_bytes: number;
-            file_type: 'image' | 'pdf' | 'unknown';
+            file_type: 'image' | 'pdf' | 'video' | 'unknown';
             format: string;
             width?: number;
             height?: number;
@@ -186,6 +193,8 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
       const msg =
         result.nextType === 'image'
           ? state.t.quickDropIgnoredPdfs.replace('{n}', String(result.ignoredWrongTypeCount))
+          : result.nextType === 'video'
+          ? state.t.quickDropIgnoredNonVideos.replace('{n}', String(result.ignoredWrongTypeCount))
           : state.t.quickDropIgnoredImages.replace('{n}', String(result.ignoredWrongTypeCount));
       get().showAppToast(state.t.quickDropMixedWarningTitle, msg, 'info');
     } else if (result.ignoredUnsupportedCount > 0) {
@@ -211,6 +220,8 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
       quickDropType,
       quickDropImageProfileId,
       quickDropPdfAction,
+      quickDropVideoProfile,
+      videoOptions,
       customProfiles,
       destinationConfig,
       watermarkOptions,
@@ -283,6 +294,21 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
             items: batchFiles.map((file) => ({
               input_path: file.path,
               action: { Image: imageOptions },
+            })),
+            destination: destinationConfig,
+          },
+        });
+      } else if (quickDropType === 'video') {
+        summary = await invoke<BatchSummary>('start_batch_processing', {
+          request: {
+            items: batchFiles.map((file) => ({
+              input_path: file.path,
+              action: {
+                Video: {
+                  ...videoOptions,
+                  profile: quickDropVideoProfile,
+                },
+              },
             })),
             destination: destinationConfig,
           },

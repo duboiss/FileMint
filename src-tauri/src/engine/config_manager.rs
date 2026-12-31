@@ -19,6 +19,7 @@ pub struct AppConfig {
     pub lifetime_files_count: Option<u64>,
     pub custom_profiles: Option<serde_json::Value>,
     pub watch_folders: Option<serde_json::Value>,
+    pub ffmpeg_path: Option<String>,
 }
 
 pub fn get_config_path() -> PathBuf {

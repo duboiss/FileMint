@@ -77,6 +77,8 @@ pub fn run() {
             commands::get_app_config,
             commands::save_app_config,
             commands::get_platform_os,
+            commands::check_ffmpeg_available,
+            commands::get_video_info,
         ])
         .setup(|_app| {
             // Start named pipe IPC server to receive subsequent CLI / context menu files

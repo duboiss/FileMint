@@ -636,4 +636,42 @@ export interface TranslationDictionary {
   quickDropRunningLabel: string;
   quickDropCompletedTitle: string;
   quickDropOpenFolder: string;
+
+  // Video compression (FFmpeg MP4 H.264)
+  videoTitle: string;
+  videoSubtitle: string;
+  videoProfileLabel: string;
+  videoProfileHigh: string;
+  videoProfileHighDesc: string;
+  videoProfileBalanced: string;
+  videoProfileBalancedDesc: string;
+  videoProfileCompact: string;
+  videoProfileCompactDesc: string;
+  videoMaxResolutionLabel: string;
+  videoResOriginal: string;
+  videoStripAudio: string;
+  videoStripMetadata: string;
+  videoOutputFormatHint: string;
+  videoNoEstimateNote: string;
+  videoDurationLabel: string;
+  videoResolutionLabel: string;
+  videoCodecLabel: string;
+  videoAudioLabel: string;
+  videoAudioYes: string;
+  videoAudioNo: string;
+  videoLoadingInfo: string;
+  videoFfmpegMissingTitle: string;
+  videoFfmpegMissingDesc: string;
+  videoFfmpegInstallLink: string;
+  videoFfmpegDetected: string;
+  videoFfmpegNotFound: string;
+  videoFfmpegSectionTitle: string;
+  videoFfmpegPathLabel: string;
+  videoFfmpegPathPlaceholder: string;
+  videoFfmpegBrowse: string;
+  videoFfmpegRecheck: string;
+  quickDropDetectedVideos: string;
+  quickDropVideoProfileLabel: string;
+  quickDropIgnoredVideos: string;
+  quickDropIgnoredNonVideos: string;
 }

@@ -10,11 +10,13 @@ use super::file_manager::{self, DestinationConfig};
 use super::image_processor::{self, ImageTransformOptions, OutputFormat};
 use super::metadata_manager;
 use super::pdf_processor::{self, PdfCompressionOptions};
+use super::video_processor::{self, VideoCompressionOptions};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum ItemAction {
     Image(ImageTransformOptions),
     Pdf(PdfCompressionOptions),
+    Video(VideoCompressionOptions),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -112,8 +114,14 @@ impl BatchRunner {
             let orig_len = std::fs::metadata(&input_path).map(|m| m.len()).unwrap_or(0);
             total_original_bytes += orig_len;
 
-            let result =
-                self.process_single_item(&input_path, &item.action, &request.destination, idx + 1);
+            let result = self.process_single_item(
+                &app,
+                &input_path,
+                &item.action,
+                &request.destination,
+                idx + 1,
+                total_items,
+            );
 
             let (success, err_msg, final_len, out_path_str) = match result {
                 Ok((path, final_size)) => {
@@ -179,10 +187,12 @@ impl BatchRunner {
 
     fn process_single_item(
         &self,
+        app: &AppHandle,
         input_path: &Path,
         action: &ItemAction,
         dest_config: &DestinationConfig,
         item_index: usize,
+        total_items: usize,
     ) -> Result<(PathBuf, u64)> {
         match action {
             ItemAction::Image(options) => {
@@ -355,6 +365,63 @@ impl BatchRunner {
                 file_manager::commit_temp_file(&temp_path, &final_path, guard)?;
 
                 Ok((final_path, pdf_info.compressed_bytes))
+            }
+            ItemAction::Video(options) => {
+                let profile_str = match options.profile {
+                    video_processor::VideoProfile::High => "high",
+                    video_processor::VideoProfile::Balanced => "balanced",
+                    video_processor::VideoProfile::Compact => "compact",
+                };
+                let naming_ctx = file_manager::NamingContext {
+                    width: None,
+                    height: None,
+                    quality: None,
+                    index: item_index,
+                    pdf_profile: Some(profile_str.to_string()),
+                };
+                let final_path = file_manager::resolve_output_path(
+                    input_path,
+                    Some("mp4"),
+                    dest_config,
+                    Some(&naming_ctx),
+                )?;
+                let (temp_path, guard) = file_manager::create_temp_target(&final_path)?;
+
+                let app_cfg = super::config_manager::load_config();
+                let file_name = input_path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("video")
+                    .to_string();
+
+                let app_handle = app.clone();
+                let mut last_emitted_pct: i32 = -1;
+                let final_size = video_processor::compress_video(
+                    input_path,
+                    &temp_path,
+                    options,
+                    app_cfg.ffmpeg_path.as_deref(),
+                    &self.cancel_flag,
+                    |pct| {
+                        let rounded = (pct * 100.0).round() as i32;
+                        if rounded != last_emitted_pct {
+                            last_emitted_pct = rounded;
+                            let _ = app_handle.emit(
+                                "filemint://batch-progress",
+                                ProgressEventPayload {
+                                    current_index: item_index,
+                                    total_items,
+                                    current_file: format!("{} ({}%)", file_name, rounded),
+                                    success: true,
+                                    error_message: None,
+                                    saved_bytes: 0,
+                                },
+                            );
+                        }
+                    },
+                )?;
+                file_manager::commit_temp_file(&temp_path, &final_path, guard)?;
+                Ok((final_path, final_size))
             }
         }
     }

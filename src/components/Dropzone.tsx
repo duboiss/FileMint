@@ -4,7 +4,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { FileUp, Image as ImageIcon, FileText, ShieldCheck, Zap, Sparkles } from 'lucide-react';
 
 export const Dropzone: React.FC = () => {
-  const { addFiles, openQuickDropMode, t, lifetimeSavedBytes, lifetimeFilesCount, language } = useFileMintStore();
+  const { addFiles, openQuickDropMode, ffmpegStatus, t, lifetimeSavedBytes, lifetimeFilesCount, language } = useFileMintStore();
   const [isDragOver, setIsDragOver] = useState(false);
   const dragCounterRef = useRef(0);
 
@@ -14,7 +14,13 @@ export const Dropzone: React.FC = () => {
         ? [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff'] }]
         : types === 'pdf'
         ? [{ name: 'Documents PDF', extensions: ['pdf'] }]
-        : [{ name: 'Fichiers supportés', extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff', 'pdf'] }];
+        : [{
+            name: 'Fichiers supportés',
+            extensions: [
+              'jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff', 'pdf',
+              ...(ffmpegStatus?.available ? ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v'] : []),
+            ],
+          }];
 
       const selected = await open({
         multiple: true,

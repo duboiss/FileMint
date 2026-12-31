@@ -16,8 +16,14 @@ const ImageConfigPanel = lazy(() =>
 const PdfConfigPanel = lazy(() =>
   import('./components/ActionConfig/PdfConfigPanel').then((m) => ({ default: m.PdfConfigPanel }))
 );
+const VideoConfigPanel = lazy(() =>
+  import('./components/ActionConfig/VideoConfigPanel').then((m) => ({ default: m.VideoConfigPanel }))
+);
 const SideBySidePreview = lazy(() =>
   import('./components/LivePreview/SideBySidePreview').then((m) => ({ default: m.SideBySidePreview }))
+);
+const VideoPreview = lazy(() =>
+  import('./components/LivePreview/VideoPreview').then((m) => ({ default: m.VideoPreview }))
 );
 const BatchProgress = lazy(() =>
   import('./components/BatchProgress').then((m) => ({ default: m.BatchProgress }))
@@ -66,6 +72,7 @@ export const App: React.FC = () => {
     // Check for updates and load context menu status on startup
     useFileMintStore.getState().checkUpdates();
     useFileMintStore.getState().initSettings();
+    useFileMintStore.getState().checkFfmpegAvailability();
 
     // Retrieve files passed via initial CLI argument (Windows context menu / launch)
     if (isTauriEnv()) {
@@ -218,7 +225,12 @@ export const App: React.FC = () => {
             filters: [
               {
                 name: 'Fichiers supportés',
-                extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff', 'pdf'],
+                extensions: [
+                  'jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff', 'pdf',
+                  ...(useFileMintStore.getState().ffmpegStatus?.available
+                    ? ['mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v']
+                    : []),
+                ],
               },
             ],
           });
@@ -279,6 +291,8 @@ export const App: React.FC = () => {
                 <Suspense fallback={null}>
                   {activeFile?.fileType === 'pdf' ? (
                     <PdfConfigPanel />
+                  ) : activeFile?.fileType === 'video' ? (
+                    <VideoConfigPanel />
                   ) : (
                     <ImageConfigPanel />
                   )}
@@ -286,7 +300,11 @@ export const App: React.FC = () => {
               </div>
 
               <Suspense fallback={null}>
-                <SideBySidePreview />
+                {activeFile?.fileType === 'video' ? (
+                  <VideoPreview />
+                ) : (
+                  <SideBySidePreview />
+                )}
               </Suspense>
             </div>
 

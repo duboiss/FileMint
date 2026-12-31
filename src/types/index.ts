@@ -1,4 +1,4 @@
-export type FileType = 'image' | 'pdf' | 'unknown';
+export type FileType = 'image' | 'pdf' | 'video' | 'unknown';
 
 export type ImageConfigTab = 'presets' | 'manipulate' | 'resize' | 'compress' | 'convert' | 'watermark' | 'to_pdf';
 export type ImagePreset = string;
@@ -120,8 +120,38 @@ export interface ImagesToPdfOptions {
 export type PdfSecurityAction = 'protect' | 'unlock';
 export type PdfSecurityTabMode = 'password' | 'metadata';
 
-export type QuickDropFileType = 'image' | 'pdf';
+export type QuickDropFileType = 'image' | 'pdf' | 'video';
 export type QuickDropPdfAction = 'Readable' | 'Balanced' | 'Compact' | 'metadata_strip' | 'watermark';
+
+export type VideoProfile = 'high' | 'balanced' | 'compact';
+export type VideoMaxResolution = 'original' | 'p1080' | 'p720' | 'p480';
+
+export interface VideoCompressionOptions {
+  profile: VideoProfile;
+  max_resolution: VideoMaxResolution;
+  strip_audio: boolean;
+  strip_metadata: boolean;
+}
+
+export interface FfmpegStatus {
+  available: boolean;
+  ffmpeg_path: string | null;
+  ffprobe_path: string | null;
+  version: string | null;
+  source: string | null;
+}
+
+export interface VideoInfo {
+  path: string;
+  duration_secs: number;
+  width: number;
+  height: number;
+  codec: string;
+  fps: number | null;
+  has_audio: boolean;
+  file_size_bytes: number;
+  thumbnail_data_url: string | null;
+}
 
 export interface PdfSecurityOptions {
   action: PdfSecurityAction;
@@ -318,6 +348,7 @@ export interface AppConfig {
   lifetime_files_count?: number | null;
   custom_profiles?: CustomProfile[] | null;
   watch_folders?: WatchFolderRule[] | null;
+  ffmpeg_path?: string | null;
 }
 
 export interface AppToast {

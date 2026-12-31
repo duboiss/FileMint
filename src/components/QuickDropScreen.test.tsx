@@ -170,4 +170,15 @@ describe('QuickDropScreen UI & store flows', () => {
     expect(useFileMintStore.getState().screen).toBe('config');
     expect(useFileMintStore.getState().files).toEqual([openFile]);
   });
+
+  it('locks homogeneous video batch and ignores mixed non-video files', async () => {
+    await useFileMintStore.getState().addQuickDropFiles(['/demo/clip1.mp4', '/demo/pic.jpg']);
+    expect(useFileMintStore.getState().quickDropType).toBe('video');
+    expect(useFileMintStore.getState().quickDropFiles).toHaveLength(1);
+
+    render(<QuickDropScreen />);
+    expect(screen.getByText(translations.fr.quickDropDetectedVideos)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.videoProfileCompact }));
+    expect(useFileMintStore.getState().quickDropVideoProfile).toBe('compact');
+  });
 });

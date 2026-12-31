@@ -528,6 +528,9 @@ export interface TranslationDictionary {
   imagesToPdfTitle: string;
   imagesToPdfSubtitle: string;
   imagesToPdfOrderLabel: string;
+  imagesToPdfScopeLabel: string;
+  imagesToPdfScopeCurrent: string;
+  imagesToPdfScopeAll: string;
   imagesToPdfPageSizeLabel: string;
   imagesToPdfSizeFit: string;
   imagesToPdfSizeLetter: string;

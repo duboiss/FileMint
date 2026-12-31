@@ -25,6 +25,8 @@ describe('ToPdfTab UI flows', () => {
     useFileMintStore.setState({
       language: 'fr',
       t: translations.fr,
+      activePreviewIndex: 0,
+      imagesToPdfScope: 'all',
       imagesToPdfOrder: [],
       imagesToPdfOptions: {
         page_size: 'a4',
@@ -78,5 +80,20 @@ describe('ToPdfTab UI flows', () => {
 
     fireEvent.change(nameInput, { target: { value: 'mon_dossier' } });
     expect(useFileMintStore.getState().imagesToPdfOptions.output_name).toBe('mon_dossier');
+  });
+
+  it('switches between current image only and all open images', async () => {
+    render(<ToPdfTab />);
+
+    expect(screen.getByText(translations.fr.imagesToPdfOrderLabel)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.imagesToPdfScopeCurrent }));
+    expect(useFileMintStore.getState().imagesToPdfScope).toBe('current');
+    expect(screen.queryByText(translations.fr.imagesToPdfOrderLabel)).not.toBeInTheDocument();
+
+    const ok = await useFileMintStore.getState().executeImagesToPdf();
+    expect(ok).toBe(true);
+    expect(useFileMintStore.getState().batchSummary?.total_items).toBe(1);
+    expect(useFileMintStore.getState().batchSummary?.items[0].output_path).toBe('/tmp/a.png');
   });
 });

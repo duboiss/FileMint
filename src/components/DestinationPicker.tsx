@@ -133,6 +133,7 @@ export const DestinationPicker: React.FC = () => {
     pdfSecurityOptions,
     executePdfSecurity,
     executePdfMetadataStrip,
+    imagesToPdfScope,
     pdfOrganizePages,
     executePdfOrganize,
     pdfToImageOptions,
@@ -205,9 +206,11 @@ export const DestinationPicker: React.FC = () => {
     launchButtonLabel = t.watermarkApplyButton;
   } else if (!isPdfActive && activeImageTab === 'to_pdf') {
     launchButtonIcon = FilePlus2;
-    const imgCount = files.filter((f) => f.fileType === 'image').length;
-    canLaunch = imgCount > 0;
-    launchButtonLabel = `${t.imagesToPdfButton} (${imgCount})`;
+    const allImgs = files.filter((f) => f.fileType === 'image').length;
+    const activeIsImg = files[activePreviewIndex]?.fileType === 'image';
+    const targetCount = imagesToPdfScope === 'current' && activeIsImg ? 1 : allImgs;
+    canLaunch = targetCount > 0;
+    launchButtonLabel = `${t.imagesToPdfButton} (${targetCount})`;
   } else if (isPdfActive && pdfToolMode === 'to_image') {
     launchButtonIcon = ImageIcon;
     canLaunch = selectedPdfPages.length > 0;

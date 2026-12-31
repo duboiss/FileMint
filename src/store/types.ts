@@ -163,6 +163,8 @@ export interface FileMintState {
   executePdfWatermark: () => Promise<boolean>;
   imagesToPdfOptions: ImagesToPdfOptions;
   setImagesToPdfOptions: (options: Partial<ImagesToPdfOptions>) => void;
+  imagesToPdfScope: 'all' | 'current';
+  setImagesToPdfScope: (scope: 'all' | 'current') => void;
   imagesToPdfOrder: string[];
   reorderImagesToPdf: (fromIdx: number, toIdx: number) => void;
   executeImagesToPdf: () => Promise<boolean>;

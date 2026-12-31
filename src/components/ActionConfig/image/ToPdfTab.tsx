@@ -6,7 +6,10 @@ import { FilePlus2, ArrowUp, ArrowDown, ShieldCheck, Image as ImageIcon } from '
 export const ToPdfTab: React.FC = () => {
   const {
     files,
+    activePreviewIndex,
     imagesToPdfOptions,
+    imagesToPdfScope,
+    setImagesToPdfScope,
     setImagesToPdfOptions,
     imagesToPdfOrder,
     reorderImagesToPdf,
@@ -15,6 +18,8 @@ export const ToPdfTab: React.FC = () => {
   } = useFileMintStore();
 
   const imageFiles = files.filter((f) => f.fileType === 'image');
+  const activeFile = files[activePreviewIndex];
+  const isSingleCurrent = imagesToPdfScope === 'current' && activeFile?.fileType === 'image';
   const orderedFiles =
     imagesToPdfOrder.length > 0
       ? [
@@ -74,7 +79,53 @@ export const ToPdfTab: React.FC = () => {
         />
       </div>
 
-      {/* Ordered page list */}
+      {/* Scope selector (only shown when multiple images are open) */}
+      {imageFiles.length > 1 && (
+        <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block">
+            {t.imagesToPdfScopeLabel}
+          </span>
+          <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/60 dark:bg-slate-800/70 rounded-xl border border-slate-300/40 dark:border-slate-700/50">
+            <button
+              type="button"
+              onClick={() => setImagesToPdfScope('current')}
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer truncate ${
+                isSingleCurrent
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              {t.imagesToPdfScopeCurrent}
+            </button>
+            <button
+              type="button"
+              onClick={() => setImagesToPdfScope('all')}
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer truncate ${
+                !isSingleCurrent
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              }`}
+            >
+              {t.imagesToPdfScopeAll} ({imageFiles.length})
+            </button>
+          </div>
+
+          {isSingleCurrent && activeFile && (
+            <div className="flex items-center gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white/80 dark:bg-slate-900/60">
+              <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" aria-hidden="true" />
+              <span className="truncate font-medium text-slate-800 dark:text-slate-200 flex-1" title={activeFile.path}>
+                {activeFile.name}
+              </span>
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                1 {t.pageWord}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Ordered page list (only relevant when combining multiple images) */}
+      {imageFiles.length > 1 && !isSingleCurrent && (
       <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
@@ -127,6 +178,7 @@ export const ToPdfTab: React.FC = () => {
           ))}
         </div>
       </div>
+      )}
 
       {/* Page layout settings */}
       <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">

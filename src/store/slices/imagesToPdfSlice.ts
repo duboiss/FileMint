@@ -16,6 +16,10 @@ export const createImagesToPdfSlice = (set: StoreSet, get: StoreGet) => ({
       imagesToPdfOptions: { ...state.imagesToPdfOptions, ...options },
     }));
   },
+  imagesToPdfScope: 'all' as 'all' | 'current',
+  setImagesToPdfScope: (scope: 'all' | 'current') => {
+    set({ imagesToPdfScope: scope });
+  },
   imagesToPdfOrder: [] as string[],
   reorderImagesToPdf: (fromIdx: number, toIdx: number) => {
     const { files, imagesToPdfOrder } = get();
@@ -35,13 +39,26 @@ export const createImagesToPdfSlice = (set: StoreSet, get: StoreGet) => ({
   },
 
   executeImagesToPdf: async (): Promise<boolean> => {
-    const { files, imagesToPdfOrder, imagesToPdfOptions, destinationConfig } = get();
-    const imageFiles = files.filter((f) => f.fileType === 'image');
-    if (imageFiles.length === 0) return false;
+    const {
+      files,
+      activePreviewIndex,
+      imagesToPdfScope,
+      imagesToPdfOrder,
+      imagesToPdfOptions,
+      destinationConfig,
+    } = get();
+    const allImageFiles = files.filter((f) => f.fileType === 'image');
+    if (allImageFiles.length === 0) return false;
+
+    const activeFile = files[activePreviewIndex];
+    const imageFiles =
+      imagesToPdfScope === 'current' && activeFile?.fileType === 'image'
+        ? [activeFile]
+        : allImageFiles;
 
     const imgPaths = imageFiles.map((f) => f.path);
     const orderedPaths =
-      imagesToPdfOrder.length > 0
+      imagesToPdfScope === 'all' && imagesToPdfOrder.length > 0
         ? [
             ...imagesToPdfOrder.filter((p) => imgPaths.includes(p)),
             ...imgPaths.filter((p) => !imagesToPdfOrder.includes(p)),

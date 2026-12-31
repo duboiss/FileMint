@@ -73,6 +73,7 @@ describe('QuickDropScreen UI & store flows', () => {
       quickDropPdfAction: 'Balanced',
       quickDropRunning: false,
       quickDropLastSummary: null,
+      quickDropReturnScreen: 'home',
       appToast: null,
     });
   });
@@ -146,5 +147,27 @@ describe('QuickDropScreen UI & store flows', () => {
     });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(useFileMintStore.getState().screen).toBe('quick_drop');
+  });
+
+  it('preserves open config files and returns to config when opened from an active session', () => {
+    const openFile = makeFile('/work/important.jpg', 'image');
+    useFileMintStore.setState({
+      screen: 'config',
+      files: [openFile],
+      activePreviewIndex: 0,
+      quickDropReturnScreen: 'home',
+      quickDropRunning: false,
+      settingsOpen: false,
+    });
+
+    useFileMintStore.getState().openQuickDropMode();
+    expect(useFileMintStore.getState().screen).toBe('quick_drop');
+    expect(useFileMintStore.getState().quickDropReturnScreen).toBe('config');
+    expect(useFileMintStore.getState().files).toEqual([openFile]);
+
+    render(<QuickDropScreen />);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useFileMintStore.getState().screen).toBe('config');
+    expect(useFileMintStore.getState().files).toEqual([openFile]);
   });
 });

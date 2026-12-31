@@ -1,9 +1,11 @@
 import React, { useMemo } from 'react';
 import { useFileMintStore, APP_VERSION } from '../store/useFileMintStore';
-import { Sparkles, Settings, RotateCcw, Loader2, AlertCircle, ExternalLink } from 'lucide-react';
+import { Sparkles, Settings, RotateCcw, Loader2, AlertCircle, ExternalLink, FileUp } from 'lucide-react';
 
 export const Header: React.FC = () => {
   const {
+    screen,
+    openQuickDropMode,
     setSettingsOpen,
     updateInfo,
     updateDownloaded,
@@ -41,6 +43,18 @@ export const Header: React.FC = () => {
       </div>
 
       <div className="flex items-center gap-2">
+        {(screen === 'config' || screen === 'results') && (
+          <button
+            type="button"
+            onClick={openQuickDropMode}
+            title={t.quickDropOpenButton}
+            className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-mint-500/30 bg-mint-500/10 hover:bg-mint-500/20 text-mint-700 dark:text-mint-300 transition-colors cursor-pointer"
+          >
+            <FileUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">{t.quickDropTitle}</span>
+          </button>
+        )}
+
         {activeCount > 0 && (
           <button
             onClick={() => setSettingsOpen(true)}

@@ -73,9 +73,21 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
   quickDropPdfAction: 'Balanced' as QuickDropPdfAction,
   quickDropRunning: false,
   quickDropLastSummary: null as BatchSummary | null,
+  quickDropReturnScreen: 'home' as 'home' | 'config' | 'results',
 
   openQuickDropMode: () => {
-    set({ screen: 'quick_drop', quickDropLastSummary: null });
+    set((state) => ({
+      quickDropReturnScreen:
+        state.screen === 'quick_drop' ? state.quickDropReturnScreen : state.screen,
+      screen: 'quick_drop',
+      quickDropLastSummary: null,
+    }));
+  },
+
+  closeQuickDropMode: () => {
+    set((state) => ({
+      screen: state.quickDropReturnScreen || 'home',
+    }));
   },
 
   setQuickDropAutoStart: (enabled: boolean) => {

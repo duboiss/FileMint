@@ -186,7 +186,9 @@ export interface FileMintState {
   quickDropPdfAction: QuickDropPdfAction;
   quickDropRunning: boolean;
   quickDropLastSummary: BatchSummary | null;
+  quickDropReturnScreen: 'home' | 'config' | 'results';
   openQuickDropMode: () => void;
+  closeQuickDropMode: () => void;
   setQuickDropAutoStart: (enabled: boolean) => void;
   setQuickDropImageProfileId: (profileId: string) => void;
   setQuickDropPdfAction: (action: QuickDropPdfAction) => void;

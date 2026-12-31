@@ -1351,7 +1351,7 @@ version = "1.7.74"
 dependencies = [
  "ab_glyph",
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "dirs",
  "flate2",

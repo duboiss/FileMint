@@ -455,7 +455,21 @@ pub fn calculate_target_dimensions(
     }
 }
 
-pub fn encode_single_image(
+pub fn encode_avif(img: &DynamicImage, speed: u8, effective_quality: u8) -> Result<Vec<u8>> {
+    let (w, h) = img.dimensions();
+    let mut output_bytes = Vec::new();
+    let mut cursor = Cursor::new(&mut output_bytes);
+    let encoder = image::codecs::avif::AvifEncoder::new_with_speed_quality(
+        &mut cursor,
+        speed,
+        effective_quality,
+    );
+    let color = img.color();
+    encoder.write_image(img.as_bytes(), w, h, color.into())?;
+    Ok(output_bytes)
+}
+
+pub(crate) fn encode_single_image(
     img: &DynamicImage,
     target_format: ImageFormat,
     quality: u8,
@@ -521,13 +535,7 @@ pub fn encode_single_image(
             final_img.write_to(&mut cursor, ImageFormat::WebP)?;
         }
         ImageFormat::Avif => {
-            let encoder = image::codecs::avif::AvifEncoder::new_with_speed_quality(
-                &mut cursor,
-                6,
-                effective_quality,
-            );
-            let color = final_img.color();
-            encoder.write_image(final_img.as_bytes(), w, h, color.into())?;
+            output_bytes = encode_avif(&final_img, 6, effective_quality)?;
         }
         other => {
             final_img.write_to(&mut cursor, other)?;
@@ -882,21 +890,25 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                 (density, warn, bytes, "image/webp")
             }
             ImageFormat::Avif => {
-                let sample_img = if rw > 360 || rh > 360 {
-                    render_img.thumbnail(360, 360)
+                // Skip expensive AVIF encoding when target_size_kb already determines the estimate.
+                let skip_sample = options
+                    .target_size_kb
+                    .is_some_and(|kb| kb > 0 && options.compress);
+                let density = if skip_sample {
+                    0.0
                 } else {
-                    render_img.clone()
+                    // Use a smaller sample and fastest rav1e preset (speed 10) for responsive
+                    // live previews; final export still encodes at speed 6 for best compression.
+                    let sample_img = if rw > 240 || rh > 240 {
+                        render_img.thumbnail(240, 240)
+                    } else {
+                        render_img.clone()
+                    };
+                    let (sw, sh) = sample_img.dimensions();
+                    let sample_px = ((sw as f64) * (sh as f64)).max(1.0);
+                    let avif_bytes = encode_avif(&sample_img, 10, effective_quality)?;
+                    (avif_bytes.len() as f64) / sample_px
                 };
-                let (sw, sh) = sample_img.dimensions();
-                let sample_px = ((sw as f64) * (sh as f64)).max(1.0);
-                let (avif_bytes, warn) = encode_single_image(
-                    &sample_img,
-                    ImageFormat::Avif,
-                    options.quality,
-                    options.lossless,
-                    options.compress,
-                )?;
-                let density = (avif_bytes.len() as f64) / sample_px;
 
                 let (p_bytes, p_mime) = if has_alpha {
                     let mut c = Cursor::new(Vec::new());
@@ -912,7 +924,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                     enc.encode_image(&rgb_img)?;
                     (c.into_inner(), "image/jpeg")
                 };
-                (density, warn, p_bytes, p_mime)
+                (density, false, p_bytes, p_mime)
             }
             other => {
                 let mut c = Cursor::new(Vec::new());

@@ -62,6 +62,12 @@ describe('ToPdfTab UI flows', () => {
     expect(screen.getByText('a.png')).toBeInTheDocument();
     expect(screen.getByText('b.jpg')).toBeInTheDocument();
     expect(screen.getByText(translations.fr.imagesToPdfOrientationLabel)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: translations.fr.imagesToPdfSizeLetter })).toBeInTheDocument();
+
+    // Output filename input must be the first setting before page order / layout
+    const nameInput = screen.getByLabelText(translations.fr.imagesToPdfOutputNameLabel);
+    const orderHeading = screen.getByText(translations.fr.imagesToPdfOrderLabel);
+    expect(Boolean(nameInput.compareDocumentPosition(orderHeading) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'a.png ↓' }));
     expect(useFileMintStore.getState().imagesToPdfOrder).toEqual(['/tmp/b.jpg', '/tmp/a.png']);
@@ -70,7 +76,6 @@ describe('ToPdfTab UI flows', () => {
     expect(useFileMintStore.getState().imagesToPdfOptions.page_size).toBe('fit_image');
     expect(screen.queryByText(translations.fr.imagesToPdfOrientationLabel)).not.toBeInTheDocument();
 
-    const nameInput = screen.getByLabelText(translations.fr.imagesToPdfOutputNameLabel);
     fireEvent.change(nameInput, { target: { value: 'mon_dossier' } });
     expect(useFileMintStore.getState().imagesToPdfOptions.output_name).toBe('mon_dossier');
   });

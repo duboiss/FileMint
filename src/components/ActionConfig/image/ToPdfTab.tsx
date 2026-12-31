@@ -25,10 +25,10 @@ export const ToPdfTab: React.FC = () => {
         ]
       : imageFiles;
 
-  const pageSizes: Array<{ id: ImagesToPdfPageSize; label: string }> = [
-    { id: 'a4', label: 'A4' },
-    { id: 'letter', label: 'Letter' },
-    { id: 'fit_image', label: t.imagesToPdfSizeFit },
+  const pageSizes: Array<{ id: ImagesToPdfPageSize; label: string; title: string }> = [
+    { id: 'a4', label: 'A4', title: 'A4 (210 × 297 mm)' },
+    { id: 'letter', label: t.imagesToPdfSizeLetter, title: `${t.imagesToPdfSizeLetter} (215,9 × 279,4 mm)` },
+    { id: 'fit_image', label: t.imagesToPdfSizeFit, title: t.imagesToPdfSizeFit },
   ];
 
   const orientations: Array<{ id: ImagesToPdfOrientation; label: string }> = [
@@ -54,6 +54,24 @@ export const ToPdfTab: React.FC = () => {
             {t.imagesToPdfSubtitle}
           </p>
         </div>
+      </div>
+
+      {/* Output filename (first setting requested) */}
+      <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
+        <label
+          htmlFor="images-to-pdf-name"
+          className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block"
+        >
+          {t.imagesToPdfOutputNameLabel}
+        </label>
+        <input
+          id="images-to-pdf-name"
+          type="text"
+          value={imagesToPdfOptions.output_name}
+          onChange={(e) => setImagesToPdfOptions({ output_name: e.target.value })}
+          placeholder={t.imagesToPdfOutputNamePlaceholder}
+          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-mint-500/30"
+        />
       </div>
 
       {/* Ordered page list */}
@@ -127,7 +145,7 @@ export const ToPdfTab: React.FC = () => {
                     ? 'border-mint-500 bg-mint-500/15 text-mint-700 dark:text-mint-300 font-bold'
                     : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300'
                 }`}
-                title={s.label}
+                title={s.title}
               >
                 {s.label}
               </button>
@@ -204,24 +222,6 @@ export const ToPdfTab: React.FC = () => {
             className="w-full accent-mint-500 cursor-pointer"
           />
         </div>
-      </div>
-
-      {/* Output filename */}
-      <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-1.5">
-        <label
-          htmlFor="images-to-pdf-name"
-          className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block"
-        >
-          {t.imagesToPdfOutputNameLabel}
-        </label>
-        <input
-          id="images-to-pdf-name"
-          type="text"
-          value={imagesToPdfOptions.output_name}
-          onChange={(e) => setImagesToPdfOptions({ output_name: e.target.value })}
-          placeholder={t.imagesToPdfOutputNamePlaceholder}
-          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-mint-500/30"
-        />
       </div>
 
       {/* Safety note */}

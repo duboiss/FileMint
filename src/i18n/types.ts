@@ -530,6 +530,7 @@ export interface TranslationDictionary {
   imagesToPdfOrderLabel: string;
   imagesToPdfPageSizeLabel: string;
   imagesToPdfSizeFit: string;
+  imagesToPdfSizeLetter: string;
   imagesToPdfOrientationLabel: string;
   imagesToPdfOrientAuto: string;
   imagesToPdfOrientPortrait: string;

@@ -49,7 +49,7 @@ ab_glyph = "0.2"
 # PDF processing (pure Rust, MIT license)
 lopdf = "0.48"
 
-# Network (pure Rust TLS, strictly for startup update check)
+# Network (pure Rust TLS, strictly for periodic update checks)
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 
 # Windows specific

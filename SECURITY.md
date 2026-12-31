@@ -15,7 +15,7 @@ FileMint is designed to process files strictly locally on your machine:
 
 - **100% Local Processing:** Images and PDFs are never uploaded to external servers.
 - **No Telemetry / No Accounts:** Zero tracking, cookies, analytics, or user accounts.
-- **Minimal Network Access:** The only outbound network request is an optional check against the official GitHub Releases API (`https://api.github.com/repos/duboiss/FileMint/releases/latest`), which can be disabled in Settings.
+- **Minimal Network Access:** The only outbound network request is an optional read-only check against the official GitHub Releases API (`https://api.github.com/repos/duboiss/FileMint/releases/latest`) at startup and every 3 hours while the app remains open, which can be disabled in Settings.
 - **Verified Updates:**
   - Update downloads are restricted strictly to `https://github.com/duboiss/FileMint/releases/`.
   - Downloaded assets are verified via streaming **SHA-256** against the release's `checksums.txt` (both on download and again before installation). Any mismatch causes the file to be deleted immediately and aborts installation.

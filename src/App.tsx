@@ -65,8 +65,12 @@ export const App: React.FC = () => {
         .catch(() => {});
     }
 
-    // Check for updates and load context menu status on startup
+    // Check for updates on startup and every 3 hours while the app remains open
+    const UPDATE_CHECK_INTERVAL_MS = 3 * 60 * 60 * 1000;
     useFileMintStore.getState().checkUpdates();
+    const updateIntervalId = window.setInterval(() => {
+      useFileMintStore.getState().checkUpdates();
+    }, UPDATE_CHECK_INTERVAL_MS);
     useFileMintStore.getState().initSettings();
     useFileMintStore.getState().checkFfmpegAvailability();
 
@@ -256,6 +260,7 @@ export const App: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      window.clearInterval(updateIntervalId);
       window.removeEventListener('keydown', handleKeyDown);
       unlistenProgress.then((f) => f());
       unlistenCli.then((f) => f());

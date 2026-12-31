@@ -15,6 +15,7 @@ import {
 import type { FileMintState, StoreGet, StoreSet } from '../types';
 import {
   createPdfPlaceholderSvg,
+  formatFileSize,
   generateLocalBrowserPreview,
   getInitialDestMode,
   getInitialNamingPattern,
@@ -548,6 +549,15 @@ export const createFilesSlice = (
           get().showAppToast(curr.t.batchCancelled, undefined, 'info');
           return;
         }
+        if (activeType === 'image' && batchFiles.length === 1 && mockSummary.failure_count === 0) {
+          const item = mockSummary.items[0];
+          const detail = item
+            ? `${formatFileSize(item.original_size, curr.language)} → ${formatFileSize(item.final_size, curr.language)}`
+            : undefined;
+          set({ ...typeState, batchSummary: null, batchProgress: null });
+          get().showAppToast(curr.t.batchCompleted, detail, 'success');
+          return;
+        }
         const stillOnProcessed =
           curr.screen === 'config' &&
           Boolean(curr.files[curr.activePreviewIndex]) &&
@@ -595,6 +605,19 @@ export const createFilesSlice = (
         if (summary.cancelled) {
           set({ ...typeState, batchSummary: null, batchProgress: null });
           get().showAppToast(curr.t.batchCancelled, undefined, 'info');
+          return;
+        }
+        if (activeType === 'image' && batchFiles.length === 1 && summary.failure_count === 0) {
+          const item = summary.items[0];
+          const pct =
+            summary.total_original_bytes > 0 && summary.total_saved_bytes > 0
+              ? ` (-${Math.round((summary.total_saved_bytes / summary.total_original_bytes) * 100)}%)`
+              : '';
+          const detail = item
+            ? `${formatFileSize(item.original_size, curr.language)} → ${formatFileSize(item.final_size, curr.language)}${pct}`
+            : undefined;
+          set({ ...typeState, batchSummary: null, batchProgress: null });
+          get().showAppToast(curr.t.batchCompleted, detail, 'success');
           return;
         }
         const stillOnProcessed =

@@ -10,6 +10,9 @@ export const ToPdfTab: React.FC = () => {
     imagesToPdfOptions,
     imagesToPdfScope,
     setImagesToPdfScope,
+    imagesToPdfExcluded,
+    toggleImagesToPdfInclude,
+    setImagesToPdfIncludeAll,
     setImagesToPdfOptions,
     imagesToPdfOrder,
     reorderImagesToPdf,
@@ -29,6 +32,8 @@ export const ToPdfTab: React.FC = () => {
           ...imageFiles.filter((f) => !imagesToPdfOrder.includes(f.path)),
         ]
       : imageFiles;
+  const includedCount = orderedFiles.filter((f) => !imagesToPdfExcluded.includes(f.path)).length;
+  const allIncluded = includedCount === orderedFiles.length;
 
   const pageSizes: Array<{ id: ImagesToPdfPageSize; label: string; title: string }> = [
     { id: 'a4', label: 'A4', title: 'A4 (210 × 297 mm)' },
@@ -106,7 +111,7 @@ export const ToPdfTab: React.FC = () => {
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
-              {t.imagesToPdfScopeAll} ({imageFiles.length})
+              {t.imagesToPdfScopeAll} ({includedCount})
             </button>
           </div>
 
@@ -124,58 +129,84 @@ export const ToPdfTab: React.FC = () => {
         </div>
       )}
 
-      {/* Ordered page list (only relevant when combining multiple images) */}
+      {/* Ordered & selectable page list (only relevant in Multiples mode) */}
       {imageFiles.length > 1 && !isSingleCurrent && (
       <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
             {t.imagesToPdfOrderLabel}
           </span>
-          <span className="text-[11px] font-mono font-bold text-mint-600 dark:text-mint-400">
-            {orderedFiles.length} {orderedFiles.length === 1 ? t.pageWord : t.pagesWord}
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setImagesToPdfIncludeAll(!allIncluded)}
+              className="text-[10px] font-semibold text-mint-600 dark:text-mint-400 hover:underline cursor-pointer"
+            >
+              {allIncluded ? t.pdfDeselectAll : t.pdfSelectAll}
+            </button>
+            <span className="text-[11px] font-mono font-bold text-mint-600 dark:text-mint-400">
+              {includedCount}/{orderedFiles.length}
+            </span>
+          </div>
         </div>
 
         <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
-          {orderedFiles.map((file, idx) => (
-            <div
-              key={file.path}
-              className="flex items-center justify-between gap-2 p-2 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white/80 dark:bg-slate-900/60"
-            >
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 shrink-0">
-                  {idx + 1}
-                </span>
-                <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" aria-hidden="true" />
-                <span className="truncate font-medium text-slate-800 dark:text-slate-200" title={file.path}>
-                  {file.name}
-                </span>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mr-1 hidden sm:inline">
-                  {formatFileSize(file.sizeBytes, language)}
-                </span>
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  aria-label={`${file.name} ↑`}
-                  onClick={() => reorderImagesToPdf(idx, idx - 1)}
-                  className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+          {(() => {
+            let pageNum = 0;
+            return orderedFiles.map((file, idx) => {
+              const checked = !imagesToPdfExcluded.includes(file.path);
+              if (checked) pageNum += 1;
+              return (
+                <div
+                  key={file.path}
+                  className={`flex items-center justify-between gap-2 p-2 rounded-xl border transition-opacity ${
+                    checked
+                      ? 'border-slate-200 dark:border-slate-700/70 bg-white/80 dark:bg-slate-900/60'
+                      : 'border-slate-200/50 dark:border-slate-800/50 bg-slate-100/50 dark:bg-slate-900/30 opacity-60'
+                  }`}
                 >
-                  <ArrowUp className="w-3 h-3" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === orderedFiles.length - 1}
-                  aria-label={`${file.name} ↓`}
-                  onClick={() => reorderImagesToPdf(idx, idx + 1)}
-                  className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  <ArrowDown className="w-3 h-3" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          ))}
+                  <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleImagesToPdfInclude(file.path)}
+                      className="rounded accent-mint-500 shrink-0 cursor-pointer"
+                    />
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 shrink-0 min-w-[20px] text-center">
+                      {checked ? pageNum : '—'}
+                    </span>
+                    <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" aria-hidden="true" />
+                    <span className="truncate font-medium text-slate-800 dark:text-slate-200" title={file.path}>
+                      {file.name}
+                    </span>
+                  </label>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mr-1 hidden sm:inline">
+                      {formatFileSize(file.sizeBytes, language)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      aria-label={`${file.name} ↑`}
+                      onClick={() => reorderImagesToPdf(idx, idx - 1)}
+                      className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <ArrowUp className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === orderedFiles.length - 1}
+                      aria-label={`${file.name} ↓`}
+                      onClick={() => reorderImagesToPdf(idx, idx + 1)}
+                      className="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <ArrowDown className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              );
+            });
+          })()}
         </div>
       </div>
       )}

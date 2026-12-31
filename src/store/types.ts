@@ -165,6 +165,9 @@ export interface FileMintState {
   setImagesToPdfOptions: (options: Partial<ImagesToPdfOptions>) => void;
   imagesToPdfScope: 'all' | 'current';
   setImagesToPdfScope: (scope: 'all' | 'current') => void;
+  imagesToPdfExcluded: string[];
+  toggleImagesToPdfInclude: (path: string) => void;
+  setImagesToPdfIncludeAll: (includeAll: boolean) => void;
   imagesToPdfOrder: string[];
   reorderImagesToPdf: (fromIdx: number, toIdx: number) => void;
   executeImagesToPdf: () => Promise<boolean>;

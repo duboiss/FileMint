@@ -20,6 +20,25 @@ export const createImagesToPdfSlice = (set: StoreSet, get: StoreGet) => ({
   setImagesToPdfScope: (scope: 'all' | 'current') => {
     set({ imagesToPdfScope: scope });
   },
+  imagesToPdfExcluded: [] as string[],
+  toggleImagesToPdfInclude: (path: string) => {
+    set((state) => {
+      const exists = state.imagesToPdfExcluded.includes(path);
+      return {
+        imagesToPdfExcluded: exists
+          ? state.imagesToPdfExcluded.filter((p) => p !== path)
+          : [...state.imagesToPdfExcluded, path],
+      };
+    });
+  },
+  setImagesToPdfIncludeAll: (includeAll: boolean) => {
+    const imgPaths = includeAll
+      ? []
+      : get()
+          .files.filter((f) => f.fileType === 'image')
+          .map((f) => f.path);
+    set({ imagesToPdfExcluded: imgPaths });
+  },
   imagesToPdfOrder: [] as string[],
   reorderImagesToPdf: (fromIdx: number, toIdx: number) => {
     const { files, imagesToPdfOrder } = get();
@@ -43,6 +62,7 @@ export const createImagesToPdfSlice = (set: StoreSet, get: StoreGet) => ({
       files,
       activePreviewIndex,
       imagesToPdfScope,
+      imagesToPdfExcluded,
       imagesToPdfOrder,
       imagesToPdfOptions,
       destinationConfig,
@@ -54,7 +74,8 @@ export const createImagesToPdfSlice = (set: StoreSet, get: StoreGet) => ({
     const imageFiles =
       imagesToPdfScope === 'current' && activeFile?.fileType === 'image'
         ? [activeFile]
-        : allImageFiles;
+        : allImageFiles.filter((f) => !imagesToPdfExcluded.includes(f.path));
+    if (imageFiles.length === 0) return false;
 
     const imgPaths = imageFiles.map((f) => f.path);
     const orderedPaths =

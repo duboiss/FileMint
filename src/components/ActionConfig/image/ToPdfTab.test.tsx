@@ -27,6 +27,7 @@ describe('ToPdfTab UI flows', () => {
       t: translations.fr,
       activePreviewIndex: 0,
       imagesToPdfScope: 'all',
+      imagesToPdfExcluded: [],
       imagesToPdfOrder: [],
       imagesToPdfOptions: {
         page_size: 'a4',
@@ -95,5 +96,20 @@ describe('ToPdfTab UI flows', () => {
     expect(ok).toBe(true);
     expect(useFileMintStore.getState().batchSummary?.total_items).toBe(1);
     expect(useFileMintStore.getState().batchSummary?.items[0].output_path).toBe('/tmp/a.png');
+  });
+
+  it('allows selecting specific images via checkboxes in Multiples mode', async () => {
+    render(<ToPdfTab />);
+
+    const checkboxA = screen.getByRole('checkbox', { name: /a\.png/i });
+    expect(checkboxA).toBeChecked();
+    fireEvent.click(checkboxA);
+    expect(checkboxA).not.toBeChecked();
+    expect(useFileMintStore.getState().imagesToPdfExcluded).toEqual(['/tmp/a.png']);
+
+    const ok = await useFileMintStore.getState().executeImagesToPdf();
+    expect(ok).toBe(true);
+    expect(useFileMintStore.getState().batchSummary?.total_items).toBe(1);
+    expect(useFileMintStore.getState().batchSummary?.items[0].output_path).toBe('/tmp/b.jpg');
   });
 });

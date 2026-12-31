@@ -513,7 +513,7 @@ export const en: TranslationDictionary = {
   imagesToPdfOrderLabel: 'Page order',
   imagesToPdfScopeLabel: 'Included images',
   imagesToPdfScopeCurrent: 'Current image',
-  imagesToPdfScopeAll: 'All',
+  imagesToPdfScopeAll: 'Multiple',
   imagesToPdfPageSizeLabel: 'Page size',
   imagesToPdfSizeFit: 'Fit image',
   imagesToPdfSizeLetter: 'US Letter',

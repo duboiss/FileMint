@@ -226,7 +226,6 @@ export interface TranslationDictionary {
   noChangesToCompare: string;
   noChangesToPerform: string;
   noChangesHelp: string;
-  optimizeWithQualityPreset: string;
   compressionExplanationNote: string;
   originalFileNoChanges: string;
   enlarge: string;

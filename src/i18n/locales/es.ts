@@ -218,7 +218,6 @@ export const es: TranslationDictionary = {
   noChangesToCompare: 'Sin cambios para comparar',
   noChangesToPerform: 'Sin cambios por realizar',
   noChangesHelp: 'No hay cambios seleccionados: activa la compresión o aplica un perfil para iniciar.',
-  optimizeWithQualityPreset: 'Optimizar (Perfil Calidad)',
   compressionExplanationNote: 'Incluso sin redimensionar, FileMint reduce el tamaño reconstruyendo las tablas internas y limpiando metadatos innecesarios.',
   originalFileNoChanges: 'Archivo original (sin cambios)',
   enlarge: 'Ampliar',

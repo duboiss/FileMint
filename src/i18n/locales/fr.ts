@@ -218,7 +218,6 @@ export const fr: TranslationDictionary = {
   noChangesToCompare: 'Aucun changement à comparer',
   noChangesToPerform: 'Aucun changement à effectuer',
   noChangesHelp: 'Aucun changement sélectionné : activez la compression ou appliquez un profil pour lancer le traitement.',
-  optimizeWithQualityPreset: 'Optimiser (Profil Qualité)',
   compressionExplanationNote: 'Même sans redimensionner, FileMint allège vos fichiers en reconstruisant la structure interne (tables d’encodage optimisées et nettoyage des métadonnées superflues).',
   originalFileNoChanges: "Fichier d'origine (aucun changement)",
   enlarge: 'Agrandir',

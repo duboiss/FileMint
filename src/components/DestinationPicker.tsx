@@ -145,7 +145,6 @@ export const DestinationPicker: React.FC = () => {
     batchRunning,
     language,
     t,
-    applyCustomProfile,
   } = useFileMintStore();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [confirmOverwriteModal, setConfirmOverwriteModal] = useState(false);
@@ -393,18 +392,6 @@ export const DestinationPicker: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {!canLaunch && files.length > 0 && pdfToolMode === 'compress' && !files.some((f) => f.fileType === 'pdf') && (
-            <button
-              type="button"
-              onClick={() => applyCustomProfile('preset_quality')}
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-mint-500/10 hover:bg-mint-500/20 text-mint-600 dark:text-mint-400 font-semibold text-xs transition-all cursor-pointer border border-mint-500/30 hover:scale-[1.02] active:scale-[0.98]"
-              title={t.optimizeWithQualityPreset}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-mint-500" />
-              <span>{t.optimizeWithQualityPreset}</span>
-            </button>
-          )}
-
           <button
             onClick={() => setShowAdvanced(!showAdvanced)}
             className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-2.5 sm:px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/40 transition-colors cursor-pointer shrink-0"

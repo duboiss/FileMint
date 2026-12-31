@@ -218,7 +218,6 @@ export const en: TranslationDictionary = {
   noChangesToCompare: 'No changes to compare',
   noChangesToPerform: 'No changes to perform',
   noChangesHelp: 'No changes selected: enable compression or apply a profile to start processing.',
-  optimizeWithQualityPreset: 'Optimize (Quality Profile)',
   compressionExplanationNote: 'Even without resizing, FileMint reduces file size by optimizing internal structure (encoding tables and stripping unnecessary metadata).',
   originalFileNoChanges: 'Original file (no changes)',
   enlarge: 'Enlarge',

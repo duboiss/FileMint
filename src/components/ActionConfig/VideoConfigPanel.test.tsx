@@ -104,4 +104,34 @@ describe('VideoConfigPanel UI & store flows', () => {
     expect(screen.getByRole('button', { name: /WebM \(VP9\)/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /MP4 \(AV1\)/i })).toBeDisabled();
   });
+
+  it('disables the settings sidebar while the active video is being processed', () => {
+    useFileMintStore.setState({
+      files: [
+        {
+          path: '/tmp/holiday.mp4',
+          name: 'holiday.mp4',
+          sizeBytes: 40_000_000,
+          fileType: 'video',
+          format: 'MP4',
+        },
+      ],
+      activePreviewIndex: 0,
+      batchRunning: true,
+      batchProgress: {
+        current_index: 0,
+        total_items: 1,
+        current_file: 'holiday.mp4',
+        success: true,
+        error_message: null,
+        saved_bytes: 0,
+        file_progress: 0.42,
+      },
+    });
+
+    render(<VideoConfigPanel />);
+    expect(screen.getByRole('button', { name: /MP4 \(H\.264\)/i })).toBeDisabled();
+    expect(screen.getByLabelText(translations.fr.videoStripAudio)).toBeDisabled();
+    expect(screen.getByRole('button', { name: '720p' })).toBeDisabled();
+  });
 });

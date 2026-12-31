@@ -2,7 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { useFileMintStore, formatFileSize, isTauriEnv } from '../../store/useFileMintStore';
 import { invoke } from '@tauri-apps/api/core';
 import type { VideoInfo } from '../../types';
-import { Film, Loader2, ExternalLink } from 'lucide-react';
+import { Film, Loader2, ExternalLink, StopCircle } from 'lucide-react';
+import type { VideoOutputFormat } from '../../types';
+
+const FORMAT_BADGE: Record<VideoOutputFormat, string> = {
+  mp4_h264: 'MP4 · H.264',
+  mp4_h265: 'MP4 · H.265',
+  webm_vp9: 'WebM · VP9',
+  mp4_av1: 'MP4 · AV1',
+};
 
 const formatDuration = (secs: number): string => {
   if (!secs || secs <= 0) return '—';
@@ -15,10 +23,27 @@ const formatDuration = (secs: number): string => {
 };
 
 export const VideoPreview: React.FC = () => {
-  const { files, activePreviewIndex, ffmpegStatus, language, t } = useFileMintStore();
+  const {
+    files,
+    activePreviewIndex,
+    videoOptions,
+    ffmpegStatus,
+    batchRunning,
+    batchProgress,
+    cancelBatch,
+    language,
+    t,
+  } = useFileMintStore();
   const activeFile = files[activePreviewIndex];
   const activeFilePath = activeFile?.path;
   const activeFileType = activeFile?.fileType;
+  const isProcessingThisVideo = Boolean(
+    batchRunning && activeFile && batchProgress?.current_file === activeFile.name
+  );
+  const progressPct =
+    isProcessingThisVideo && typeof batchProgress?.file_progress === 'number'
+      ? Math.min(99, Math.max(0, Math.round(batchProgress.file_progress * 100)))
+      : 0;
 
   const [info, setInfo] = useState<VideoInfo | null>(null);
   const [loading, setLoading] = useState(false);
@@ -65,7 +90,7 @@ export const VideoPreview: React.FC = () => {
           </span>
         </div>
         <span className="px-2 py-0.5 rounded-md bg-mint-500/15 text-mint-600 dark:text-mint-400 font-mono font-bold text-[10px] shrink-0">
-          MP4 · H.264
+          {FORMAT_BADGE[videoOptions.output_format] || 'MP4 · H.264'}
         </span>
       </div>
 
@@ -125,6 +150,42 @@ export const VideoPreview: React.FC = () => {
               <span className="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 block">
                 {info.has_audio ? t.videoAudioYes : t.videoAudioNo}
               </span>
+            </div>
+          </div>
+        )}
+
+        {/* Inline progress card (matches BatchProgress UI) when this video is encoding */}
+        {isProcessingThisVideo && (
+          <div className="max-w-xl w-full p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl space-y-4">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+              <div className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+                <Loader2 className="w-4 h-4 animate-spin text-mint-500 shrink-0" aria-hidden="true" />
+                <span>{t.processingTitle}</span>
+              </div>
+              <span className="font-mono font-bold text-mint-500">{progressPct}%</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuenow={progressPct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={t.progressLabel}
+              className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-700"
+            >
+              <div
+                className="h-full bg-gradient-to-r from-mint-500 to-emerald-400 rounded-full transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={cancelBatch}
+                className="px-4 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-red-500 text-slate-600 dark:text-slate-300 hover:text-red-500 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <StopCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t.cancelBatch}</span>
+              </button>
             </div>
           </div>
         )}

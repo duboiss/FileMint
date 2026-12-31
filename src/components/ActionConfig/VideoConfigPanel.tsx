@@ -12,13 +12,22 @@ const FORMAT_ENCODER: Record<VideoOutputFormat, string> = {
 
 export const VideoConfigPanel: React.FC = () => {
   const {
+    files,
+    activePreviewIndex,
     videoOptions,
     setVideoOptions,
     ffmpegStatus,
     checkFfmpegAvailability,
     setSettingsOpen,
+    batchRunning,
+    batchProgress,
     t,
   } = useFileMintStore();
+
+  const activeFile = files[activePreviewIndex];
+  const isProcessingThisVideo = Boolean(
+    batchRunning && activeFile && batchProgress?.current_file === activeFile.name
+  );
 
   useEffect(() => {
     if (!ffmpegStatus) {
@@ -121,6 +130,12 @@ export const VideoConfigPanel: React.FC = () => {
       )}
 
       {/* Output format (2x2 grid) */}
+      <fieldset
+        disabled={isProcessingThisVideo}
+        className={`space-y-4 min-w-0 border-0 p-0 m-0 ${
+          isProcessingThisVideo ? 'opacity-50 pointer-events-none select-none' : ''
+        }`}
+      >
       <div className="space-y-2">
         <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block px-0.5">
           {t.videoOutputFormatLabel}
@@ -241,6 +256,7 @@ export const VideoConfigPanel: React.FC = () => {
           <span className="block text-slate-500 dark:text-slate-400">{t.videoNoEstimateNote}</span>
         </div>
       </div>
+      </fieldset>
     </div>
   );
 };

@@ -142,6 +142,7 @@ export const DestinationPicker: React.FC = () => {
     pdfSplitAction,
     activePdfTotalPages,
     preview,
+    batchRunning,
     language,
     t,
     applyCustomProfile,
@@ -232,7 +233,7 @@ export const DestinationPicker: React.FC = () => {
   }
 
   const handleLaunch = () => {
-    if (!canLaunch) return;
+    if (!canLaunch || batchRunning) return;
     if (isPdfActive && pdfToolMode === 'organize') {
       executePdfOrganize();
       return;
@@ -415,13 +416,19 @@ export const DestinationPicker: React.FC = () => {
 
           <button
             onClick={handleLaunch}
-            disabled={!canLaunch}
+            disabled={!canLaunch || batchRunning}
             className={`px-4 sm:px-6 py-2.5 rounded-xl font-bold text-xs shadow-lg transition-all flex items-center gap-2 shrink-0 whitespace-nowrap ${
-              !canLaunch
+              !canLaunch || batchRunning
                 ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed shadow-none'
                 : 'bg-mint-500 hover:bg-mint-600 text-slate-950 shadow-mint-500/20 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
             }`}
-            title={!canLaunch ? (files.length > 0 ? t.noChangesHelp : t.noChangesToPerform) : undefined}
+            title={
+              batchRunning
+                ? t.batchAlreadyRunning
+                : !canLaunch
+                ? (files.length > 0 ? t.noChangesHelp : t.noChangesToPerform)
+                : undefined
+            }
           >
             {React.createElement(launchButtonIcon, {
               className: `w-4 h-4 ${!canLaunch ? 'text-slate-500 dark:text-slate-400' : 'text-slate-950'} ${

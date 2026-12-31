@@ -1,6 +1,6 @@
 import React from 'react';
 import { useFileMintStore, formatFileSize } from '../store/useFileMintStore';
-import { Loader2, StopCircle, HardDrive } from 'lucide-react';
+import { Loader2, StopCircle, HardDrive, FolderPlus } from 'lucide-react';
 
 export const BatchProgress: React.FC = () => {
   const { batchProgress, cancelBatch, files, t, language } = useFileMintStore();
@@ -15,8 +15,10 @@ export const BatchProgress: React.FC = () => {
     completed >= total
       ? 100
       : Math.min(99, Math.max(0, Math.round(((completed + fileProgress) / total) * 100)));
-  const displayIndex =
-    completed < total && fileProgress > 0 ? Math.min(total, completed + 1) : completed;
+
+  const handleContinueInBackground = () => {
+    useFileMintStore.setState({ screen: 'home' });
+  };
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-8 max-w-xl mx-auto w-full select-none">
@@ -37,7 +39,7 @@ export const BatchProgress: React.FC = () => {
           <div className="flex justify-between text-xs font-semibold">
             <span className="text-slate-500">{t.progressLabel}</span>
             <span className="font-mono text-mint-500">
-              {displayIndex} / {total} ({percentage}%)
+              {completed} / {total} ({percentage}%)
             </span>
           </div>
           <div
@@ -64,13 +66,25 @@ export const BatchProgress: React.FC = () => {
           </div>
         )}
 
-        <button
-          onClick={cancelBatch}
-          className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-red-500 text-slate-600 dark:text-slate-300 hover:text-red-500 text-xs font-semibold transition-colors flex items-center gap-2"
-        >
-          <StopCircle className="w-4 h-4" />
-          <span>{t.cancelBatch}</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleContinueInBackground}
+            className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-mint-500/60 text-slate-700 dark:text-slate-200 hover:text-mint-600 dark:hover:text-mint-400 text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <FolderPlus className="w-4 h-4" />
+            <span>{t.batchRunInBackground}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={cancelBatch}
+            className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-red-500 text-slate-600 dark:text-slate-300 hover:text-red-500 text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer"
+          >
+            <StopCircle className="w-4 h-4" />
+            <span>{t.cancelBatch}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

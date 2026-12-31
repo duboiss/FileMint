@@ -547,6 +547,9 @@ export const createFilesSlice = (
         });
         get().recordBatchCompletion(summary);
         set({ batchSummary: summary, batchRunning: false });
+        if (get().screen !== 'results') {
+          get().showAppToast(get().t.batchCompleted, undefined, 'success');
+        }
       } catch (err) {
         console.error('Erreur durant le traitement par lot :', err);
         set({ batchRunning: false });

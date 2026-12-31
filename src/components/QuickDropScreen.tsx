@@ -34,6 +34,8 @@ export const QuickDropScreen: React.FC = () => {
     quickDropImageProfileId,
     quickDropPdfAction,
     quickDropVideoProfile,
+    videoOptions,
+    setVideoOptions,
     ffmpegStatus,
     quickDropRunning,
     quickDropLastSummary,
@@ -357,11 +359,46 @@ export const QuickDropScreen: React.FC = () => {
           </div>
         )}
 
-        {/* Video MP4 profile card (shown when 'video') */}
+        {/* Video format & profile card (shown when 'video') */}
         {quickDropType === 'video' && (
           <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50 space-y-2.5 md:col-span-2">
             <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <Film className="w-3.5 h-3.5 text-mint-500" aria-hidden="true" />
+              <span>{t.videoOutputFormatLabel}</span>
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                { id: 'mp4_h264', label: 'MP4 (H.264)', encoder: 'libx264' },
+                { id: 'mp4_h265', label: 'MP4 (H.265)', encoder: 'libx265' },
+                { id: 'webm_vp9', label: 'WebM (VP9)', encoder: 'libvpx-vp9' },
+                { id: 'mp4_av1', label: 'MP4 (AV1)', encoder: 'libsvtav1' },
+              ] as const).map((vf) => {
+                const selected = videoOptions.output_format === vf.id;
+                const available =
+                  !ffmpegStatus?.encoders ||
+                  ffmpegStatus.encoders.length === 0 ||
+                  ffmpegStatus.encoders.includes(vf.encoder);
+                return (
+                  <button
+                    key={vf.id}
+                    type="button"
+                    disabled={!available}
+                    title={available ? vf.label : t.videoEncoderUnavailable}
+                    onClick={() => setVideoOptions({ output_format: vf.id })}
+                    className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all ${
+                      !available
+                        ? 'border-slate-200/60 dark:border-slate-800/60 text-slate-400 opacity-45 cursor-not-allowed'
+                        : selected
+                        ? 'border-mint-500 bg-mint-500/15 text-mint-700 dark:text-mint-300 shadow-sm cursor-pointer'
+                        : 'border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 cursor-pointer'
+                    }`}
+                  >
+                    {vf.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5 pt-1">
               <span>{t.quickDropVideoProfileLabel}</span>
             </span>
             <div className="flex flex-wrap gap-1.5">

@@ -20,6 +20,7 @@ export const createVideoSlice = (set: StoreSet, get: StoreGet) => ({
   ffmpegChecking: false,
 
   videoOptions: {
+    output_format: 'mp4_h264',
     profile: 'balanced',
     max_resolution: 'original',
     strip_audio: false,
@@ -58,6 +59,7 @@ export const createVideoSlice = (set: StoreSet, get: StoreGet) => ({
           ffprobe_path: null,
           version: null,
           source: null,
+          encoders: [],
         },
         ffmpegChecking: false,
       });
@@ -79,6 +81,7 @@ export const createVideoSlice = (set: StoreSet, get: StoreGet) => ({
           ffprobe_path: null,
           version: null,
           source: null,
+          encoders: [],
         },
         ffmpegChecking: false,
       });

@@ -385,7 +385,7 @@ impl BatchRunner {
                 };
                 let final_path = file_manager::resolve_output_path(
                     input_path,
-                    Some("mp4"),
+                    Some(options.output_format.extension()),
                     dest_config,
                     Some(&naming_ctx),
                 )?;

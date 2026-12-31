@@ -37,8 +37,40 @@ pub enum VideoMaxResolution {
     P480,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum VideoOutputFormat {
+    #[default]
+    Mp4H264,
+    Mp4H265,
+    WebmVp9,
+    Mp4Av1,
+}
+
+impl VideoOutputFormat {
+    pub fn extension(self) -> &'static str {
+        match self {
+            VideoOutputFormat::WebmVp9 => "webm",
+            VideoOutputFormat::Mp4H264 | VideoOutputFormat::Mp4H265 | VideoOutputFormat::Mp4Av1 => {
+                "mp4"
+            }
+        }
+    }
+
+    pub fn encoder_name(self) -> &'static str {
+        match self {
+            VideoOutputFormat::Mp4H264 => "libx264",
+            VideoOutputFormat::Mp4H265 => "libx265",
+            VideoOutputFormat::WebmVp9 => "libvpx-vp9",
+            VideoOutputFormat::Mp4Av1 => "libsvtav1",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VideoCompressionOptions {
+    #[serde(default)]
+    pub output_format: VideoOutputFormat,
     pub profile: VideoProfile,
     pub max_resolution: VideoMaxResolution,
     pub strip_audio: bool,
@@ -48,6 +80,7 @@ pub struct VideoCompressionOptions {
 impl Default for VideoCompressionOptions {
     fn default() -> Self {
         Self {
+            output_format: VideoOutputFormat::Mp4H264,
             profile: VideoProfile::Balanced,
             max_resolution: VideoMaxResolution::Original,
             strip_audio: false,
@@ -63,6 +96,8 @@ pub struct FfmpegStatus {
     pub ffprobe_path: Option<String>,
     pub version: Option<String>,
     pub source: Option<String>, // "custom" | "path" | "auto"
+    #[serde(default)]
+    pub encoders: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -84,6 +119,36 @@ fn configure_command(cmd: &mut Command) {
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
     let _ = cmd;
+}
+
+const KNOWN_VIDEO_ENCODERS: &[&str] = &["libx264", "libx265", "libvpx-vp9", "libsvtav1"];
+
+fn parse_available_encoders(stdout: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for line in stdout.lines() {
+        let trimmed = line.trim();
+        if !trimmed.starts_with('V') {
+            continue;
+        }
+        if let Some(name) = trimmed.split_whitespace().nth(1) {
+            if KNOWN_VIDEO_ENCODERS.contains(&name) && !found.iter().any(|e| e == name) {
+                found.push(name.to_string());
+            }
+        }
+    }
+    found
+}
+
+fn probe_video_encoders(ffmpeg_path: &Path) -> Vec<String> {
+    let mut cmd = Command::new(ffmpeg_path);
+    configure_command(&mut cmd);
+    let Ok(output) = cmd.arg("-hide_banner").arg("-encoders").output() else {
+        return Vec::new();
+    };
+    if !output.status.success() {
+        return Vec::new();
+    }
+    parse_available_encoders(&String::from_utf8_lossy(&output.stdout))
 }
 
 /// Derives `ffprobe` path adjacent to a resolved `ffmpeg` binary if it exists.
@@ -203,6 +268,7 @@ pub fn resolve_ffmpeg_binaries(custom_path: Option<&str>) -> FfmpegStatus {
                     ffprobe_path: ffprobe,
                     version: Some(version),
                     source: Some("custom".to_string()),
+                    encoders: probe_video_encoders(&candidate),
                 };
             }
         }
@@ -237,6 +303,7 @@ pub fn resolve_ffmpeg_binaries(custom_path: Option<&str>) -> FfmpegStatus {
             },
             version: Some(version),
             source: Some("path".to_string()),
+            encoders: probe_video_encoders(Path::new(path_bin)),
         };
     }
 
@@ -252,6 +319,7 @@ pub fn resolve_ffmpeg_binaries(custom_path: Option<&str>) -> FfmpegStatus {
                     ffprobe_path: ffprobe,
                     version: Some(version),
                     source: Some("auto".to_string()),
+                    encoders: probe_video_encoders(&candidate),
                 };
             }
         }
@@ -263,6 +331,7 @@ pub fn resolve_ffmpeg_binaries(custom_path: Option<&str>) -> FfmpegStatus {
         ffprobe_path: None,
         version: None,
         source: None,
+        encoders: Vec::new(),
     }
 }
 
@@ -402,19 +471,28 @@ pub fn get_video_info(input_path: &Path, custom_ffmpeg_path: Option<&str>) -> Re
     })
 }
 
-/// Builds deterministic FFmpeg CLI arguments for MP4 (H.264) compression.
-/// When `source_size_and_duration` is provided, adds a soft `-maxrate`/`-bufsize`
-/// ceiling derived from the source bitrate so already-compressed clips do not bloat.
-pub fn build_mp4_ffmpeg_args(
+/// Builds deterministic FFmpeg CLI arguments for all supported output formats
+/// (MP4 H.264, MP4 H.265/HEVC, WebM VP9, MP4 AV1). When `source_size_and_duration`
+/// is provided, adds a soft `-maxrate`/`-bufsize` ceiling derived from the source
+/// bitrate so already-compressed clips do not bloat.
+pub fn build_video_ffmpeg_args(
     input_path: &Path,
     output_path: &Path,
     options: &VideoCompressionOptions,
     source_size_and_duration: Option<(u64, f64)>,
 ) -> Vec<String> {
-    let (crf, preset, audio_kbps, max_bitrate_factor) = match options.profile {
-        VideoProfile::High => ("23", "medium", 128u64, 0.90f64),
-        VideoProfile::Balanced => ("26", "medium", 96u64, 0.70f64),
-        VideoProfile::Compact => ("30", "fast", 64u64, 0.45f64),
+    let audio_kbps: u64 = match (options.output_format, options.profile) {
+        (VideoOutputFormat::WebmVp9, VideoProfile::High) => 96,
+        (VideoOutputFormat::WebmVp9, VideoProfile::Balanced) => 80,
+        (VideoOutputFormat::WebmVp9, VideoProfile::Compact) => 64,
+        (_, VideoProfile::High) => 128,
+        (_, VideoProfile::Balanced) => 96,
+        (_, VideoProfile::Compact) => 64,
+    };
+    let max_bitrate_factor: f64 = match options.profile {
+        VideoProfile::High => 0.90,
+        VideoProfile::Balanced => 0.70,
+        VideoProfile::Compact => 0.45,
     };
 
     let mut args = vec![
@@ -426,15 +504,88 @@ pub fn build_mp4_ffmpeg_args(
         "pipe:1".to_string(),
         "-i".to_string(),
         input_path.to_string_lossy().to_string(),
-        "-c:v".to_string(),
-        "libx264".to_string(),
-        "-preset".to_string(),
-        preset.to_string(),
-        "-crf".to_string(),
-        crf.to_string(),
-        "-pix_fmt".to_string(),
-        "yuv420p".to_string(),
     ];
+
+    match options.output_format {
+        VideoOutputFormat::Mp4H264 => {
+            let (crf, preset) = match options.profile {
+                VideoProfile::High => ("23", "medium"),
+                VideoProfile::Balanced => ("26", "medium"),
+                VideoProfile::Compact => ("30", "fast"),
+            };
+            args.extend([
+                "-c:v".to_string(),
+                "libx264".to_string(),
+                "-preset".to_string(),
+                preset.to_string(),
+                "-crf".to_string(),
+                crf.to_string(),
+                "-pix_fmt".to_string(),
+                "yuv420p".to_string(),
+            ]);
+        }
+        VideoOutputFormat::Mp4H265 => {
+            let (crf, preset) = match options.profile {
+                VideoProfile::High => ("26", "medium"),
+                VideoProfile::Balanced => ("29", "medium"),
+                VideoProfile::Compact => ("33", "fast"),
+            };
+            args.extend([
+                "-c:v".to_string(),
+                "libx265".to_string(),
+                "-preset".to_string(),
+                preset.to_string(),
+                "-crf".to_string(),
+                crf.to_string(),
+                "-tag:v".to_string(),
+                "hvc1".to_string(),
+                "-x265-params".to_string(),
+                "log-level=error".to_string(),
+                "-pix_fmt".to_string(),
+                "yuv420p".to_string(),
+            ]);
+        }
+        VideoOutputFormat::WebmVp9 => {
+            let (crf, cpu_used) = match options.profile {
+                VideoProfile::High => ("31", "2"),
+                VideoProfile::Balanced => ("35", "3"),
+                VideoProfile::Compact => ("40", "4"),
+            };
+            args.extend([
+                "-c:v".to_string(),
+                "libvpx-vp9".to_string(),
+                "-b:v".to_string(),
+                "0".to_string(),
+                "-crf".to_string(),
+                crf.to_string(),
+                "-deadline".to_string(),
+                "good".to_string(),
+                "-cpu-used".to_string(),
+                cpu_used.to_string(),
+                "-row-mt".to_string(),
+                "1".to_string(),
+                "-pix_fmt".to_string(),
+                "yuv420p".to_string(),
+            ]);
+        }
+        VideoOutputFormat::Mp4Av1 => {
+            let (crf, preset) = match options.profile {
+                VideoProfile::High => ("30", "6"),
+                VideoProfile::Balanced => ("34", "7"),
+                VideoProfile::Compact => ("39", "8"),
+            };
+            args.extend([
+                "-c:v".to_string(),
+                "libsvtav1".to_string(),
+                "-preset".to_string(),
+                preset.to_string(),
+                "-crf".to_string(),
+                crf.to_string(),
+                "-pix_fmt".to_string(),
+                "yuv420p".to_string(),
+            ]);
+        }
+    }
 
     if let Some((orig_bytes, duration_secs)) = source_size_and_duration {
         if orig_bytes > 0 && duration_secs > 0.5 {
@@ -454,7 +605,7 @@ pub fn build_mp4_ffmpeg_args(
         }
     }
 
-    // Never upscale; enforce even dimensions required by H.264
+    // Never upscale; enforce even dimensions required by yuv420p codecs
     let max_height = match options.max_resolution {
         VideoMaxResolution::Original => None,
         VideoMaxResolution::P1080 => Some(1080),
@@ -473,6 +624,11 @@ pub fn build_mp4_ffmpeg_args(
 
     if options.strip_audio {
         args.push("-an".to_string());
+    } else if matches!(options.output_format, VideoOutputFormat::WebmVp9) {
+        args.push("-c:a".to_string());
+        args.push("libopus".to_string());
+        args.push("-b:a".to_string());
+        args.push(format!("{}k", audio_kbps));
     } else {
         args.push("-c:a".to_string());
         args.push("aac".to_string());
@@ -485,10 +641,18 @@ pub fn build_mp4_ffmpeg_args(
         args.push("-1".to_string());
     }
 
-    args.push("-movflags".to_string());
-    args.push("+faststart".to_string());
-    args.push("-f".to_string());
-    args.push("mp4".to_string());
+    match options.output_format {
+        VideoOutputFormat::WebmVp9 => {
+            args.push("-f".to_string());
+            args.push("webm".to_string());
+        }
+        _ => {
+            args.push("-movflags".to_string());
+            args.push("+faststart".to_string());
+            args.push("-f".to_string());
+            args.push("mp4".to_string());
+        }
+    }
     args.push(output_path.to_string_lossy().to_string());
     args
 }
@@ -523,7 +687,15 @@ where
         None
     };
 
-    let args = build_mp4_ffmpeg_args(input_path, output_temp_path, options, source_meta);
+    let required_encoder = options.output_format.encoder_name();
+    if !status.encoders.is_empty() && !status.encoders.iter().any(|e| e == required_encoder) {
+        return Err(anyhow!(
+            "Encodeur vidéo '{}' non disponible dans votre installation FFmpeg.",
+            required_encoder
+        ));
+    }
+
+    let args = build_video_ffmpeg_args(input_path, output_temp_path, options, source_meta);
     let mut cmd = Command::new(&ffmpeg_bin);
     configure_command(&mut cmd);
     let mut child = cmd
@@ -571,7 +743,12 @@ where
     let has_forced_edit = options.strip_audio
         || options.strip_metadata
         || !matches!(options.max_resolution, VideoMaxResolution::Original);
-    if is_mp4_input && !has_forced_edit && orig_size > 0 && final_size >= orig_size {
+    if matches!(options.output_format, VideoOutputFormat::Mp4H264)
+        && is_mp4_input
+        && !has_forced_edit
+        && orig_size > 0
+        && final_size >= orig_size
+    {
         std::fs::copy(input_path, output_temp_path)?;
         final_size = orig_size;
     }
@@ -606,14 +783,29 @@ mod tests {
     }
 
     #[test]
-    fn test_build_mp4_ffmpeg_args_respects_all_options() {
-        let input = Path::new("/tmp/clip.mov");
-        let output = Path::new("/tmp/clip.mp4");
+    fn test_parse_available_encoders() {
+        let sample = "\
+Encoders:
+ V....D libx264              libx264 H.264 / AVC
+ V....D libx265              libx265 H.265 / HEVC
+ V....D libvpx-vp9           libvpx VP9
+ A....D aac                  AAC (Advanced Audio Coding)
+";
+        let found = parse_available_encoders(sample);
+        assert_eq!(found, vec!["libx264", "libx265", "libvpx-vp9"]);
+    }
 
-        let compact_muted = build_mp4_ffmpeg_args(
+    #[test]
+    fn test_build_video_ffmpeg_args_all_formats() {
+        let input = Path::new("/tmp/clip.mov");
+        let output_mp4 = Path::new("/tmp/clip.mp4");
+        let output_webm = Path::new("/tmp/clip.webm");
+
+        let compact_muted = build_video_ffmpeg_args(
             input,
-            output,
+            output_mp4,
             &VideoCompressionOptions {
+                output_format: VideoOutputFormat::Mp4H264,
                 profile: VideoProfile::Compact,
                 max_resolution: VideoMaxResolution::P720,
                 strip_audio: true,
@@ -629,10 +821,11 @@ mod tests {
         assert!(compact_muted.contains(&"+faststart".to_string()));
         assert!(compact_muted.iter().any(|a| a.contains("720")));
 
-        let high_audio = build_mp4_ffmpeg_args(
+        let hevc = build_video_ffmpeg_args(
             input,
-            output,
+            output_mp4,
             &VideoCompressionOptions {
+                output_format: VideoOutputFormat::Mp4H265,
                 profile: VideoProfile::High,
                 max_resolution: VideoMaxResolution::Original,
                 strip_audio: false,
@@ -640,10 +833,43 @@ mod tests {
             },
             None,
         );
-        assert!(high_audio.contains(&"23".to_string()));
-        assert!(high_audio.contains(&"aac".to_string()));
-        assert!(!high_audio.contains(&"-maxrate".to_string()));
-        assert!(!high_audio.contains(&"-an".to_string()));
-        assert!(!high_audio.contains(&"-map_metadata".to_string()));
+        assert!(hevc.contains(&"libx265".to_string()));
+        assert!(hevc.contains(&"hvc1".to_string()));
+        assert!(hevc.contains(&"aac".to_string()));
+        assert!(!hevc.contains(&"-an".to_string()));
+
+        let vp9 = build_video_ffmpeg_args(
+            input,
+            output_webm,
+            &VideoCompressionOptions {
+                output_format: VideoOutputFormat::WebmVp9,
+                profile: VideoProfile::Balanced,
+                max_resolution: VideoMaxResolution::P1080,
+                strip_audio: false,
+                strip_metadata: true,
+            },
+            Some((20_000_000, 30.0)),
+        );
+        assert!(vp9.contains(&"libvpx-vp9".to_string()));
+        assert!(vp9.contains(&"libopus".to_string()));
+        assert!(vp9.contains(&"webm".to_string()));
+        assert!(vp9.contains(&"-row-mt".to_string()));
+        assert!(!vp9.contains(&"+faststart".to_string()));
+
+        let av1 = build_video_ffmpeg_args(
+            input,
+            output_mp4,
+            &VideoCompressionOptions {
+                output_format: VideoOutputFormat::Mp4Av1,
+                profile: VideoProfile::Compact,
+                max_resolution: VideoMaxResolution::Original,
+                strip_audio: true,
+                strip_metadata: true,
+            },
+            None,
+        );
+        assert!(av1.contains(&"libsvtav1".to_string()));
+        assert!(av1.contains(&"39".to_string()));
+        assert!(av1.contains(&"-an".to_string()));
     }
 }

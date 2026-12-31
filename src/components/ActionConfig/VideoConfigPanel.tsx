@@ -1,7 +1,14 @@
 import React, { useEffect } from 'react';
 import { useFileMintStore } from '../../store/useFileMintStore';
-import type { VideoMaxResolution, VideoProfile } from '../../types';
+import type { VideoMaxResolution, VideoOutputFormat, VideoProfile } from '../../types';
 import { Film, VolumeX, Eraser, Info, ExternalLink, AlertTriangle } from 'lucide-react';
+
+const FORMAT_ENCODER: Record<VideoOutputFormat, string> = {
+  mp4_h264: 'libx264',
+  mp4_h265: 'libx265',
+  webm_vp9: 'libvpx-vp9',
+  mp4_av1: 'libsvtav1',
+};
 
 export const VideoConfigPanel: React.FC = () => {
   const {
@@ -18,6 +25,41 @@ export const VideoConfigPanel: React.FC = () => {
       checkFfmpegAvailability();
     }
   }, [ffmpegStatus, checkFfmpegAvailability]);
+
+  const formats: Array<{ id: VideoOutputFormat; title: string; desc: string; hint: string }> = [
+    {
+      id: 'mp4_h264',
+      title: 'MP4 (H.264)',
+      desc: t.videoFormatH264Desc,
+      hint: 'MP4 (H.264 + AAC)',
+    },
+    {
+      id: 'mp4_h265',
+      title: 'MP4 (H.265)',
+      desc: t.videoFormatH265Desc,
+      hint: 'MP4 (HEVC / hvc1 + AAC)',
+    },
+    {
+      id: 'webm_vp9',
+      title: 'WebM (VP9)',
+      desc: t.videoFormatVp9Desc,
+      hint: 'WebM (VP9 + Opus)',
+    },
+    {
+      id: 'mp4_av1',
+      title: 'MP4 (AV1)',
+      desc: t.videoFormatAv1Desc,
+      hint: 'MP4 (SVT-AV1 + AAC)',
+    },
+  ];
+
+  const isEncoderAvailable = (formatId: VideoOutputFormat) => {
+    const list = ffmpegStatus?.encoders;
+    if (!list || list.length === 0) return true;
+    return list.includes(FORMAT_ENCODER[formatId]);
+  };
+
+  const activeFormatInfo = formats.find((f) => f.id === videoOptions.output_format) || formats[0];
 
   const profiles: Array<{ id: VideoProfile; title: string; desc: string }> = [
     { id: 'high', title: t.videoProfileHigh, desc: t.videoProfileHighDesc },
@@ -77,6 +119,42 @@ export const VideoConfigPanel: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Output format (2x2 grid) */}
+      <div className="space-y-2">
+        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block px-0.5">
+          {t.videoOutputFormatLabel}
+        </span>
+        <div className="grid grid-cols-2 gap-1.5">
+          {formats.map((f) => {
+            const active = videoOptions.output_format === f.id;
+            const available = isEncoderAvailable(f.id);
+            return (
+              <button
+                key={f.id}
+                type="button"
+                disabled={!available}
+                title={available ? f.desc : t.videoEncoderUnavailable}
+                onClick={() => setVideoOptions({ output_format: f.id })}
+                className={`p-2.5 rounded-2xl border text-left transition-all ${
+                  !available
+                    ? 'border-slate-200/60 dark:border-slate-800/60 bg-slate-100/50 dark:bg-slate-900/30 opacity-45 cursor-not-allowed'
+                    : active
+                    ? 'border-mint-500 bg-mint-500/10 ring-1 ring-mint-500/30 cursor-pointer'
+                    : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
+                }`}
+              >
+                <span className="font-bold text-slate-800 dark:text-slate-100 block text-[11px]">
+                  {f.title}
+                </span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5 leading-tight">
+                  {available ? f.desc : t.videoEncoderUnavailable}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Quality profiles */}
       <div className="space-y-2">
@@ -159,7 +237,7 @@ export const VideoConfigPanel: React.FC = () => {
       <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/60 text-[11px] text-slate-600 dark:text-slate-300 flex items-start gap-2 leading-snug">
         <Info className="w-4 h-4 text-mint-500 shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
-          <span className="block font-semibold">{t.videoOutputFormatHint}</span>
+          <span className="block font-semibold">{activeFormatInfo.hint}</span>
           <span className="block text-slate-500 dark:text-slate-400">{t.videoNoEstimateNote}</span>
         </div>
       </div>

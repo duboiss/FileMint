@@ -654,6 +654,12 @@ export interface TranslationDictionary {
   // Video compression (FFmpeg MP4 H.264)
   videoTitle: string;
   videoSubtitle: string;
+  videoOutputFormatLabel: string;
+  videoFormatH264Desc: string;
+  videoFormatH265Desc: string;
+  videoFormatVp9Desc: string;
+  videoFormatAv1Desc: string;
+  videoEncoderUnavailable: string;
   videoProfileLabel: string;
   videoProfileHigh: string;
   videoProfileHighDesc: string;

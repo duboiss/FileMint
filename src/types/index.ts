@@ -134,10 +134,12 @@ export type PdfSecurityTabMode = 'password' | 'metadata';
 export type QuickDropFileType = 'image' | 'pdf' | 'video';
 export type QuickDropPdfAction = 'Readable' | 'Balanced' | 'Compact' | 'metadata_strip' | 'watermark';
 
+export type VideoOutputFormat = 'mp4_h264' | 'mp4_h265' | 'webm_vp9' | 'mp4_av1';
 export type VideoProfile = 'high' | 'balanced' | 'compact';
 export type VideoMaxResolution = 'original' | 'p1080' | 'p720' | 'p480';
 
 export interface VideoCompressionOptions {
+  output_format: VideoOutputFormat;
   profile: VideoProfile;
   max_resolution: VideoMaxResolution;
   strip_audio: boolean;
@@ -150,6 +152,7 @@ export interface FfmpegStatus {
   ffprobe_path: string | null;
   version: string | null;
   source: string | null;
+  encoders?: string[];
 }
 
 export interface VideoInfo {

@@ -89,17 +89,12 @@ export const FileList: React.FC = () => {
                 {file.name}
               </span>
               {isProcessingThisFile ? (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    useFileMintStore.setState({ screen: 'results' });
-                  }}
+                <span
                   title={t.processingTitle}
-                  className="text-[10px] px-1.5 py-0.5 rounded-md bg-mint-500/20 text-mint-600 dark:text-mint-400 font-mono font-bold hover:bg-mint-500/30 transition-colors cursor-pointer"
+                  className="text-[10px] px-1.5 py-0.5 rounded-md bg-mint-500/20 text-mint-600 dark:text-mint-400 font-mono font-bold"
                 >
                   {filePct !== null ? `${filePct}%` : '…'}
-                </button>
+                </span>
               ) : (
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
                   {formatFileSize(file.sizeBytes, language)}

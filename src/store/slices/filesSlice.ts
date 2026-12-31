@@ -472,18 +472,20 @@ export const createFilesSlice = (
         return;
       }
 
+      const processedPaths = new Set(files.map((f) => f.path));
+
       set({
         batchRunning: true,
         batchProgress: {
           current_index: 0,
           total_items: files.length,
-          current_file: 'Démarrage...',
+          current_file: files[0]?.name || '',
           success: true,
           error_message: null,
           saved_bytes: 0,
+          file_progress: 0,
         },
         batchSummary: null,
-        screen: 'results',
       });
 
       if (!isTauriEnv()) {
@@ -520,10 +522,19 @@ export const createFilesSlice = (
           })),
         };
         get().recordBatchCompletion(mockSummary);
+        const curr = get();
+        const stillOnProcessed =
+          curr.screen === 'config' &&
+          Boolean(curr.files[curr.activePreviewIndex]) &&
+          processedPaths.has(curr.files[curr.activePreviewIndex].path);
         set({
           batchRunning: false,
           batchSummary: mockSummary,
+          ...(stillOnProcessed ? { screen: 'results' as const } : {}),
         });
+        if (!stillOnProcessed && curr.screen !== 'results') {
+          get().showAppToast(curr.t.batchCompleted, undefined, 'success');
+        }
         return;
       }
 
@@ -554,9 +565,18 @@ export const createFilesSlice = (
           },
         });
         get().recordBatchCompletion(summary);
-        set({ batchSummary: summary, batchRunning: false });
-        if (get().screen !== 'results') {
-          get().showAppToast(get().t.batchCompleted, undefined, 'success');
+        const curr = get();
+        const stillOnProcessed =
+          curr.screen === 'config' &&
+          Boolean(curr.files[curr.activePreviewIndex]) &&
+          processedPaths.has(curr.files[curr.activePreviewIndex].path);
+        set({
+          batchSummary: summary,
+          batchRunning: false,
+          ...(stillOnProcessed ? { screen: 'results' as const } : {}),
+        });
+        if (!stillOnProcessed && curr.screen !== 'results') {
+          get().showAppToast(curr.t.batchCompleted, undefined, 'success');
         }
       } catch (err) {
         console.error('Erreur durant le traitement par lot :', err);

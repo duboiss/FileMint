@@ -25,9 +25,6 @@ const SideBySidePreview = lazy(() =>
 const VideoPreview = lazy(() =>
   import('./components/LivePreview/VideoPreview').then((m) => ({ default: m.VideoPreview }))
 );
-const BatchProgress = lazy(() =>
-  import('./components/BatchProgress').then((m) => ({ default: m.BatchProgress }))
-);
 const ResultsSummary = lazy(() =>
   import('./components/ResultsSummary').then((m) => ({ default: m.ResultsSummary }))
 );
@@ -46,7 +43,6 @@ export const App: React.FC = () => {
     screen,
     files,
     activePreviewIndex,
-    batchRunning,
     settingsOpen,
     showWelcomeModal,
     watchToastVisible,
@@ -315,7 +311,7 @@ export const App: React.FC = () => {
         {screen === 'results' && (
           <div className="flex-1 flex flex-col overflow-hidden">
             <Suspense fallback={null}>
-              {batchRunning ? <BatchProgress /> : <ResultsSummary />}
+              <ResultsSummary />
             </Suspense>
           </div>
         )}

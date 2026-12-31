@@ -349,7 +349,6 @@ export interface TranslationDictionary {
   // Batch Progress & Summary
   processingTitle: string;
   cancelBatch: string;
-  batchRunInBackground: string;
   batchViewResultsPill: string;
   batchAlreadyRunning: string;
   cancelling: string;

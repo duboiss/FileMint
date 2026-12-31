@@ -4,6 +4,18 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.77](https://github.com/duboiss/FileMint/compare/v1.7.76...v1.7.77) - 2026-12-31
+
+### Added
+
+- [feat(batch): isolate image, PDF, and video batches with per-type cancel](https://github.com/duboiss/FileMint/commit/dc52c761eed86f1ef17c74f147a1aaf524540c48)
+
+### Fixed
+
+- [fix(ui): anchor config-screen toasts below preview toolbar to clear progress card](https://github.com/duboiss/FileMint/commit/e75c5ea2c8e5477e0ef13deed1c76a10222ef997)
+- [fix(ui): keep open files instead of returning to home and isolate concurrent batch progress](https://github.com/duboiss/FileMint/commit/21766eb69c95d4beb8f5ab02954a6231b486198d)
+- [fix(ui): show toast only when a single image finishes processing](https://github.com/duboiss/FileMint/commit/a4e5c353411cb674ff541cc49825b13e8f4e167f)
+
 ## [1.7.76](https://github.com/duboiss/FileMint/compare/v1.7.75...v1.7.76) - 2026-12-31
 
 ### Added

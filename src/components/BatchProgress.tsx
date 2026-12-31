@@ -17,7 +17,7 @@ export const BatchProgress: React.FC = () => {
       : Math.min(99, Math.max(0, Math.round(((completed + fileProgress) / total) * 100)));
 
   const handleContinueInBackground = () => {
-    useFileMintStore.setState({ screen: 'home' });
+    useFileMintStore.setState({ screen: files.length > 0 ? 'config' : 'home' });
   };
 
   return (

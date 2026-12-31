@@ -96,6 +96,14 @@ export const createFilesSlice = (
         const existingPaths = new Set(currentFiles.map((f) => f.path));
         const filteredNew = newFiles.filter((f) => !existingPaths.has(f.path));
         if (filteredNew.length === 0) {
+          // If the user re-opened an already-queued file while viewing another screen
+          // (e.g. during a background batch), jump back to config on that file instead of dead-ending.
+          const firstMatchIdx = currentFiles.findIndex((f) => newFiles.some((nf) => nf.path === f.path));
+          if (get().screen !== 'config' && firstMatchIdx >= 0) {
+            set({ screen: 'config', activePreviewIndex: firstMatchIdx });
+            await get().refreshPreview();
+            return;
+          }
           get().showAppToast(get().t.duplicateFilesAlert, undefined, 'info');
           return;
         }

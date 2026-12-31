@@ -1,5 +1,6 @@
-import React, { Suspense, lazy, useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useFileMintStore, formatFileSize, hasActiveImageChanges } from '../../store/useFileMintStore';
+import { computeFittedSize, useElementSize } from './previewFit';
 import {
   Loader2,
   ArrowRight,
@@ -45,6 +46,9 @@ export const SideBySidePreview: React.FC = () => {
   const [splitPos, setSplitPos] = useState<number>(50);
   const [isLargeModalOpen, setIsLargeModalOpen] = useState(false);
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const [origNat, setOrigNat] = useState<{ src: string; w: number; h: number } | null>(null);
+  const [resultNat, setResultNat] = useState<{ src: string; w: number; h: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setZoomLevel(1);
@@ -93,6 +97,12 @@ export const SideBySidePreview: React.FC = () => {
   };
 
   const isPdf = activeFile?.fileType === 'pdf';
+  const isImageStageActive = Boolean(
+    activeFile &&
+      !((isPdf && pdfToolMode === 'watermark') || (!isPdf && activeImageTab === 'watermark')) &&
+      !(isPdf && (pdfToolMode === 'organize' || pdfToolMode === 'split' || pdfToolMode === 'to_image'))
+  );
+  const stageSize = useElementSize(stageRef, isImageStageActive);
 
   // Fast preliminary estimate for PDFs: ONLY used if target_size_kb is explicitly requested.
   // We NEVER invent an arbitrary hardcoded percentage (e.g. -45%) while loading because CAD/vector
@@ -160,6 +170,48 @@ export const SideBySidePreview: React.FC = () => {
     (isPdf
       ? pdfToolMode === 'compress'
       : (hasSizeChange || Boolean(imageOptions.target_size_kb && imageOptions.compress !== false)))
+  );
+
+  const origSrc = preview?.original_data_url || preview?.data_url || '';
+  const resultSrc = preview?.data_url || '';
+  const origW =
+    (origNat?.src === origSrc && origNat.w) ||
+    activeFile.width ||
+    preview?.original_width ||
+    0;
+  const origH =
+    (origNat?.src === origSrc && origNat.h) ||
+    activeFile.height ||
+    preview?.original_height ||
+    0;
+  const resultW =
+    (resultNat?.src === resultSrc && resultNat.w) ||
+    preview?.new_width ||
+    origW ||
+    0;
+  const resultH =
+    (resultNat?.src === resultSrc && resultNat.h) ||
+    preview?.new_height ||
+    origH ||
+    0;
+
+  const sideGap = stageSize.width >= 640 ? 20 : 12;
+  const colMaxW = Math.max(0, Math.floor((stageSize.width - sideGap - 4) / 2));
+  const fullMaxW = Math.max(0, Math.floor(stageSize.width - 4));
+  const fullMaxH = Math.max(0, Math.floor(stageSize.height - 4));
+
+  const sideOrigBox = computeFittedSize(origW, origH, colMaxW, fullMaxH);
+  const sideResultBox = computeFittedSize(resultW, resultH, colMaxW, fullMaxH);
+  const singleBox = computeFittedSize(resultW, resultH, fullMaxW, fullMaxH);
+  const splitBox = computeFittedSize(origW || resultW, origH || resultH, fullMaxW, fullMaxH);
+  const dimensionsChanged = Boolean(
+    !isPdf &&
+      preview?.original_width &&
+      preview?.original_height &&
+      preview?.new_width &&
+      preview?.new_height &&
+      (preview.new_width !== preview.original_width ||
+        preview.new_height !== preview.original_height)
   );
 
   // Dynamic preview rendering (Images and PDF Page 1)
@@ -380,11 +432,12 @@ export const SideBySidePreview: React.FC = () => {
           </div>
         )}
 
+        <div ref={stageRef} className="w-full h-full min-w-0 min-h-0 flex items-center justify-center">
         {preview?.data_url ? (
           viewMode === 'sideBySide' && hasChanges ? (
-            /* True Side-by-side mode: Two cards */
+            /* True Side-by-side mode: Two evenly fitted cards (no clipping, readable at any resize %) */
             <div
-              className="flex items-center justify-center gap-3 sm:gap-5 max-h-full max-w-full min-h-0 min-w-0 my-auto py-2"
+              className="flex items-center justify-center gap-3 sm:gap-5 w-full h-full min-h-0 min-w-0"
               style={{
                 transform: zoomLevel !== 1 ? `scale(${zoomLevel})` : undefined,
                 transformOrigin: 'center',
@@ -394,54 +447,89 @@ export const SideBySidePreview: React.FC = () => {
               {/* Initial Card */}
               <div
                 onClick={() => setIsLargeModalOpen(true)}
-                className="group relative inline-block border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl select-none cursor-zoom-in hover:border-mint-500/60 transition-all max-h-full max-w-[49%] touch-none bg-slate-950/20"
+                className="group relative shrink-0 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl select-none cursor-zoom-in hover:border-mint-500/60 transition-colors touch-none bg-slate-950/20"
+                style={
+                  sideOrigBox
+                    ? { width: sideOrigBox.width, height: sideOrigBox.height }
+                    : { maxHeight: '100%', maxWidth: 'calc(50% - 10px)' }
+                }
                 title={t.clickToEnlarge}
               >
-                <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none border border-white/10 shadow-lg flex items-center gap-1">
+                <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none border border-white/10 shadow-lg flex items-center gap-1 max-w-[calc(100%-24px)] truncate">
                   <span>{t.initial}</span>
-                  {isPdf && <span className="text-slate-500 dark:text-slate-400 text-[9px]">({t.pdfPage1Preview})</span>}
+                  {dimensionsChanged && activeFile.width && activeFile.height && (
+                    <span className="font-mono font-normal opacity-80">
+                      ({activeFile.width}×{activeFile.height})
+                    </span>
+                  )}
+                  {isPdf && <span className="text-slate-300 text-[9px]">({t.pdfPage1Preview})</span>}
                 </div>
                 <img
-                  src={preview.original_data_url || preview.data_url}
+                  src={origSrc}
                   alt={t.initial}
                   draggable={false}
-                  className="max-h-full max-w-full w-auto h-auto object-contain block rounded-3xl pointer-events-none select-none"
-                  style={{
-                    maxHeight: 'min(560px, calc(100vh - 380px))',
-                    maxWidth: 'min(530px, calc(50vw - 250px))',
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                      setOrigNat({ src: origSrc, w: img.naturalWidth, h: img.naturalHeight });
+                    }
                   }}
+                  className={
+                    sideOrigBox
+                      ? 'w-full h-full object-contain block rounded-3xl pointer-events-none select-none'
+                      : 'max-h-full max-w-full w-auto h-auto object-contain block rounded-3xl pointer-events-none select-none'
+                  }
                 />
               </div>
 
               {/* Result Card */}
               <div
                 onClick={() => setIsLargeModalOpen(true)}
-                className="group relative inline-block border border-mint-500/30 dark:border-mint-500/30 rounded-3xl overflow-hidden shadow-2xl select-none cursor-zoom-in hover:border-mint-500/80 transition-all max-h-full max-w-[49%] touch-none bg-slate-950/20"
+                className="group relative shrink-0 border border-mint-500/30 dark:border-mint-500/30 rounded-3xl overflow-hidden shadow-2xl select-none cursor-zoom-in hover:border-mint-500/80 transition-colors touch-none bg-slate-950/20"
+                style={
+                  sideResultBox
+                    ? { width: sideResultBox.width, height: sideResultBox.height }
+                    : { maxHeight: '100%', maxWidth: 'calc(50% - 10px)' }
+                }
                 title={t.clickToEnlarge}
               >
-                <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-mint-500/90 text-slate-950 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none shadow-lg flex items-center gap-1">
+                <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-mint-500/90 text-slate-950 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none shadow-lg flex items-center gap-1 max-w-[calc(100%-24px)] truncate">
                   <span>{t.result}</span>
+                  {dimensionsChanged && preview.new_width && preview.new_height && (
+                    <span className="font-mono font-normal opacity-80">
+                      ({preview.new_width}×{preview.new_height})
+                    </span>
+                  )}
                   {isPdf && <span className="text-slate-800 text-[9px]">({t.pdfPage1Preview})</span>}
                 </div>
                 <img
-                  src={preview.data_url}
+                  src={resultSrc}
                   alt={t.result}
                   draggable={false}
-                  className="max-h-full max-w-full w-auto h-auto object-contain block rounded-3xl pointer-events-none select-none"
-                  style={{
-                    maxHeight: 'min(560px, calc(100vh - 380px))',
-                    maxWidth: 'min(530px, calc(50vw - 250px))',
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                      setResultNat({ src: resultSrc, w: img.naturalWidth, h: img.naturalHeight });
+                    }
                   }}
+                  className={
+                    sideResultBox
+                      ? 'w-full h-full object-contain block rounded-3xl pointer-events-none select-none'
+                      : 'max-h-full max-w-full w-auto h-auto object-contain block rounded-3xl pointer-events-none select-none'
+                  }
                 />
               </div>
             </div>
           ) : !hasChanges ? (
             /* Single Image centered (no changes to compare) */
-            <div className="flex items-center justify-center max-h-full max-w-full min-h-0 min-w-0 my-auto py-2">
+            <div className="flex items-center justify-center w-full h-full min-h-0 min-w-0">
               <div
                 onClick={() => setIsLargeModalOpen(true)}
-                className="group relative inline-block border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl select-none cursor-zoom-in hover:border-mint-500/60 transition-all max-h-full max-w-full touch-none"
+                className="group relative shrink-0 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl select-none cursor-zoom-in hover:border-mint-500/60 transition-colors touch-none"
                 style={{
+                  ...(singleBox
+                    ? { width: singleBox.width, height: singleBox.height }
+                    : { maxHeight: '100%', maxWidth: '100%' }),
                   transform: zoomLevel !== 1 ? `scale(${zoomLevel})` : undefined,
                   transformOrigin: 'center',
                   transition: 'transform 0.15s ease-out',
@@ -449,21 +537,27 @@ export const SideBySidePreview: React.FC = () => {
                 title={t.clickToEnlarge}
               >
                 <img
-                  src={preview.data_url}
+                  src={resultSrc}
                   alt={t.result}
                   draggable={false}
-                  className="max-h-full max-w-full w-auto h-auto object-contain block rounded-3xl pointer-events-none select-none"
-                  style={{
-                    maxHeight: 'min(560px, calc(100vh - 380px))',
-                    maxWidth: 'min(1100px, calc(100vw - 440px))',
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                      setResultNat({ src: resultSrc, w: img.naturalWidth, h: img.naturalHeight });
+                    }
                   }}
+                  className={
+                    singleBox
+                      ? 'w-full h-full object-contain block rounded-3xl pointer-events-none select-none'
+                      : 'max-h-full max-w-full w-auto h-auto object-contain block rounded-3xl pointer-events-none select-none'
+                  }
                 />
               </div>
             </div>
           ) : (
             /* Split slider comparison mode */
             <div
-              className="relative max-h-full max-w-full flex items-center justify-center min-h-0 min-w-0 my-auto py-2"
+              className="relative w-full h-full flex items-center justify-center min-h-0 min-w-0"
               style={{
                 transform: zoomLevel !== 1 ? `scale(${zoomLevel})` : undefined,
                 transformOrigin: 'center',
@@ -475,12 +569,17 @@ export const SideBySidePreview: React.FC = () => {
                 onPointerMove={handleSplitPointerMove}
                 onPointerUp={handleSplitPointerUp}
                 onPointerCancel={() => setIsDraggingSplit(false)}
-                className="relative inline-block border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl select-none cursor-ew-resize group max-h-full max-w-full touch-none"
+                className="relative shrink-0 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-2xl select-none cursor-ew-resize group touch-none bg-slate-950/20"
+                style={
+                  splitBox
+                    ? { width: splitBox.width, height: splitBox.height }
+                    : { maxHeight: '100%', maxWidth: '100%' }
+                }
               >
                 {/* Badges for split comparison */}
                 <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none border border-white/10 shadow-lg flex items-center gap-1">
                   <span>{t.initial}</span>
-                  {isPdf && <span className="text-slate-500 dark:text-slate-400 text-[9px]">({t.pdfPage1Preview})</span>}
+                  {isPdf && <span className="text-slate-300 text-[9px]">({t.pdfPage1Preview})</span>}
                 </div>
                 <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-mint-500/90 text-slate-950 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none shadow-lg flex items-center gap-1">
                   <span>{t.result}</span>
@@ -489,14 +588,20 @@ export const SideBySidePreview: React.FC = () => {
 
                 {/* Base Result Image */}
                 <img
-                  src={preview.data_url}
+                  src={resultSrc}
                   alt={t.result}
                   draggable={false}
-                  className="max-h-full max-w-full w-auto h-auto object-contain block rounded-3xl pointer-events-none select-none"
-                  style={{
-                    maxHeight: 'min(560px, calc(100vh - 380px))',
-                    maxWidth: 'min(1100px, calc(100vw - 440px))',
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                      setResultNat({ src: resultSrc, w: img.naturalWidth, h: img.naturalHeight });
+                    }
                   }}
+                  className={
+                    splitBox
+                      ? 'w-full h-full object-contain block rounded-3xl pointer-events-none select-none'
+                      : 'max-h-full max-w-full w-auto h-auto object-contain block rounded-3xl pointer-events-none select-none'
+                  }
                 />
 
                 {/* Clipped Initial Image on top */}
@@ -507,14 +612,16 @@ export const SideBySidePreview: React.FC = () => {
                   }}
                 >
                   <img
-                    src={preview.original_data_url || preview.data_url}
+                    src={origSrc}
                     alt={t.initial}
                     draggable={false}
-                    className="w-full h-full object-contain block pointer-events-none select-none"
-                    style={{
-                      maxHeight: 'min(560px, calc(100vh - 380px))',
-                      maxWidth: 'min(1100px, calc(100vw - 440px))',
+                    onLoad={(e) => {
+                      const img = e.currentTarget;
+                      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                        setOrigNat({ src: origSrc, w: img.naturalWidth, h: img.naturalHeight });
+                      }
                     }}
+                    className="w-full h-full object-contain block pointer-events-none select-none"
                   />
                 </div>
 
@@ -546,6 +653,7 @@ export const SideBySidePreview: React.FC = () => {
             {previewLoading ? t.previewLoading : t.previewUnavailable}
           </div>
         )}
+        </div>
       </div>
 
       {isLargeModalOpen && (

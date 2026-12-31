@@ -18,6 +18,7 @@ import {
 import { LoupeLens } from './LoupeLens';
 import { PreviewFooter } from './largePreview/PreviewFooter';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { computeFittedSize, useElementSize } from './previewFit';
 
 interface LargePreviewModalProps {
   isOpen: boolean;
@@ -105,8 +106,12 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
   } | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [origNat, setOrigNat] = useState<{ src: string; w: number; h: number } | null>(null);
+  const [resultNat, setResultNat] = useState<{ src: string; w: number; h: number } | null>(null);
   useFocusTrap(dialogRef, isOpen && Boolean(activeFile));
+  const stageSize = useElementSize(stageRef, isOpen && Boolean(activeFile));
 
   const updateSplitPosition = (clientX: number, target: HTMLElement) => {
     const rect = target.getBoundingClientRect();
@@ -187,6 +192,39 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
   }, [isOpen, onClose, setImageOptions, isLoupeActive, canAdjustQuality]);
 
   if (!isOpen || !activeFile) return null;
+
+  const origSrc = currentPreview?.original_data_url || currentPreview?.data_url || '';
+  const resultSrc = currentPreview?.data_url || '';
+  const origW =
+    (origNat?.src === origSrc && origNat.w) ||
+    activeFile.width ||
+    currentPreview?.original_width ||
+    0;
+  const origH =
+    (origNat?.src === origSrc && origNat.h) ||
+    activeFile.height ||
+    currentPreview?.original_height ||
+    0;
+  const resultW =
+    (resultNat?.src === resultSrc && resultNat.w) ||
+    currentPreview?.new_width ||
+    origW ||
+    0;
+  const resultH =
+    (resultNat?.src === resultSrc && resultNat.h) ||
+    currentPreview?.new_height ||
+    origH ||
+    0;
+
+  const sideGap = 24;
+  const colMaxW = Math.max(0, Math.floor((stageSize.width - sideGap - 4) / 2));
+  const fullMaxW = Math.max(0, Math.floor(stageSize.width - 4));
+  const fullMaxH = Math.max(0, Math.floor(stageSize.height - 4));
+
+  const sideOrigBox = computeFittedSize(origW, origH, colMaxW, fullMaxH);
+  const sideResultBox = computeFittedSize(resultW, resultH, colMaxW, fullMaxH);
+  const singleBox = computeFittedSize(resultW, resultH, fullMaxW, fullMaxH);
+  const splitBox = computeFittedSize(origW || resultW, origH || resultH, fullMaxW, fullMaxH);
 
   // Cursor-centered wheel zoom
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
@@ -559,9 +597,10 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
             </div>
           )}
 
+          <div ref={stageRef} className="w-full h-full min-w-0 min-h-0 flex items-center justify-center">
           {currentPreview?.data_url ? (
             <div
-              className="transition-transform duration-75 ease-out max-h-full max-w-full flex items-center justify-center my-auto"
+              className="transition-transform duration-75 ease-out w-full h-full flex items-center justify-center"
               style={{
                 transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoomLevel})`,
                 transformOrigin: 'center center',
@@ -577,7 +616,12 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
                   onPointerUp={handleSplitPointerUp}
                   onPointerCancel={() => setIsDraggingSplit(false)}
                   onPointerLeave={handleImagePointerLeave}
-                  className="relative inline-block border border-slate-800 rounded-2xl overflow-hidden shadow-2xl max-h-[66vh] max-w-[85vw] select-none cursor-ew-resize group bg-slate-950 touch-none my-auto"
+                  className="relative shrink-0 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl select-none cursor-ew-resize group bg-slate-950 touch-none"
+                  style={
+                    splitBox
+                      ? { width: splitBox.width, height: splitBox.height }
+                      : { maxHeight: '100%', maxWidth: '100%' }
+                  }
                 >
                   {/* Badges for split comparison */}
                   <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none border border-white/10 shadow-lg">
@@ -589,10 +633,20 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
 
                   {/* Result image underneath */}
                   <img
-                    src={currentPreview.data_url}
+                    src={resultSrc}
                     alt={t.result}
                     draggable={false}
-                    className="max-h-[66vh] max-w-[85vw] object-contain block pointer-events-none select-none"
+                    onLoad={(e) => {
+                      const img = e.currentTarget;
+                      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                        setResultNat({ src: resultSrc, w: img.naturalWidth, h: img.naturalHeight });
+                      }
+                    }}
+                    className={
+                      splitBox
+                        ? 'w-full h-full object-contain block pointer-events-none select-none'
+                        : 'max-h-[66vh] max-w-[85vw] object-contain block pointer-events-none select-none'
+                    }
                   />
 
                   {/* Clipped Initial image on top */}
@@ -603,9 +657,15 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
                     }}
                   >
                     <img
-                      src={currentPreview.original_data_url || currentPreview.data_url}
+                      src={origSrc}
                       alt={t.initial}
                       draggable={false}
+                      onLoad={(e) => {
+                        const img = e.currentTarget;
+                        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                          setOrigNat({ src: origSrc, w: img.naturalWidth, h: img.naturalHeight });
+                        }
+                      }}
                       className="w-full h-full object-contain block pointer-events-none select-none"
                     />
                   </div>
@@ -634,24 +694,39 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
               )}
 
               {effectiveViewMode === 'sideBySide' && (
-                <div className="flex items-center gap-6 max-h-[66vh] max-w-[90vw] my-auto">
+                <div className="flex items-center justify-center gap-6 w-full h-full min-h-0 min-w-0">
                   {/* Initial Card */}
                   <div
                     onPointerMove={handleImagePointerMove}
                     onPointerLeave={handleImagePointerLeave}
-                    className="relative inline-block border border-slate-800 rounded-2xl overflow-hidden shadow-2xl bg-slate-950 max-h-[66vh] max-w-[43vw] select-none"
+                    className="relative shrink-0 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl bg-slate-950 select-none"
+                    style={
+                      sideOrigBox
+                        ? { width: sideOrigBox.width, height: sideOrigBox.height }
+                        : { maxHeight: '100%', maxWidth: 'calc(50% - 12px)' }
+                    }
                   >
-                    <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none border border-white/10 shadow-lg">
+                    <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none border border-white/10 shadow-lg max-w-[calc(100%-24px)] truncate">
                       <span>{t.initial}</span>
                       {activeFile.width && activeFile.height && (
                         <span className="font-mono font-normal ml-1">({activeFile.width}×{activeFile.height})</span>
                       )}
                     </div>
                     <img
-                      src={currentPreview.original_data_url || currentPreview.data_url}
+                      src={origSrc}
                       alt={t.initial}
                       draggable={false}
-                      className="max-h-[66vh] max-w-[43vw] object-contain block pointer-events-none select-none"
+                      onLoad={(e) => {
+                        const img = e.currentTarget;
+                        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                          setOrigNat({ src: origSrc, w: img.naturalWidth, h: img.naturalHeight });
+                        }
+                      }}
+                      className={
+                        sideOrigBox
+                          ? 'w-full h-full object-contain block pointer-events-none select-none'
+                          : 'max-h-[66vh] max-w-[43vw] object-contain block pointer-events-none select-none'
+                      }
                     />
                   </div>
 
@@ -659,20 +734,35 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
                   <div
                     onPointerMove={handleImagePointerMove}
                     onPointerLeave={handleImagePointerLeave}
-                    className="relative inline-block border border-mint-500/30 rounded-2xl overflow-hidden shadow-2xl shadow-mint-500/5 bg-slate-950 max-h-[66vh] max-w-[43vw] select-none"
+                    className="relative shrink-0 border border-mint-500/30 rounded-2xl overflow-hidden shadow-2xl shadow-mint-500/5 bg-slate-950 select-none"
+                    style={
+                      sideResultBox
+                        ? { width: sideResultBox.width, height: sideResultBox.height }
+                        : { maxHeight: '100%', maxWidth: 'calc(50% - 12px)' }
+                    }
                   >
-                    <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-mint-500/90 text-slate-950 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none shadow-lg flex items-center gap-1.5">
-                      <Eye className="w-3.5 h-3.5" />
+                    <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-mint-500/90 text-slate-950 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none shadow-lg flex items-center gap-1.5 max-w-[calc(100%-24px)] truncate">
+                      <Eye className="w-3.5 h-3.5 shrink-0" />
                       <span>{t.result}</span>
                       {currentPreview.new_width && currentPreview.new_height && (
                         <span className="font-mono font-normal">({currentPreview.new_width}×{currentPreview.new_height})</span>
                       )}
                     </div>
                     <img
-                      src={currentPreview.data_url}
+                      src={resultSrc}
                       alt={t.result}
                       draggable={false}
-                      className="max-h-[66vh] max-w-[43vw] object-contain block pointer-events-none select-none"
+                      onLoad={(e) => {
+                        const img = e.currentTarget;
+                        if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                          setResultNat({ src: resultSrc, w: img.naturalWidth, h: img.naturalHeight });
+                        }
+                      }}
+                      className={
+                        sideResultBox
+                          ? 'w-full h-full object-contain block pointer-events-none select-none'
+                          : 'max-h-[66vh] max-w-[43vw] object-contain block pointer-events-none select-none'
+                      }
                     />
                   </div>
                 </div>
@@ -682,20 +772,35 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
                 <div
                   onPointerMove={handleImagePointerMove}
                   onPointerLeave={handleImagePointerLeave}
-                  className="relative inline-block border border-slate-800 rounded-2xl overflow-hidden shadow-2xl max-h-[66vh] max-w-[85vw] bg-slate-950 select-none my-auto"
+                  className="relative shrink-0 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl bg-slate-950 select-none"
+                  style={
+                    singleBox
+                      ? { width: singleBox.width, height: singleBox.height }
+                      : { maxHeight: '100%', maxWidth: '100%' }
+                  }
                 >
                   <div className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-mint-500/90 text-slate-950 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm pointer-events-none select-none shadow-lg flex items-center gap-1.5">
-                    <Eye className="w-3.5 h-3.5" />
+                    <Eye className="w-3.5 h-3.5 shrink-0" />
                     <span>{t.result}</span>
                     {currentPreview.new_width && currentPreview.new_height && (
                       <span className="font-mono font-normal">({currentPreview.new_width}×{currentPreview.new_height})</span>
                     )}
                   </div>
                   <img
-                    src={currentPreview.data_url}
+                    src={resultSrc}
                     alt={t.result}
                     draggable={false}
-                    className="max-h-[66vh] max-w-[85vw] object-contain block pointer-events-none select-none"
+                    onLoad={(e) => {
+                      const img = e.currentTarget;
+                      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                        setResultNat({ src: resultSrc, w: img.naturalWidth, h: img.naturalHeight });
+                      }
+                    }}
+                    className={
+                      singleBox
+                        ? 'w-full h-full object-contain block pointer-events-none select-none'
+                        : 'max-h-[66vh] max-w-[85vw] object-contain block pointer-events-none select-none'
+                    }
                   />
                 </div>
               )}
@@ -706,6 +811,7 @@ export const LargePreviewModal: React.FC<LargePreviewModalProps> = ({
               <span>{t.previewLoading}</span>
             </div>
           )}
+          </div>
 
           {/* Floating Synchronized A/B Loupe */}
           {isLoupeActive && loupeState && currentPreview && (

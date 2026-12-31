@@ -350,7 +350,7 @@ export const App: React.FC = () => {
         aria-live="polite"
         aria-atomic="false"
         className={`fixed right-6 z-50 flex flex-col gap-2.5 pointer-events-none ${
-          screen === 'config' ? 'bottom-24' : 'bottom-6'
+          screen === 'config' ? 'top-[10.5rem]' : 'bottom-6'
         }`}
       >
         {/* Watch Folder Toast */}

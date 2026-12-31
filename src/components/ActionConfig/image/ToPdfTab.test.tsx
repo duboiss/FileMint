@@ -17,6 +17,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 import { ToPdfTab } from './ToPdfTab';
+import { DestinationPicker } from '../../DestinationPicker';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { translations } from '../../../i18n/translations';
 
@@ -111,5 +112,21 @@ describe('ToPdfTab UI flows', () => {
     expect(ok).toBe(true);
     expect(useFileMintStore.getState().batchSummary?.total_items).toBe(1);
     expect(useFileMintStore.getState().batchSummary?.items[0].output_path).toBe('/tmp/b.jpg');
+  });
+
+  it('disables the Create PDF button in DestinationPicker when Tout décocher is clicked', () => {
+    useFileMintStore.setState({ activeImageTab: 'to_pdf' });
+    render(
+      <>
+        <ToPdfTab />
+        <DestinationPicker />
+      </>
+    );
+
+    const launchBtn = screen.getByRole('button', { name: /Créer le PDF \(2\)/i });
+    expect(launchBtn).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.pdfDeselectAll }));
+    expect(screen.getByRole('button', { name: /Créer le PDF \(0\)/i })).toBeDisabled();
   });
 });

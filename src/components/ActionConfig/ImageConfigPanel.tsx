@@ -68,7 +68,9 @@ export const ImageConfigPanel: React.FC = () => {
     activeColorFilter !== 'none';
 
   const hasActivePresets =
-    Boolean(activeCustomProfileId) ||
+    (Boolean(activeCustomProfileId) &&
+      activeCustomProfileId !== 'preset_none' &&
+      activeCustomProfileId !== 'none') ||
     (selectedImagePreset !== 'preset_none' && selectedImagePreset !== 'none');
 
   const rm = imageOptions.resize_mode;

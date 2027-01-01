@@ -2258,7 +2258,9 @@ mod tests {
             },
         )
         .unwrap();
-        let eff = webp_auto.effective_quality.expect("expected effective quality");
+        let eff = webp_auto
+            .effective_quality
+            .expect("expected effective quality");
         assert!(
             (65..=85).contains(&eff),
             "expected matched source JPEG quality near 75, got {}",

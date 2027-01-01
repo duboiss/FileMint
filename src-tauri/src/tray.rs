@@ -267,11 +267,7 @@ pub fn setup_tray(app: &AppHandle, cfg: &config_manager::AppConfig) -> tauri::Re
         });
 
     if let Some(icon) = load_tray_icon(app) {
-        builder = builder.icon(icon);
-    }
-    #[cfg(target_os = "macos")]
-    {
-        builder = builder.icon_as_template(true);
+        builder = builder.icon_templated(icon);
     }
 
     let tray = builder.build(app)?;

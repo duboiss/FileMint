@@ -662,7 +662,10 @@ export const createSettingsSlice = (
           // Custom profiles
           if (Array.isArray(diskConfig.custom_profiles) && diskConfig.custom_profiles.length > 0) {
             const currentProfiles = get().customProfiles;
+            const isTrayWindow =
+              typeof window !== 'undefined' && window.location.search.includes('window=tray');
             if (
+              isTrayWindow ||
               currentProfiles.length <= 1 ||
               diskConfig.custom_profiles.length > currentProfiles.length
             ) {

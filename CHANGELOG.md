@@ -4,6 +4,21 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.10.0](https://github.com/duboiss/FileMint/compare/v1.9.0...v1.10.0) - 2027-01-01
+
+### Added
+
+- [feat(pdf): add custom compression-only profiles across studio, tray, and express batch](https://github.com/duboiss/FileMint/commit/20c8b90117b8a6164a50f06e32b2828e95833a03)
+- [feat(tray): support custom image profiles in Settings and mini dropzone](https://github.com/duboiss/FileMint/commit/74339a395a5b91116cb7c4e03d00f764d7733ae1)
+- [feat(tray): add configurable default image, PDF, and video profiles in Settings](https://github.com/duboiss/FileMint/commit/5ef0fb54cbf07d6e04c1d150042c6be5a1accec6)
+- [feat(pdf): disable compression export when no reduction is possible](https://github.com/duboiss/FileMint/commit/af3e7e88309f770c8b36b58eb47c969bc13fdf13)
+
+### Fixed
+
+- [fix(tray): always resync custom image profiles from config in tray window](https://github.com/duboiss/FileMint/commit/97b6dccc5106ae4c4c97d8cc76fa368493c86707)
+- [fix(tray): replace deprecated icon_as_template with icon_templated](https://github.com/duboiss/FileMint/commit/b33d7e0736eb9935b915619a7ec6866564f6eb2f)
+- [fix(pdf): keep original file verbatim when compression cannot reduce size](https://github.com/duboiss/FileMint/commit/86e9a009e586f2398e75e1242113d616eaaa0304)
+
 ## [1.9.0](https://github.com/duboiss/FileMint/compare/v1.8.0...v1.9.0) - 2027-01-01
 
 ### Added

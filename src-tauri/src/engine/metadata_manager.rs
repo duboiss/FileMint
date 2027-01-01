@@ -464,6 +464,55 @@ pub fn strip_gps_from_exif(exif_payload: &[u8]) -> Vec<u8> {
     result
 }
 
+/// Estimates the exact EXIF metadata byte overhead appended by `apply_metadata_policy`
+/// for the given output format and policy.
+pub fn estimate_exif_overhead_bytes(
+    raw_exif: Option<&[u8]>,
+    target_format: image::ImageFormat,
+    policy: MetadataPolicy,
+) -> u64 {
+    if policy == MetadataPolicy::RemoveAll {
+        return 0;
+    }
+    let Some(raw) = raw_exif else {
+        return 0;
+    };
+    let stripped;
+    let final_exif: &[u8] = match policy {
+        MetadataPolicy::KeepAll => raw,
+        MetadataPolicy::RemoveGps => {
+            stripped = strip_gps_from_exif(raw);
+            &stripped
+        }
+        MetadataPolicy::RemoveAll => return 0,
+    };
+    if final_exif.is_empty() {
+        return 0;
+    }
+    let tiff_len = final_exif
+        .strip_prefix(b"Exif\0\0")
+        .unwrap_or(final_exif)
+        .len();
+    match target_format {
+        image::ImageFormat::Jpeg => (4 + final_exif.len()) as u64,
+        image::ImageFormat::Png => {
+            if tiff_len == 0 {
+                0
+            } else {
+                (12 + tiff_len) as u64
+            }
+        }
+        image::ImageFormat::WebP => {
+            if tiff_len == 0 {
+                0
+            } else {
+                (8 + tiff_len + (tiff_len % 2)) as u64
+            }
+        }
+        _ => 0,
+    }
+}
+
 /// Applies the metadata policy to the output file bytes.
 pub fn apply_metadata_policy(
     source_path: &Path,
@@ -696,6 +745,61 @@ mod tests {
         assert_eq!(
             &webp[chunk_start + 8..chunk_start + 8 + chunk_len],
             b"TIFFEXIFDATA"
+        );
+    }
+
+    #[test]
+    fn test_estimate_exif_overhead_matches_injected_sizes() {
+        let payload = b"Exif\0\0TIFFEXIFODD"; // 11-byte TIFF payload (odd)
+        let mut jpeg = vec![0xFF, 0xD8, 0xFF, 0xD9];
+        let base_j = jpeg.len() as u64;
+        inject_exif_into_jpeg(&mut jpeg, payload).unwrap();
+        assert_eq!(
+            estimate_exif_overhead_bytes(
+                Some(payload),
+                image::ImageFormat::Jpeg,
+                MetadataPolicy::KeepAll
+            ),
+            (jpeg.len() as u64) - base_j
+        );
+
+        let mut png = vec![
+            0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0, b'I', b'E', b'N', b'D', 0,
+            0, 0, 0,
+        ];
+        let base_p = png.len() as u64;
+        inject_exif_into_png(&mut png, payload).unwrap();
+        assert_eq!(
+            estimate_exif_overhead_bytes(
+                Some(payload),
+                image::ImageFormat::Png,
+                MetadataPolicy::KeepAll
+            ),
+            (png.len() as u64) - base_p
+        );
+
+        let mut webp = vec![
+            b'R', b'I', b'F', b'F', 12, 0, 0, 0, b'W', b'E', b'B', b'P', b'V', b'P', b'8', b' ', 4,
+            0, 0, 0, 0, 0, 0, 0,
+        ];
+        let base_w = webp.len() as u64;
+        inject_exif_into_webp(&mut webp, payload).unwrap();
+        assert_eq!(
+            estimate_exif_overhead_bytes(
+                Some(payload),
+                image::ImageFormat::WebP,
+                MetadataPolicy::KeepAll
+            ),
+            (webp.len() as u64) - base_w
+        );
+
+        assert_eq!(
+            estimate_exif_overhead_bytes(
+                Some(payload),
+                image::ImageFormat::WebP,
+                MetadataPolicy::RemoveAll
+            ),
+            0
         );
     }
 }

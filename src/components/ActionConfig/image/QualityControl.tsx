@@ -37,7 +37,9 @@ export function QualityControl({ expanded, onToggle }: QualityControlProps) {
         <ChevronDown className="fm-chevron" size={13} aria-hidden="true" />
         <span className="fm-value ml-auto">
           {targetLabel || (!enabled
-            ? (autoQuality !== null ? `${t.sourceQualityShort} · ~${autoQuality}%` : t.noCompression)
+            ? (autoQuality !== null
+              ? `${t.sourceQualityShort} · ~${autoQuality}%`
+              : (!isLosslessFormat && imageOptions.format !== 'Original' ? t.noCompressionBadge : t.noCompression))
             : isLosslessFormat ? t.losslessShort : (
               <>{imageOptions.quality}<span className="text-(--fm-sub)">%</span></>
             ))}

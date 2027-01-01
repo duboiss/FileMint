@@ -865,6 +865,7 @@ struct PreviewCacheEntry {
     original_bytes: u64,
     orig_format: ImageFormat,
     source_jpeg_quality: Option<u8>,
+    raw_exif: Option<Vec<u8>>,
     base_preview: DynamicImage,
     original_data_url: String,
 }
@@ -886,6 +887,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                     c.original_bytes,
                     c.orig_format,
                     c.source_jpeg_quality,
+                    c.raw_exif.clone(),
                     c.base_preview.clone(),
                     c.original_data_url.clone(),
                 ))
@@ -901,6 +903,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
         original_bytes,
         orig_format,
         source_jpeg_quality,
+        raw_exif,
         base_preview,
         original_data_url,
     ) = match cached {
@@ -912,6 +915,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
             } else {
                 None
             };
+            let raw_exif = metadata_manager::extract_exif_payload(path);
             let (ow, oh) = img.dimensions();
 
             // Downscale to max 900px for instant responsive UI interactions
@@ -948,6 +952,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                 original_bytes: file_bytes,
                 orig_format,
                 source_jpeg_quality,
+                raw_exif: raw_exif.clone(),
                 base_preview: base_preview.clone(),
                 original_data_url: orig_data_url.clone(),
             });
@@ -958,6 +963,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                 file_bytes,
                 orig_format,
                 source_jpeg_quality,
+                raw_exif,
                 base_preview,
                 orig_data_url,
             )
@@ -1148,6 +1154,12 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
         }
     };
 
+    let exif_overhead = metadata_manager::estimate_exif_overhead_bytes(
+        raw_exif.as_deref(),
+        target_format,
+        options.metadata_policy,
+    );
+
     let (estimated_bytes, saved_percentage) = if is_untouched {
         (original_bytes, 0.0)
     } else if let Some(target_kb) = options.target_size_kb {
@@ -1192,7 +1204,8 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
     } else {
         let est = (sample_density * target_pixels + fixed_container_overhead)
             .round()
-            .max(1.0) as u64;
+            .max(1.0) as u64
+            + exif_overhead;
         let saved = if original_bytes > 0 && original_bytes > est {
             let diff = (original_bytes as f64) - (est as f64);
             ((diff / (original_bytes as f64)) * 100.0).max(0.0) as f32
@@ -2141,6 +2154,9 @@ mod tests {
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 75)
             .encode_image(&img)
             .unwrap();
+        let mut exif = b"Exif\0\0".to_vec();
+        exif.extend_from_slice(&vec![0xAA; 400]);
+        metadata_manager::inject_exif_into_jpeg(&mut out, &exif).unwrap();
         std::fs::write(&path, &out).unwrap();
 
         let untouched = generate_preview(
@@ -2183,6 +2199,33 @@ mod tests {
         )
         .unwrap();
         assert_eq!(webp_q100.effective_quality, Some(100));
+
+        let webp_keep_exif = generate_preview(
+            &path,
+            &ImageTransformOptions {
+                format: OutputFormat::Webp,
+                compress: true,
+                quality: 82,
+                metadata_policy: MetadataPolicy::KeepAll,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let webp_strip_exif = generate_preview(
+            &path,
+            &ImageTransformOptions {
+                format: OutputFormat::Webp,
+                compress: true,
+                quality: 82,
+                metadata_policy: MetadataPolicy::RemoveAll,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            webp_keep_exif.estimated_bytes,
+            webp_strip_exif.estimated_bytes + 408
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

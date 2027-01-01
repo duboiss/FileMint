@@ -118,7 +118,7 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
       },
     });
 
-    if (!isTauriEnv()) {
+    if (__FILEMINT_DEMO__ && !isTauriEnv()) {
       await new Promise((r) => setTimeout(r, 300));
       set({
         batchRunning: false,
@@ -227,7 +227,7 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
       },
     });
 
-    if (!isTauriEnv()) {
+    if (__FILEMINT_DEMO__ && !isTauriEnv()) {
       await new Promise((r) => setTimeout(r, 300));
       set({
         batchRunning: false,
@@ -346,7 +346,7 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
       },
     });
 
-    if (!isTauriEnv()) {
+    if (__FILEMINT_DEMO__ && !isTauriEnv()) {
       await new Promise((r) => setTimeout(r, 300));
       const suffix = isProtect ? '_protege' : '_deverrouille';
       set({

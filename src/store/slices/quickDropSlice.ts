@@ -9,10 +9,26 @@ import type {
 } from '../../types';
 import { loadPdfDocument } from '../../utils/pdfPreviewRenderer';
 import { renderWatermarkedPdfPage } from '../../utils/watermarkRenderer';
-import type { StoreGet, StoreSet } from '../types';
+import { getFileMetadata } from '../fileMetadata';
+import { hasVideoEncoder } from '../videoFormats';
+import type { FileMintState, StoreGet, StoreSet } from '../types';
 import { getPresetOptions, isTauriEnv } from '../helpers';
 
 const QUICK_DROP_AUTO_START_KEY = 'filemint_quick_drop_auto_start';
+
+export function quickDropVideoError({ quickDropType, ffmpegStatus, videoOptions, t }: FileMintState) {
+  if (quickDropType !== 'video') return;
+  if (isTauriEnv() && ffmpegStatus?.available === false) return t.videoFfmpegMissingTitle;
+  if (!hasVideoEncoder(ffmpegStatus, videoOptions.output_format)) return t.videoEncoderUnavailable;
+}
+
+function finishQuickDrop(state: FileMintState, summary?: BatchSummary) {
+  return {
+    quickDropRunning: false,
+    ...(!state.batchRunning ? { batchProgress: null, fileProgressMap: {} } : {}),
+    ...(summary ? { quickDropLastSummary: summary, quickDropFiles: [], quickDropType: null } : {}),
+  };
+}
 
 const getInitialQuickDropAutoStart = (): boolean => {
   try {
@@ -31,12 +47,14 @@ export const filterQuickDropBatch = (
   nextType: QuickDropFileType | null;
   ignoredCount: number;
   ignoredWrongTypeCount: number;
+  ignoredVideoCount: number;
   ignoredUnsupportedCount: number;
 } => {
   const existingPaths = new Set(currentFiles.map((f) => f.path));
   let detectedType: QuickDropFileType | null = currentType;
   const accepted: FileItem[] = [];
   let ignoredWrongTypeCount = 0;
+  let ignoredVideoCount = 0;
   let ignoredUnsupportedCount = 0;
 
   for (const item of incoming) {
@@ -50,6 +68,7 @@ export const filterQuickDropBatch = (
     }
     if (item.fileType !== detectedType) {
       ignoredWrongTypeCount += 1;
+      if (item.fileType === 'video') ignoredVideoCount += 1;
       continue;
     }
     existingPaths.add(item.path);
@@ -61,6 +80,7 @@ export const filterQuickDropBatch = (
     nextType: detectedType,
     ignoredCount: ignoredWrongTypeCount + ignoredUnsupportedCount,
     ignoredWrongTypeCount,
+    ignoredVideoCount,
     ignoredUnsupportedCount,
   };
 };
@@ -124,12 +144,11 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
   },
 
   addQuickDropFiles: async (paths: string[]) => {
-    if (paths.length === 0) return;
+    if (!paths.length || get().quickDropRunning) return;
 
-    const state = get();
     let incoming: FileItem[];
 
-    if (!isTauriEnv()) {
+    if (__FILEMINT_DEMO__ && !isTauriEnv()) {
       // Browser demo mode: derive type from extension
       incoming = paths.map((p, idx) => {
         const lower = p.toLowerCase();
@@ -152,37 +171,16 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
       });
     } else {
       try {
-        const rawMetadata = await invoke<
-          Array<{
-            path: string;
-            name: string;
-            size_bytes: number;
-            file_type: 'image' | 'pdf' | 'video' | 'unknown';
-            format: string;
-            width?: number;
-            height?: number;
-            has_gps?: boolean;
-            has_exif?: boolean;
-          }>
-        >('get_files_metadata', { paths });
-
-        incoming = rawMetadata.map((m) => ({
-          path: m.path,
-          name: m.name,
-          sizeBytes: m.size_bytes,
-          fileType: m.file_type,
-          format: m.format,
-          width: m.width,
-          height: m.height,
-          hasGps: m.has_gps ?? false,
-          hasExif: m.has_exif ?? false,
-        }));
+        incoming = await getFileMetadata(paths);
       } catch (err) {
-        get().showAppToast(String(err), undefined, 'error');
+        get().showAppToast(get().t.fileLoadError, String(err), 'error');
         return;
       }
     }
 
+    // Another drop can finish loading, or start a batch, while metadata is pending.
+    const state = get();
+    if (state.quickDropRunning) return;
     const result = filterQuickDropBatch(
       incoming,
       state.quickDropFiles,
@@ -190,13 +188,19 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
     );
 
     if (result.ignoredWrongTypeCount > 0 && result.nextType) {
-      const msg =
-        result.nextType === 'image'
-          ? state.t.quickDropIgnoredPdfs.replace('{n}', String(result.ignoredWrongTypeCount))
-          : result.nextType === 'video'
-          ? state.t.quickDropIgnoredNonVideos.replace('{n}', String(result.ignoredWrongTypeCount))
-          : state.t.quickDropIgnoredImages.replace('{n}', String(result.ignoredWrongTypeCount));
-      get().showAppToast(state.t.quickDropMixedWarningTitle, msg, 'info');
+      const { t } = state;
+      const ignored = {
+        image: t.quickDropIgnoredPdfs,
+        pdf: t.quickDropIgnoredImages,
+        video: t.quickDropIgnoredNonVideos,
+      };
+      const otherCount = result.ignoredWrongTypeCount - result.ignoredVideoCount;
+      const messages = [];
+      if (otherCount) messages.push(ignored[result.nextType].replace('{n}', String(otherCount)));
+      if (result.ignoredVideoCount) {
+        messages.push(t.quickDropIgnoredVideos.replace('{n}', String(result.ignoredVideoCount)));
+      }
+      state.showAppToast(t.quickDropMixedWarningTitle, messages.join(' '), 'info');
     } else if (result.ignoredUnsupportedCount > 0) {
       get().showAppToast(state.t.unsupportedFilesAlert, undefined, 'info');
     }
@@ -229,7 +233,12 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
       t,
     } = get();
 
-    if (quickDropFiles.length === 0 || !quickDropType) return false;
+    if (!quickDropFiles.length || !quickDropType || get().quickDropRunning) return false;
+    const videoError = quickDropVideoError(get());
+    if (videoError) {
+      get().showAppToast(videoError, undefined, 'error');
+      return false;
+    }
 
     const batchFiles = [...quickDropFiles];
     const totalOriginal = batchFiles.reduce((acc, f) => acc + f.sizeBytes, 0);
@@ -247,9 +256,10 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
       },
     });
 
-    if (!isTauriEnv()) {
+    if (__FILEMINT_DEMO__ && !isTauriEnv()) {
       await new Promise((r) => setTimeout(r, 350));
-      const estSaved = quickDropPdfAction === 'watermark' ? 0 : Math.round(totalOriginal * 0.35);
+      const watermark = quickDropType === 'pdf' && quickDropPdfAction === 'watermark';
+      const estSaved = watermark ? 0 : Math.round(totalOriginal * 0.35);
       const summary: BatchSummary = {
         total_items: batchFiles.length,
         success_count: batchFiles.length,
@@ -261,25 +271,20 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
         operation:
           quickDropType === 'pdf' && quickDropPdfAction === 'metadata_strip'
             ? 'pdf_metadata'
-            : quickDropType === 'pdf' && quickDropPdfAction === 'watermark'
+            : watermark
             ? 'watermark'
             : 'optimize',
         items: batchFiles.map((f) => ({
           file_name: f.name,
           original_size: f.sizeBytes,
-          final_size: Math.max(0, Math.round(f.sizeBytes * 0.65)),
+          final_size: watermark ? f.sizeBytes : Math.round(f.sizeBytes * 0.65),
           success: true,
           error: null,
           output_path: f.path,
         })),
       };
       get().recordBatchCompletion(summary);
-      set({
-        quickDropRunning: false,
-        quickDropLastSummary: summary,
-        quickDropFiles: [],
-        quickDropType: null,
-      });
+      set(finishQuickDrop(get(), summary));
       return true;
     }
 
@@ -472,13 +477,10 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
       }
 
       get().recordBatchCompletion(summary);
-      set({
-        quickDropRunning: false,
-        quickDropLastSummary: summary,
-        quickDropFiles: [],
-        quickDropType: null,
-      });
-      if (summary.success_count > 0) {
+      set(finishQuickDrop(get(), summary));
+      if (summary.cancelled) {
+        get().showAppToast(t.batchCancelled, undefined, 'info');
+      } else if (summary.success_count > 0) {
         get().showAppToast(
           t.quickDropCompletedTitle,
           `${summary.success_count} / ${summary.total_items}`,
@@ -487,8 +489,8 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
       }
       return summary.success_count > 0;
     } catch (err) {
-      set({ quickDropRunning: false });
-      get().showAppToast(String(err), undefined, 'error');
+      set(finishQuickDrop(get()));
+      get().showAppToast(t.batchFailed, String(err), 'error');
       return false;
     }
   },

@@ -1,0 +1,70 @@
+.fm-folder-art {
+  display: grid;
+  place-items: end center;
+  position: relative;
+  width: min(100%, 360px);
+  height: 164px;
+  padding-bottom: 24px;
+  pointer-events: none;
+}
+.fm-folder-art::before {
+  content: "";
+  position: absolute;
+  inset: -15px 0;
+  background:
+    radial-gradient(var(--fm-muted) .8px, transparent 1px) center / 15px 15px,
+    radial-gradient(ellipse, #b7f95726, transparent 68%);
+  mask-image: radial-gradient(ellipse, #0008 25%, transparent 70%);
+}
+.fm-folder-pocket {
+  position: relative;
+  width: 136px;
+  height: 82px;
+  border-radius: 5px 10px 12px 12px;
+  background: linear-gradient(150deg, #baf156, #5d9925 72%);
+  box-shadow: inset 0 1px 1px #ecffaf, 0 10px 16px #0002;
+  transform: rotate(-6deg) skewX(-2deg);
+}
+.fm-folder-pocket::before {
+  content: "";
+  position: absolute;
+  top: -16px;
+  left: 0;
+  width: 51px;
+  height: 21px;
+  background: #baf156;
+  border-radius: 11px 6px 0 0;
+  transform-origin: bottom left;
+  transform: skewX(17deg);
+  box-shadow: inset 0 1px 1px #ecffaf;
+}
+.fm-folder-pocket img {
+  position: absolute;
+  width: 79px;
+  height: 90px;
+  padding: 4px;
+  border-radius: 9px;
+  background: #fffdf7;
+  object-fit: cover;
+  box-shadow: 0 3px 8px #0004;
+  transition: transform .35s cubic-bezier(.2,.8,.3,1.25);
+}
+.fm-folder-pocket img:first-child { left: 10px; top: -22px; transform: rotate(-14deg); }
+.fm-folder-pocket img:nth-child(2) { right: -4px; top: -24px; transform: rotate(22deg); }
+.fm-folder-pocket img:nth-child(3) { left: 32px; top: -39px; transform: rotate(4deg); }
+.fm-folder-flap {
+  position: absolute;
+  inset: 20px -3px 0;
+  display: grid;
+  place-items: center;
+  transform-origin: bottom;
+  transform: perspective(230px) rotateX(-16deg);
+  color: #446e1b;
+  border-radius: 10px 10px 13px 13px;
+  background: linear-gradient(160deg, #e9ffa1, #c2fa62 44%, #9adc40);
+  box-shadow: inset 0 2px 1px #fff9, inset 0 -2px 2px #80ba39, 0 -4px 10px #20360038, 0 9px 16px #0002;
+}
+.fm-folder-flap svg { filter: drop-shadow(0 1px 0 #fff9); }
+.fm-watch-empty:has(button:is(:hover, :focus-visible)) img:first-child { transform: translate(-8px, -6px) rotate(-20deg); }
+.fm-watch-empty:has(button:is(:hover, :focus-visible)) img:nth-child(2) { transform: translate(8px, -5px) rotate(27deg); }
+.fm-watch-empty:has(button:is(:hover, :focus-visible)) img:nth-child(3) { transform: translateY(-9px); }

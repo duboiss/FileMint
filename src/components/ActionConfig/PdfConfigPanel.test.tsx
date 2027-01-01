@@ -42,6 +42,20 @@ describe('PdfConfigPanel UI flows', () => {
     cleanup();
   });
 
+  it('changes print density without resetting advanced optimizations', () => {
+    render(<PdfConfigPanel />);
+    const t = translations.fr;
+    fireEvent.click(screen.getByText(t.advancedOptions));
+    const optimize = screen.getByRole('checkbox', { name: t.optimizeStructure });
+    const wasEnabled = useFileMintStore.getState().pdfOptions.optimize_structure;
+    fireEvent.click(optimize);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(t.profileCompact) }));
+    expect(useFileMintStore.getState().pdfOptions).toMatchObject({
+      profile: 'Compact', optimize_structure: !wasEnabled,
+    });
+    expect(screen.getByText(t.profileCompactDesc)).toBeVisible();
+  });
+
   it('switches between PDF tool tabs and updates aria-selected state', () => {
     render(<PdfConfigPanel />);
 
@@ -112,5 +126,33 @@ describe('PdfConfigPanel UI flows', () => {
     fireEvent.click(screen.getByRole('button', { name: translations.fr.pdfSecurityUnlockAction }));
     expect(useFileMintStore.getState().pdfSecurityOptions.action).toBe('unlock');
     expect(screen.queryByLabelText(translations.fr.pdfSecurityConfirmLabel)).not.toBeInTheDocument();
+  });
+
+  it('resets only the active PDF tool and preserves the compression profile', () => {
+    const { setPdfOptions, setPdfToImageOptions } = useFileMintStore.getState();
+    setPdfOptions({ profile: 'Compact' });
+    setPdfToImageOptions({ format: 'webp', dpi: 300, transparent_bg: true });
+    render(<PdfConfigPanel />);
+    const t = translations.fr;
+    const first = screen.getByRole('tab', { name: t.tabPdfCompress });
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
+    expect(screen.getByRole('tab', { name: t.tabPdfSplit })).toHaveFocus();
+    fireEvent.click(screen.getByRole('tab', { name: t.tabPdfToImage }));
+    fireEvent.click(screen.getByRole('button', { name: t.reset }));
+    const state = useFileMintStore.getState();
+    expect(state.pdfToImageOptions).toEqual(useFileMintStore.getInitialState().pdfToImageOptions);
+    expect(state.pdfOptions.profile).toBe('Compact');
+  });
+
+  it('can reorder newly loaded PDFs before a merge order has been created', () => {
+    const first = useFileMintStore.getState().files[0];
+    useFileMintStore.setState({
+      files: [first, { ...first, path: '/tmp/other.pdf', name: 'other.pdf' }],
+      pdfToolMode: 'merge',
+      pdfMergeOrder: [],
+    });
+    render(<PdfConfigPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'report.pdf ↓' }));
+    expect(useFileMintStore.getState().pdfMergeOrder).toEqual(['/tmp/other.pdf', '/tmp/report.pdf']);
   });
 });

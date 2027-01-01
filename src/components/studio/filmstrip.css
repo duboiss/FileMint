@@ -1,0 +1,136 @@
+.fm-filmstrip {
+  padding: 12px 24px 20px;
+  border-top: 1px solid var(--fm-line);
+  flex-shrink: 0;
+}
+
+.fm-reel {
+  display: flex;
+  margin: 7px -4px 0;
+  gap: 8px;
+  --tile-height: clamp(47px, calc((100cqw - 85px) / 10.5), 75px);
+  container-type: inline-size;
+}
+.fm-reel ul {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.fm-tile, .fm-add {
+  position: relative;
+  flex: none;
+  width: calc(var(--tile-height) * 1.5);
+  height: var(--tile-height);
+  border-radius: 8px;
+}
+
+.fm-tile-select, .fm-thumbnail, .fm-add, .fm-tile-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fm-tile-select {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  gap: 9px;
+  padding: 0;
+}
+.fm-tile-select[aria-current] { outline: 2px solid var(--fm-accent); outline-offset: 2px; }
+.fm-tile-select:focus-visible { box-shadow: inset 0 0 0 2px var(--fm-text); }
+.fm-tile-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--fm-accent);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.fm-reel[data-list=false] .fm-tile-progress {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  border-radius: inherit;
+  color: white;
+  background: #0e1013a6;
+}
+.fm-tile-select:hover:not([aria-current]) { outline: 1px solid var(--fm-muted); outline-offset: 2px; }
+.fm-thumbnail {
+  height: 100%;
+  width: 100%;
+  gap: 5px;
+  font-size: 11px;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--fm-field);
+  color: var(--fm-sub);
+}
+.fm-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+.fm-gps { position: absolute; left: 4px; bottom: 4px; border-radius: 4px; padding: 2px; background: #131518bb; color: #facc69; }
+.fm-tile-remove {
+  position: absolute;
+  width: 23px;
+  height: 23px;
+  right: 3px;
+  top: 3px;
+  background: #101214c9;
+  color: #fff;
+  border-radius: 7px;
+  opacity: 0;
+  transition: opacity .16s;
+}
+.fm-tile:focus-within .fm-tile-remove, .fm-tile:hover .fm-tile-remove { opacity: 1; }
+.fm-tile-remove:hover { background: #aa332b; }
+.fm-add {
+  margin: 4px 4px 4px 0;
+  border: 1.5px dashed var(--fm-muted);
+  background: color-mix(in srgb, var(--fm-text) 2%, transparent);
+  color: var(--fm-sub);
+}
+.fm-add:hover { background: var(--fm-hover); color: var(--fm-text); }
+.fm-reel[data-list=true] ul {
+  flex-direction: column;
+  width: 100%;
+  height: calc(var(--tile-height) + 8px);
+  align-items: stretch;
+  gap: 6px;
+}
+.fm-reel[data-list=true] .fm-tile { width: 100%; height: 26px; font-size: 13px; }
+.fm-reel[data-list=true] .fm-tile-select { padding-right: 36px; }
+.fm-reel[data-list=true] .fm-thumbnail { width: 46px; font-size: 0; gap: 0; }
+.fm-reel[data-list=true] .fm-tile-remove { top: 1px; background: transparent; color: var(--fm-sub); opacity: 1; }
+.fm-reel[data-list=true] .fm-gps { position: static; }
+@media (max-width: 1000px), (max-height: 700px) {
+  .fm-filmstrip { padding: 10px 18px 14px; }
+  .fm-reel { margin-top: 5px; }
+}
+@media (hover: none) { .fm-tile-remove { opacity: 1; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fm-tile { animation: fm-arrive .23s var(--fm-ease-out) backwards; }
+  .fm-tile:nth-child(2) { animation-delay: 30ms; }
+  .fm-tile:nth-child(3) { animation-delay: 60ms; }
+  .fm-tile:nth-child(4) { animation-delay: 90ms; }
+  .fm-tile:nth-child(5) { animation-delay: 120ms; }
+  .fm-tile:nth-child(6) { animation-delay: 150ms; }
+  .fm-thumbnail img {
+    animation: fm-pop .22s var(--fm-ease-out);
+    transition: scale .3s var(--fm-ease-out);
+  }
+  .fm-tile-select:hover img { scale: 1.075; }
+  .fm-tile-select { transition: scale .18s var(--fm-spring); }
+  .fm-tile-select:active { scale: .94; }
+  .fm-tile-select[aria-current] { animation: fm-select .26s var(--fm-spring); }
+  .fm-tile-remove { transition: scale .22s var(--fm-spring), opacity .14s; scale: .8; }
+  .fm-tile:is(:hover, :focus-within) .fm-tile-remove { scale: 1; }
+}
+
+@keyframes fm-select {
+  from { outline-offset: -3px; outline-color: transparent; }
+}

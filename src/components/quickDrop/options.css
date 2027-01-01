@@ -1,0 +1,78 @@
+.fm-express-options {
+  --express-inset: 22px;
+  --express-title: 66px;
+}
+
+.fm-express-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fm-express-label svg {
+  color: var(--fm-sub);
+}
+
+.fm-express-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--fm-line);
+  background: var(--fm-bg);
+  padding: 4px;
+}
+
+.fm-express-choices button {
+  flex: 1 0 auto;
+  min-width: 29%;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px;
+  border-radius: 7px;
+  color: var(--fm-sub);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  transition: color .15s, background-color .15s;
+}
+
+.fm-express-choices button:enabled:hover {
+  color: var(--fm-text);
+  background: var(--fm-field);
+}
+
+.fm-express-choices button[aria-pressed=true] {
+  color: var(--fm-accent);
+  background: var(--fm-hover);
+  box-shadow: 0 1px 2px #0002, inset 0 1px 0 #fff1;
+}
+
+.fm-express-formats button {
+  flex-basis: 45%;
+}
+
+.fm-express-formats button[disabled] {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.fm-express-location button, .fm-express-pdf-profiles button {
+  min-width: min-content;
+  white-space: nowrap;
+}
+
+.fm-express-location button {
+  font-size: 11.5px;
+  padding-inline: 3px;
+}
+
+@media (max-width: 1000px), (max-height: 700px) {
+  .fm-express-options {
+    --express-inset: 17px;
+    --express-title: 53px;
+  }
+}

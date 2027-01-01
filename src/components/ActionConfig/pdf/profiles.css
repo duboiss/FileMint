@@ -1,0 +1,70 @@
+.fm-proofs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: 7px 13px;
+}
+.fm-proofs button {
+  --paper-top: color-mix(in srgb, var(--fm-sub) 84%, var(--fm-panel));
+  --paper-bottom: color-mix(in srgb, var(--fm-sub) 56%, var(--fm-panel));
+  --ink: var(--fm-panel);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0 0;
+  font: 620 13px/1.4 var(--font-sans);
+  color: var(--fm-sub);
+  border-radius: 9px;
+}
+.fm-proofs small {
+  font-size: 11px;
+  font-weight: 510;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.fm-proof {
+  width: 44px;
+  height: 52px;
+  margin-bottom: 7px;
+  filter: drop-shadow(0 3px 3px #0002);
+  transition: transform .32s var(--fm-spring), filter .28s;
+}
+.fm-proofs button:first-child .fm-proof { rotate: -8deg; }
+.fm-proofs button:last-child .fm-proof { rotate: 8deg; }
+.fm-proofs button[aria-pressed=false]:hover {
+  color: var(--fm-text);
+  --paper-top: var(--fm-text);
+}
+.fm-proofs button:hover .fm-proof { transform: translateY(-3px); }
+.fm-proofs [aria-pressed=true] {
+  --paper-top: #e0ffa6;
+  --paper-bottom: #afe950;
+  --ink: #24350d;
+  font-weight: 730;
+  color: var(--fm-text);
+}
+.fm-proofs [aria-pressed=true] .fm-proof {
+  transform: translateY(-4px) scale(1.14);
+  filter: drop-shadow(0 3px 8px #9bc54538);
+}
+.fm-proofs button:active .fm-proof { transform: scale(.92); }
+.fm-proofs [aria-pressed=true] small { color: var(--fm-accent); }
+.fm-print-profiles > p { text-align: center; text-wrap: balance; min-height: 2.9em; }
+.fm-advanced { scroll-margin-bottom: 18px; }
+.fm-advanced summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 610;
+  cursor: pointer;
+}
+.fm-advanced summary svg { color: var(--fm-sub); }
+.fm-advanced summary:hover svg { color: var(--fm-accent); }
+.fm-advanced[open] > div { animation: fm-arrive .2s var(--fm-ease-out); }
+.fm-advanced[open] summary svg { transform: rotate(45deg); }
+.fm-advanced summary svg { transition: transform .23s var(--fm-spring); }
+@media (max-height: 700px) {
+  .fm-proofs { padding-block: 0 8px; }
+  .fm-proof { width: 36px; height: 43px; }
+}

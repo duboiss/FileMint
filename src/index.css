@@ -1,19 +1,12 @@
-@import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+@import "tailwindcss" source("./");
+@import "@fontsource-variable/dm-sans/index.css";
+@import "@fontsource-variable/space-grotesk/index.css";
+@import "./styles/theme.css";
+@import "./styles/controls.css";
+@import "./styles/motion.css";
 
-@theme {
-  --color-mint-50: #f0fdf4;
-  --color-mint-100: #dcfce7;
-  --color-mint-200: #bbf7d0;
-  --color-mint-300: #86efac;
-  --color-mint-400: #4ade80;
-  --color-mint-500: #22c55e;
-  --color-mint-600: #16a34a;
-  --color-mint-700: #15803d;
-  --color-mint-800: #166534;
-  --color-mint-900: #14532d;
-  --color-mint-950: #052e16;
-}
+@source "../index.html";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   * {

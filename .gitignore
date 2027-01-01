@@ -7,6 +7,7 @@ pnpm-debug.log*
 
 # Production build outputs
 dist/
+dist-demo/
 dist-ssr/
 *.local
 

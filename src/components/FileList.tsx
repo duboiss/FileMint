@@ -1,152 +1,66 @@
-import React from 'react';
-import { useFileMintStore, formatFileSize, getActiveFileProgress } from '../store/useFileMintStore';
-import { open } from '@tauri-apps/plugin-dialog';
-import { X, Plus, FileText, Image as ImageIcon, Film, Trash2, Loader2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { formatFileSize, useFileMintStore } from '../store/useFileMintStore';
+import { pickFiles } from '../utils/pickFiles';
+import { LayoutGrid, List, Plus, StopCircle, Trash2 } from './icons';
+import { FileTile } from './studio/FileTile';
+import './studio/filmstrip.css';
 
-export const FileList: React.FC = () => {
-  const {
-    files,
-    activePreviewIndex,
-    setActivePreviewIndex,
-    removeFile,
-    clearFiles,
-    addFiles,
-    batchRunning,
-    runningBatchTypes,
-    batchProgress,
-    fileProgressMap,
-    t,
-    language,
-  } = useFileMintStore();
-
-  const handleAddMore = async () => {
-    try {
-      const selected = await open({
-        multiple: true,
-        filters: [{ name: 'Fichiers', extensions: ['jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff', 'pdf'] }],
-      });
-      if (selected && Array.isArray(selected)) {
-        await addFiles(selected);
-      } else if (selected && typeof selected === 'string') {
-        await addFiles([selected]);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
+export function FileList() {
+  const files = useFileMintStore((state) => state.files);
+  const active = useFileMintStore((state) => state.activePreviewIndex);
+  const language = useFileMintStore((state) => state.language);
+  const t = useFileMintStore((state) => state.t);
+  const clear = useFileMintStore((state) => state.clearFiles);
+  const running = useFileMintStore((state) => state.runningBatchTypes);
+  const cancel = useFileMintStore((state) => state.cancelBatch);
+  const type = files[active]?.fileType;
+  const cancellable = (type === 'image' || type === 'pdf') && running[type];
+  const canClear = files.some((file) => file.fileType === 'unknown' || !running[file.fileType]);
+  const [list, setList] = useState(false);
+  const count = files.length;
+  const bytes = useMemo(() => files.reduce((sum, file) => sum + file.sizeBytes, 0), [files]);
+  const label = count > 1 && files.every((file) => file.fileType === 'image')
+    ? t.batchImages.replace('{count}', String(count))
+    : `${count} ${count === 1 ? t.fileCountSingle : t.fileCountPlural}`;
+  const modeLabel = list ? t.filmstrip : t.fileListView;
   return (
-    <div className="border-b border-slate-200 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 px-6 py-2.5 flex items-center justify-between gap-4 select-none">
-      <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-thin">
-        <button
-          onClick={handleAddMore}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-mint-500 text-slate-600 dark:text-slate-300 hover:text-mint-500 dark:hover:text-mint-400 text-xs font-semibold shrink-0 transition-colors cursor-pointer"
-          title={t.addMore}
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>{t.addMore}</span>
-        </button>
-
-        {files.map((file, index) => {
-          const isActive = index === activePreviewIndex;
-          const isPdf = file.fileType === 'pdf';
-          const isVideo = file.fileType === 'video';
-          const fileProg = getActiveFileProgress(
-            file,
-            batchRunning,
-            runningBatchTypes,
-            batchProgress,
-            fileProgressMap
-          );
-          const isProcessingThisFile = Boolean(fileProg);
-          const filePct =
-            isProcessingThisFile && typeof fileProg?.file_progress === 'number'
-              ? Math.min(99, Math.max(0, Math.round(fileProg.file_progress * 100)))
-              : null;
-
-          return (
-            <div
-              key={file.path}
-              role="button"
-              tabIndex={0}
-              aria-current={isActive ? 'true' : undefined}
-              onClick={() => setActivePreviewIndex(index)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setActivePreviewIndex(index);
-                }
-              }}
-              title={file.path}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs cursor-pointer shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500 ${
-                isActive
-                  ? 'border-mint-500 bg-mint-500/15 text-slate-900 dark:text-white font-medium shadow-sm'
-                  : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-              }`}
-            >
-              {isProcessingThisFile ? (
-                <Loader2 className="w-3.5 h-3.5 text-mint-500 animate-spin shrink-0" aria-hidden="true" />
-              ) : isPdf ? (
-                <FileText className="w-3.5 h-3.5 text-red-500 shrink-0" />
-              ) : isVideo ? (
-                <Film className="w-3.5 h-3.5 text-mint-500 shrink-0" />
-              ) : (
-                <ImageIcon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-              )}
-              <span className="max-w-[130px] truncate" title={file.path}>
-                {file.name}
-              </span>
-              {isProcessingThisFile ? (
-                <span
-                  title={t.processingTitle}
-                  className="text-[10px] px-1.5 py-0.5 rounded-md bg-mint-500/20 text-mint-600 dark:text-mint-400 font-mono font-bold"
-                >
-                  {filePct !== null ? `${filePct}%` : '…'}
-                </span>
-              ) : (
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
-                  {formatFileSize(file.sizeBytes, language)}
-                </span>
-              )}
-              {file.hasGps && (
-                <span
-                  className="text-[9px] px-1 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 font-medium cursor-help"
-                  title={t.gpsDetectedBadge}
-                >
-                  📍
-                </span>
-              )}
-              <button
-                type="button"
-                aria-label={t.removeFileTooltip}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeFile(index);
-                }}
-                className="p-0.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-red-500 transition-colors ml-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
-                title={t.removeFileTooltip}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
-        <span className="text-xs font-medium text-slate-500">
-          {files.length} {files.length === 1 || (language === 'fr' && files.length === 0) ? t.fileCountSingle : t.fileCountPlural}
+    <section className="fm-filmstrip" aria-label={label}>
+      <div className="flex h-7 items-center gap-2 text-[13px]">
+        <h2 className="font-semibold">{label}</h2>
+        <span className="mr-auto text-xs text-(--fm-muted)">
+          {formatFileSize(bytes, language).replace('.', language === 'en' ? '.' : ',')}
         </span>
+        {cancellable && (
+          <button
+            className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold hover:bg-(--fm-hover)"
+            onClick={() => cancel(type)}
+          >
+            <StopCircle size={16} /> {t.cancelBatch}
+          </button>
+        )}
+        <button className="fm-icon-button" title={modeLabel} aria-label={modeLabel} onClick={() => setList(!list)}>
+          {list ? <LayoutGrid /> : <List />}
+        </button>
         <button
-          type="button"
-          onClick={clearFiles}
-          aria-label={t.clearAll}
-          className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint-500"
+          className="fm-icon-button hover:text-red-400"
           title={t.clearAll}
+          aria-label={t.clearAll}
+          disabled={!canClear}
+          onClick={clear}
         >
-          <Trash2 className="w-3.5 h-3.5" />
+          <Trash2 size={17} />
         </button>
       </div>
-    </div>
+      <div className="fm-reel" data-list={list}>
+        <ul>
+          {files.map((file, index) => (
+            <FileTile key={file.path} file={file} index={index} selected={active === index} list={list} />
+          ))}
+        </ul>
+        <button className="fm-add" title={t.addMore} aria-label={t.addMore} onClick={() => pickFiles()}>
+          <Plus size={22} />
+        </button>
+      </div>
+    </section>
   );
-};
+}

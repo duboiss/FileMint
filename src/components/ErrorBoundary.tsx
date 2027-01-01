@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Copy, Check, RotateCcw } from 'lucide-react';
+import { ChevronDown, AlertTriangle, Copy, Check, RotateCcw } from './icons';
 import { getSystemLanguage, Language, translations } from '../i18n/translations';
 import packageJson from '../../package.json';
 
@@ -135,9 +135,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </button>
           </div>
 
-          <details className="w-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 overflow-hidden">
-            <summary className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 cursor-pointer hover:text-slate-700 dark:hover:text-slate-200 select-none">
+          <details className="group w-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 overflow-hidden">
+            <summary className="flex items-center justify-between px-4 py-2.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400 cursor-pointer hover:text-slate-700 dark:hover:text-slate-200 select-none">
               {t.errorBoundaryDetails}
+              <ChevronDown size={14} className="transition-transform group-open:rotate-180" />
             </summary>
             <pre className="px-4 pb-3 pt-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 overflow-x-auto max-h-48 whitespace-pre-wrap break-words">
               {reportText}

@@ -57,4 +57,19 @@ describe('hasMultipleOutputFolders', () => {
       ])
     ).toBe(false);
   });
+
+  it('compares Windows network shares without case distinctions and respects case-sensitive paths', () => {
+    expect(hasMultipleOutputFolders([
+      { output_path: '//server/Assets/FileMint/a.jpg' },
+      { output_path: '//server/assets/FileMint/b.jpg' },
+    ])).toBe(false);
+    expect(hasMultipleOutputFolders([
+      { output_path: '/output/Assets/a.jpg' },
+      { output_path: '/output/assets/b.jpg' },
+    ])).toBe(true);
+    expect(hasMultipleOutputFolders([
+      { output_path: 'a.jpg' },
+      { output_path: 'b.jpg' },
+    ])).toBe(false);
+  });
 });

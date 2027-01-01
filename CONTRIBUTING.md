@@ -36,6 +36,13 @@ npm install
 npm run tauri dev
 ```
 
+### Browser demo
+
+The desktop build (`npm run build`) writes to `dist/`. Tauri packages only that frontend.
+For a standalone browser demo, run `npm run build:demo` followed by `npm run preview:demo`.
+The demo uses `dist-demo/` and supports links such as `/?demo=image` and `/?demo=pdf`.
+Keep sample files in `demo/` and demo logic in `src/demo/`. The desktop build includes everything in `public/`.
+
 ---
 
 ## 🧪 Testing & Quality Standards
@@ -62,9 +69,8 @@ Before submitting a pull request, ensure all checks pass:
    All JavaScript/TypeScript code is statically analyzed by GitHub CodeQL (`security-extended`, `security-and-quality`). Avoid useless variable assignments, uncontained path operations, or unsanitized DOM manipulations.
 
 6. **Documentation & Screenshots**:
-   When introducing UI changes, capture fresh screenshots for documentation using:
+   When introducing UI changes, run the screenshot script. It builds the browser demo separately and leaves the desktop build untouched.
    ```bash
-   npm run build
    node scripts/capture_screenshots.cjs
    ```
 

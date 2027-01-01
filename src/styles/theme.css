@@ -1,0 +1,59 @@
+@theme {
+  --font-sans: 'DM Sans Variable', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', var(--font-sans);
+
+  --color-slate-50: #f6f7f5;
+  --color-slate-100: #eef0ed;
+  --color-slate-200: #dfe2df;
+  --color-slate-300: #ccd0ce;
+  --color-slate-400: #adb0b4;
+  --color-slate-500: #777d80;
+  --color-slate-600: #53585b;
+  --color-slate-700: #414548;
+  --color-slate-800: #323538;
+  --color-slate-900: #1c1e20;
+  --color-slate-950: #121416;
+
+  --color-mint-50: #f5fce8;
+  --color-mint-100: #e6fcc2;
+  --color-mint-200: #d6ffa1;
+  --color-mint-300: #ccff80;
+  --color-mint-400: #c2fa62;
+  --color-mint-500: #a4e544;
+  --color-mint-600: #497411;
+  --color-mint-700: #3d6012;
+  --color-mint-800: #304a0e;
+  --color-mint-900: #253411;
+  --color-mint-950: #171b0e;
+}
+
+:root {
+  color-scheme: light;
+  --fm-bg: var(--color-slate-50);
+  --fm-panel: #fff;
+  --fm-line: var(--color-slate-200);
+  --fm-hover: #e8ebe6;
+  --fm-field: #f0f2ee;
+  --fm-text: var(--color-slate-950);
+  --fm-sub: var(--color-slate-600);
+  --fm-muted: #64696b;
+  --fm-accent: var(--color-mint-600);
+  --fm-ink: #fff;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --fm-bg: var(--color-slate-950);
+  --fm-panel: var(--color-slate-900);
+  --fm-line: var(--color-slate-800);
+  --fm-hover: #34373a;
+  --fm-field: #292c2d;
+  --fm-text: #f6f7f4;
+  --fm-sub: var(--color-slate-400);
+  --fm-muted: #999da2;
+  --fm-accent: var(--color-mint-400);
+  --fm-ink: var(--color-mint-950);
+  --color-mint-500: #c2fa62;
+  --color-mint-600: #a4e544;
+  --color-slate-500: #94999f;
+}

@@ -1,0 +1,64 @@
+:root {
+  --fm-spring: cubic-bezier(.2, .85, .28, 1.32);
+  --fm-ease-out: cubic-bezier(.16, .84, .29, 1);
+}
+
+@keyframes fm-arrive {
+  from { opacity: 0; translate: 0 7px; }
+}
+@keyframes fm-pop {
+  from { opacity: .45; scale: .88; }
+}
+@keyframes fm-unfold {
+  from { translate: var(--fold-x, 0) 22px; rotate: var(--fold-angle, 0deg); opacity: 0; }
+}
+@keyframes fm-enter {
+  from { opacity: .4; translate: 12px 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fm-primary:enabled {
+    transition: filter .15s, box-shadow .25s, transform .2s var(--fm-spring);
+  }
+  .fm-primary:enabled:hover {
+    box-shadow: 0 5px 22px color-mix(in srgb, var(--fm-accent) 15%, transparent);
+    transform: translateY(-1px);
+  }
+  .fm-primary:enabled:active { transform: scale(.975); transition-duration: .08s; }
+  .fm-primary svg, .fm-icon-button svg, .fm-add svg { transition: transform .26s var(--fm-spring); }
+  .fm-icon-button:hover svg { transform: scale(1.1); }
+  .fm-icon-button:active svg { transform: scale(.89); }
+  .fm-output .fm-primary:enabled:hover > svg { transform: translateX(4px); }
+  .fm-add:hover svg, :is(.fm-dropzone, .fm-express-prompt) .fm-primary:hover svg { transform: rotate(90deg); }
+
+  .fm-dropzone > :not(.media-fan), .fm-express-prompt > :not(.fm-express-stack) {
+    animation: fm-arrive .32s var(--fm-ease-out) backwards;
+  }
+  :is(.media-fan, .fm-express-stack) > * {
+    translate: var(--tilt-x, 0) var(--tilt-y, 0);
+    transition: translate .38s var(--fm-ease-out), transform .42s var(--fm-spring);
+    animation: fm-unfold .5s var(--fm-spring) backwards;
+  }
+  :is(.media-fan, .fm-express-stack) > :first-child { --fold-x: 80px; --fold-angle: 22deg; }
+  :is(.media-fan, .fm-express-stack) > :nth-child(2) { --fold-x: -80px; --fold-angle: -19deg; }
+  :is(.media-fan, .fm-express-stack) > :last-child {
+    translate: calc(2 * var(--tilt-x, 0px)) calc(2 * var(--tilt-y, 0px));
+    animation-duration: .38s;
+  }
+
+  .fm-settings-content > :not([hidden]), .fm-config [role=tabpanel]:not([hidden]),
+  #image-profiles:not([hidden]), .fm-batch-stage > :not(.fm-express-prompt) {
+    animation: fm-arrive .23s var(--fm-ease-out);
+  }
+  .fm-settings, dialog[open] { animation: fm-arrive .2s var(--fm-ease-out); }
+  .fm-config { animation: fm-enter .18s var(--fm-ease-out); }
+  .fm-config-fold svg:last-child { transition: translate .2s var(--fm-spring); }
+  .fm-config-fold:hover svg:last-child { translate: 3px; }
+  .fm-config-title button:last-child:hover svg { transform: rotate(-50deg); }
+  .fm-config :is(.fm-segments, .fm-pdf-tools) :is([aria-pressed=true], [aria-selected=true]) {
+    animation: fm-pop .19s var(--fm-spring);
+  }
+  .fm-range input::-webkit-slider-thumb { transition: transform .2s var(--fm-spring); }
+  .fm-range input:hover::-webkit-slider-thumb { transform: scale(1.16); }
+  .fm-range input:active::-webkit-slider-thumb { transform: scale(1.26); }
+}

@@ -11,7 +11,9 @@ import {
   loadCustomProfilesFromStorage,
 } from './helpers';
 import { registerStoreGetter, persistConfigToDisk } from './runtime';
+import { createPreviewSlice } from './slices/previewSlice';
 import { createFilesSlice } from './slices/filesSlice';
+import { createBatchSlice } from './slices/batchSlice';
 import { createImageSlice } from './slices/imageSlice';
 import { createPdfSlice } from './slices/pdfSlice';
 import { createSettingsSlice } from './slices/settingsSlice';
@@ -44,6 +46,8 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
 
   return {
     ...createFilesSlice(set, get),
+    ...createBatchSlice(set, get),
+    ...createPreviewSlice(set, get),
     ...createSettingsSlice(set, get, {
       initialLangData,
       initialTab,

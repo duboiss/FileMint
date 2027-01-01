@@ -82,7 +82,7 @@ export const createWatermarkSlice = (set: StoreSet, get: StoreGet) => {
         },
       });
 
-      if (!isTauriEnv()) {
+      if (__FILEMINT_DEMO__ && !isTauriEnv()) {
         await new Promise((r) => setTimeout(r, 400));
         set({
           batchRunning: false,

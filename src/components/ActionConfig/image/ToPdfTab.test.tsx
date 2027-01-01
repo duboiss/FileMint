@@ -24,6 +24,7 @@ import { translations } from '../../../i18n/translations';
 describe('ToPdfTab UI flows', () => {
   beforeEach(() => {
     useFileMintStore.setState({
+      ...useFileMintStore.getInitialState(),
       language: 'fr',
       t: translations.fr,
       activePreviewIndex: 0,
@@ -112,6 +113,50 @@ describe('ToPdfTab UI flows', () => {
     expect(ok).toBe(true);
     expect(useFileMintStore.getState().batchSummary?.total_items).toBe(1);
     expect(useFileMintStore.getState().batchSummary?.items[0].output_path).toBe('/tmp/b.jpg');
+  });
+
+  it('keeps the multiple selection and page order when switching back from the current image', () => {
+    const t = translations.fr;
+    const [first, second] = useFileMintStore.getState().files;
+    useFileMintStore.setState({
+      files: [first, { ...second, fileType: 'pdf', name: 'c.pdf', path: '/tmp/c.pdf' }, second],
+      activePreviewIndex: 2,
+    });
+    render(<ToPdfTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'a.png ↓' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: second.name }));
+    fireEvent.click(screen.getByRole('button', { name: t.imagesToPdfScopeCurrent }));
+    expect(screen.getByText(second.name)).toBeVisible();
+    expect(screen.queryByText(first.name)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: t.imagesToPdfScopeAll + ' (1)' }));
+    const checkboxes = screen.getAllByRole('checkbox');
+    expect(checkboxes).toHaveLength(2);
+    expect(checkboxes[0]).toHaveAccessibleName(second.name);
+    expect(checkboxes[0]).not.toBeChecked();
+    expect(checkboxes[1]).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: t.pdfSelectAll }));
+    expect(checkboxes[0]).toBeChecked();
+  });
+
+  it('can reselect the last remaining file after unchecked images are closed', () => {
+    const [file] = useFileMintStore.getState().files;
+    useFileMintStore.setState({ files: [file], imagesToPdfExcluded: [file.path] });
+    render(<ToPdfTab />);
+    fireEvent.click(screen.getByRole('checkbox', { name: file.name }));
+    expect(useFileMintStore.getState().imagesToPdfExcluded).toEqual([]);
+  });
+
+  it('blocks the export shortcut while an image batch is running', () => {
+    const executeImagesToPdf = vi.fn();
+    useFileMintStore.setState({
+      activeImageTab: 'to_pdf', runningBatchTypes: { image: true }, batchRunning: true, executeImagesToPdf,
+    });
+    render(<DestinationPicker />);
+    const submit = screen.getByRole('button', { name: `${translations.fr.imagesToPdfButton} (2)` });
+    expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute('title', translations.fr.batchAlreadyRunning);
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    expect(executeImagesToPdf).not.toHaveBeenCalled();
   });
 
   it('disables the Create PDF button in DestinationPicker when Tout décocher is clicked', () => {

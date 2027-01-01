@@ -1,0 +1,53 @@
+import { ChevronDown } from '../../icons';
+import { useFileMintStore } from '../../../store/useFileMintStore';
+import { Range } from '../RangeControl';
+import { CompressTab } from './CompressTab';
+
+interface QualityControlProps {
+  expanded: boolean;
+  onToggle: () => void;
+}
+
+export function QualityControl({ expanded, onToggle }: QualityControlProps) {
+  const { imageOptions, setImageOptions, language, t } = useFileMintStore();
+  const enabled = imageOptions.compress !== false;
+  const target = enabled && imageOptions.target_size_kb;
+  const targetLabel = target && (target < 1024
+    ? `${target} ${t.kbUnit}`
+    : `${(target / 1024).toLocaleString(language, { maximumFractionDigits: 2 })} ${t.mbUnit}`);
+
+  return (
+    <div className="fm-config-quality">
+      <button
+        type="button"
+        data-section="compress"
+        className="fm-config-disclosure"
+        aria-expanded={expanded}
+        aria-controls="image-compression-options"
+        title={t.configCompressionOptions}
+        onClick={onToggle}
+      >
+        {target ? t.compressionModeTargetSize : t.tabCompress}
+        <ChevronDown className="fm-chevron" size={13} aria-hidden="true" />
+        <span className="fm-value ml-auto">
+          {targetLabel || (!enabled ? t.noCompression : (
+            <>{imageOptions.quality}<span className="text-(--fm-sub)">%</span></>
+          ))}
+        </span>
+      </button>
+      {!target && (
+        <div className={enabled ? undefined : 'opacity-50'} title={!enabled ? t.enableCompression : undefined}>
+          <Range
+            label={t.tabCompress}
+            value={imageOptions.quality}
+            onChange={(quality) => setImageOptions({ quality, compress: true, target_size_kb: null })}
+            showTicks
+          />
+        </div>
+      )}
+      <div id="image-compression-options" hidden={!expanded}>
+        {expanded && <CompressTab />}
+      </div>
+    </div>
+  );
+}

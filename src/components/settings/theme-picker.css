@@ -1,0 +1,51 @@
+.fm-themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding-bottom: 22px;
+}
+.fm-themes legend {
+  margin-bottom: 16px;
+  font: 650 17px var(--font-display);
+  letter-spacing: -.035em;
+}
+.fm-themes button {
+  border-radius: 12px;
+  color: var(--fm-sub);
+  font-weight: 610;
+  font-size: 14px;
+}
+.fm-themes button:is(:hover, [aria-pressed=true]) { color: var(--fm-text); }
+.fm-themes button[aria-pressed=true] > span:last-child svg { color: var(--fm-accent); }
+.fm-landscape {
+  display: block;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  border-radius: 12px;
+  transition: filter .25s, transform .27s var(--fm-spring);
+}
+.fm-landscape > svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 240 / 128;
+  transition: transform .45s cubic-bezier(.2,.65,.15,1);
+}
+.fm-orbit { transition: transform .5s ease-out; }
+.fm-themes button:hover .fm-landscape > svg { transform: scale(1.045); }
+.fm-themes button:hover .fm-orbit { transform: translateY(-3px); }
+.fm-themes button[aria-pressed=false] .fm-landscape { filter: saturate(.55) opacity(.75); }
+.fm-themes button:hover .fm-landscape { filter: none; }
+.fm-themes button[aria-pressed=true] .fm-landscape {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 10px #0002;
+}
+.fm-themes button[aria-pressed=true] > span:last-child { color: var(--fm-accent); font-weight: 740; }
+.fm-themes button[aria-pressed=true] > span:last-child::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: fm-pop .26s var(--fm-spring);
+}

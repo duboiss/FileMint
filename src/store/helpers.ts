@@ -5,7 +5,6 @@ import {
   ImageTransformOptions,
   CustomProfile,
   DestinationConfig,
-  PreviewResult,
   ProgressEventPayload,
   ThemeMode,
   ContextMenuMode,
@@ -13,6 +12,7 @@ import {
   WatchFolderRule,
 } from '../types';
 import { Language, TranslationDictionary, getSystemLanguage } from '../i18n/translations';
+import type { BatchType } from './types';
 import packageJson from '../../package.json';
 
 export const APP_VERSION = packageJson.version;
@@ -46,7 +46,7 @@ export const isTauriEnv = (): boolean => {
 export const getActiveFileProgress = (
   file: Pick<FileItem, 'name' | 'fileType'> | undefined,
   batchRunning: boolean,
-  runningBatchTypes: Partial<Record<'image' | 'pdf' | 'video', boolean>>,
+  runningBatchTypes: Partial<Record<BatchType, boolean>>,
   batchProgress: ProgressEventPayload | null,
   fileProgressMap: Record<string, ProgressEventPayload>
 ): ProgressEventPayload | null => {
@@ -454,7 +454,7 @@ export const getInitialTheme = (): ThemeMode => {
   } catch {
     // Fallback if storage access is restricted
   }
-  return 'system';
+  return 'dark';
 };
 
 export const getInitialUpdateCheckEnabled = (): boolean => {
@@ -475,27 +475,6 @@ export const getInitialAutoSwitchToFile = (): boolean => {
     }
   } catch {}
   return true;
-};
-
-export const createPdfPlaceholderSvg = (title: string, subtitle: string) => {
-  const safeTitle = title.replace(/[<>&"]/g, '');
-  const safeSubtitle = subtitle.replace(/[<>&"]/g, '');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="850" viewBox="0 0 600 850">
-    <rect width="600" height="850" fill="#ffffff" rx="16"/>
-    <rect x="60" y="70" width="480" height="40" rx="8" fill="#f1f5f9"/>
-    <rect x="60" y="140" width="360" height="20" rx="6" fill="#e2e8f0"/>
-    <rect x="60" y="180" width="480" height="14" rx="4" fill="#f8fafc"/>
-    <rect x="60" y="210" width="480" height="14" rx="4" fill="#f8fafc"/>
-    <rect x="60" y="240" width="440" height="14" rx="4" fill="#f8fafc"/>
-    <rect x="60" y="270" width="480" height="14" rx="4" fill="#f8fafc"/>
-    <rect x="60" y="320" width="480" height="240" rx="12" fill="#e2e8f0"/>
-    <text x="300" y="440" font-family="system-ui, sans-serif" font-size="20" font-weight="bold" fill="#64748b" text-anchor="middle">${safeTitle}</text>
-    <text x="300" y="475" font-family="system-ui, sans-serif" font-size="14" fill="#94a3b8" text-anchor="middle">${safeSubtitle}</text>
-    <rect x="60" y="600" width="480" height="14" rx="4" fill="#f8fafc"/>
-    <rect x="60" y="630" width="400" height="14" rx="4" fill="#f8fafc"/>
-    <rect x="60" y="660" width="450" height="14" rx="4" fill="#f8fafc"/>
-  </svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 };
 
 export const getInitialLanguageData = (): { language: Language; showWelcome: boolean } => {
@@ -683,209 +662,6 @@ export const saveCustomProfilesToStorage = (profiles: CustomProfile[]) => {
   } catch (err) {
     console.warn('Error saving custom profiles to storage:', err);
   }
-};
-
-export const generateLocalBrowserPreview = (
-  activeFile: FileItem,
-  imageOptions: ImageTransformOptions
-): PreviewResult => {
-  const isRotated = (imageOptions.rotation || 0) % 180 !== 0;
-  const rawW = activeFile.width || 1920;
-  const rawH = activeFile.height || 1080;
-  const origW = isRotated ? rawH : rawW;
-  const origH = isRotated ? rawW : rawH;
-
-  let targetW = origW;
-  let targetH = origH;
-
-  if (imageOptions.resize_mode.Percentage?.percent) {
-    const p = imageOptions.resize_mode.Percentage.percent / 100;
-    targetW = Math.max(1, Math.round(origW * p));
-    targetH = Math.max(1, Math.round(origH * p));
-  } else if (imageOptions.resize_mode.MaxBounds) {
-    const maxW = Math.min(16384, Math.max(1, imageOptions.resize_mode.MaxBounds.max_width || 1920));
-    const maxH = Math.min(16384, Math.max(1, imageOptions.resize_mode.MaxBounds.max_height || 1080));
-    const factorW = maxW / origW;
-    const factorH = maxH / origH;
-    const factor = Math.min(factorW, factorH);
-    if (!imageOptions.do_not_upscale || factor < 1.0) {
-      targetW = Math.min(16384, Math.max(1, Math.round(origW * factor)));
-      targetH = Math.min(16384, Math.max(1, Math.round(origH * factor)));
-    }
-  } else if (imageOptions.resize_mode.Exact) {
-    targetW = Math.min(16384, Math.max(1, imageOptions.resize_mode.Exact.width || origW));
-    targetH = Math.min(16384, Math.max(1, imageOptions.resize_mode.Exact.height || origH));
-  }
-
-  const isCompressionDisabled = imageOptions.compress === false;
-
-  let estimatedBytes: number;
-  let savedPercentage: number;
-
-  if (imageOptions.target_size_kb && imageOptions.target_size_kb > 0 && !isCompressionDisabled) {
-    const targetBytes = imageOptions.target_size_kb * 1024;
-    estimatedBytes = Math.min(activeFile.sizeBytes, targetBytes);
-    savedPercentage = activeFile.sizeBytes > 0
-      ? Math.max(0, Math.round(((activeFile.sizeBytes - estimatedBytes) / activeFile.sizeBytes) * 100))
-      : 0;
-  } else {
-    estimatedBytes = activeFile.sizeBytes;
-    savedPercentage = 0;
-  }
-  const isJpegWithAlpha = imageOptions.format === 'Jpeg' && activeFile.format === 'PNG';
-
-  const isLogo = activeFile.name.toLowerCase().includes('logo');
-  const bgFill = isJpegWithAlpha ? '#ffffff' : '#0f172a';
-
-  const activeColorFilter =
-    imageOptions.color_filter || (imageOptions.grayscale ? 'grayscale' : 'none');
-
-  let filterStyle = '';
-  if (activeColorFilter === 'grayscale') {
-    filterStyle = 'filter: grayscale(100%);';
-  } else if (activeColorFilter === 'sepia') {
-    filterStyle = 'filter: sepia(100%);';
-  } else if (activeColorFilter === 'invert') {
-    filterStyle = 'filter: invert(100%);';
-  } else if (activeColorFilter === 'binarize') {
-    filterStyle = 'filter: grayscale(100%) contrast(5000%);';
-  }
-
-  const transformStyle = `transform-origin: center; ${
-    imageOptions.flip_horizontal ? 'scaleX(-1) ' : ''
-  }${imageOptions.flip_vertical ? 'scaleY(-1) ' : ''}${
-    imageOptions.rotation ? `rotate(${imageOptions.rotation}deg)` : ''
-  }`;
-
-  let graphicContent: string;
-  if (isLogo) {
-    graphicContent = `
-      <rect width="100%" height="100%" fill="${bgFill}"/>
-      ${
-        !isJpegWithAlpha
-          ? `
-      <pattern id="checkers" width="20" height="20" patternUnits="userSpaceOnUse">
-        <rect width="10" height="10" fill="#1e293b"/>
-        <rect x="10" width="10" height="10" fill="#0f172a"/>
-        <rect y="10" width="10" height="10" fill="#0f172a"/>
-        <rect x="10" y="10" width="10" height="10" fill="#1e293b"/>
-      </pattern>
-      <rect width="100%" height="100%" fill="url(#checkers)" opacity="0.6"/>
-      `
-          : ''
-      }
-      <g style="${filterStyle} ${transformStyle}">
-        <g transform="translate(144, 40) scale(0.65)">
-          <rect x="32" y="32" width="448" height="448" rx="104" fill="#22c55e"/>
-          <path d="M168 112 H304 L376 184 V384 C376 397.25 365.25 408 352 408 H168 C154.75 408 144 397.25 144 384 V136 C144 122.75 154.75 112 168 112 Z" fill="#ffffff" opacity="0.95"/>
-          <path d="M304 112 V184 H376 Z" fill="#dcfce7"/>
-          <path d="M216 268 L248 300 L320 220" stroke="#16a34a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        </g>
-      </g>
-    `;
-  } else {
-    graphicContent = `
-      <defs>
-        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#0284c7"/>
-          <stop offset="60%" stop-color="#38bdf8"/>
-          <stop offset="100%" stop-color="#bae6fd"/>
-        </linearGradient>
-        <linearGradient id="mntGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#334155"/>
-          <stop offset="100%" stop-color="#0f172a"/>
-        </linearGradient>
-      </defs>
-      <g style="${filterStyle} ${transformStyle}">
-        <rect width="100%" height="100%" fill="url(#skyGrad)"/>
-        <circle cx="620" cy="120" r="45" fill="#fef08a" opacity="0.9"/>
-        <polygon points="100,500 360,180 620,500" fill="url(#mntGrad)"/>
-        <polygon points="360,180 430,270 380,260 360,275 340,260 290,270" fill="#ffffff" opacity="0.95"/>
-        <polygon points="400,500 580,250 760,500" fill="#1e293b"/>
-        <polygon points="580,250 630,320 595,310 580,325 565,310 530,320" fill="#ffffff" opacity="0.95"/>
-        <polygon points="0,500 200,310 400,500" fill="#475569"/>
-      </g>
-    `;
-  }
-
-  const filterBadge =
-    activeColorFilter === 'grayscale'
-      ? ' • N&B'
-      : activeColorFilter === 'sepia'
-      ? ' • Sépia'
-      : activeColorFilter === 'invert'
-      ? ' • Négatif'
-      : activeColorFilter === 'binarize'
-      ? ' • N&B Pur'
-      : '';
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
-    ${graphicContent}
-    <rect x="20" y="20" width="300" height="42" rx="12" fill="rgba(15,23,42,0.75)" stroke="rgba(255,255,255,0.1)"/>
-    <text x="35" y="47" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="600">${targetW} × ${targetH} px • ${
-    imageOptions.format === 'Original' ? activeFile.format : imageOptions.format
-  }${filterBadge}${imageOptions.rotation ? ` • ${imageOptions.rotation}°` : ''}</text>
-  </svg>`;
-
-  const origSvgGraphic = isLogo
-    ? `<rect width="100%" height="100%" fill="#0f172a"/>
-      <pattern id="origCheckers" width="20" height="20" patternUnits="userSpaceOnUse">
-        <rect width="10" height="10" fill="#1e293b"/>
-        <rect x="10" width="10" height="10" fill="#0f172a"/>
-        <rect y="10" width="10" height="10" fill="#0f172a"/>
-        <rect x="10" y="10" width="10" height="10" fill="#1e293b"/>
-      </pattern>
-      <rect width="100%" height="100%" fill="url(#origCheckers)" opacity="0.6"/>
-      <g>
-        <g transform="translate(144, 40) scale(0.65)">
-          <rect x="32" y="32" width="448" height="448" rx="104" fill="#22c55e"/>
-          <path d="M168 112 H304 L376 184 V384 C376 397.25 365.25 408 352 408 H168 C154.75 408 144 397.25 144 384 V136 C144 122.75 154.75 112 168 112 Z" fill="#ffffff" opacity="0.95"/>
-          <path d="M304 112 V184 H376 Z" fill="#dcfce7"/>
-          <path d="M216 268 L248 300 L320 220" stroke="#16a34a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        </g>
-      </g>`
-    : `<defs>
-        <linearGradient id="origSkyGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#0284c7"/>
-          <stop offset="60%" stop-color="#38bdf8"/>
-          <stop offset="100%" stop-color="#bae6fd"/>
-        </linearGradient>
-        <linearGradient id="origMntGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#334155"/>
-          <stop offset="100%" stop-color="#0f172a"/>
-        </linearGradient>
-      </defs>
-      <g>
-        <rect width="100%" height="100%" fill="url(#origSkyGrad)"/>
-        <circle cx="620" cy="120" r="45" fill="#fef08a" opacity="0.9"/>
-        <polygon points="100,500 360,180 620,500" fill="url(#origMntGrad)"/>
-        <polygon points="360,180 430,270 380,260 360,275 340,260 290,270" fill="#ffffff" opacity="0.95"/>
-        <polygon points="400,500 580,250 760,500" fill="#1e293b"/>
-        <polygon points="580,250 630,320 595,310 580,325 565,310 530,320" fill="#ffffff" opacity="0.95"/>
-        <polygon points="0,500 200,310 400,500" fill="#475569"/>
-      </g>`;
-
-  const origSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
-    ${origSvgGraphic}
-    <rect x="20" y="20" width="220" height="42" rx="12" fill="rgba(15,23,42,0.75)" stroke="rgba(255,255,255,0.1)"/>
-    <text x="35" y="47" fill="#ffffff" font-family="sans-serif" font-size="13" font-weight="600">${origW} × ${origH} px • Original</text>
-  </svg>`;
-
-  const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  const originalDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(origSvg)}`;
-
-  return {
-    data_url: dataUrl,
-    original_data_url: originalDataUrl,
-    original_width: origW,
-    original_height: origH,
-    new_width: targetW,
-    new_height: targetH,
-    original_bytes: activeFile.sizeBytes,
-    estimated_bytes: estimatedBytes,
-    saved_percentage: savedPercentage,
-    transparency_loss_warning: isJpegWithAlpha,
-  };
 };
 
 export const resolveDestinationDir = (

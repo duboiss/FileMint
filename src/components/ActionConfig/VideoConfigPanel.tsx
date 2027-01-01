@@ -1,264 +1,133 @@
-import React, { useEffect } from 'react';
-import { useFileMintStore, getActiveFileProgress } from '../../store/useFileMintStore';
+import { useEffect } from 'react';
+import { getActiveFileProgress, useFileMintStore } from '../../store/useFileMintStore';
+import { hasVideoEncoder, videoFormats } from '../../store/videoFormats';
 import type { VideoMaxResolution, VideoOutputFormat, VideoProfile } from '../../types';
-import { Film, VolumeX, Eraser, Info, ExternalLink, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Info } from '../icons';
+import { ConfigPanel } from './ConfigPanel';
+import { CheckOption, Segments } from './Controls';
 
-const FORMAT_ENCODER: Record<VideoOutputFormat, string> = {
-  mp4_h264: 'libx264',
-  mp4_h265: 'libx265',
-  webm_vp9: 'libvpx-vp9',
-  mp4_av1: 'libsvtav1',
-};
+// Keep the profile hints in sync with build_video_ffmpeg_args in video_processor.rs.
+const codecs = {
+  mp4_h264: { video: 'H.264', audio: 'AAC', crf: { high: 23, balanced: 26, compact: 30 } },
+  mp4_h265: { video: 'HEVC / hvc1', audio: 'AAC', crf: { high: 26, balanced: 29, compact: 33 } },
+  webm_vp9: { video: 'VP9', audio: 'Opus', crf: { high: 31, balanced: 35, compact: 40 } },
+  mp4_av1: { video: 'SVT-AV1', audio: 'AAC', crf: { high: 30, balanced: 34, compact: 39 } },
+} satisfies Record<VideoOutputFormat, { video: string; audio: string; crf: Record<VideoProfile, number> }>;
 
-export const VideoConfigPanel: React.FC = () => {
-  const {
-    files,
-    activePreviewIndex,
-    videoOptions,
-    setVideoOptions,
-    ffmpegStatus,
-    checkFfmpegAvailability,
-    setSettingsOpen,
-    batchRunning,
-    runningBatchTypes,
-    batchProgress,
-    fileProgressMap,
-    t,
-  } = useFileMintStore();
-
-  const activeFile = files[activePreviewIndex];
-  const isProcessingThisVideo = Boolean(
-    getActiveFileProgress(activeFile, batchRunning, runningBatchTypes, batchProgress, fileProgressMap)
-  );
+function FfmpegNotice() {
+  const { ffmpegStatus, ffmpegChecking, checkFfmpegAvailability, setSettingsOpen, t } = useFileMintStore();
 
   useEffect(() => {
-    if (!ffmpegStatus) {
-      checkFfmpegAvailability();
-    }
-  }, [ffmpegStatus, checkFfmpegAvailability]);
+    if (!ffmpegStatus && !ffmpegChecking) void checkFfmpegAvailability();
+  }, [ffmpegStatus, ffmpegChecking, checkFfmpegAvailability]);
 
-  const formats: Array<{ id: VideoOutputFormat; title: string; desc: string; hint: string }> = [
-    {
-      id: 'mp4_h264',
-      title: 'MP4 (H.264)',
-      desc: t.videoFormatH264Desc,
-      hint: 'MP4 (H.264 + AAC)',
-    },
-    {
-      id: 'mp4_h265',
-      title: 'MP4 (H.265)',
-      desc: t.videoFormatH265Desc,
-      hint: 'MP4 (HEVC / hvc1 + AAC)',
-    },
-    {
-      id: 'webm_vp9',
-      title: 'WebM (VP9)',
-      desc: t.videoFormatVp9Desc,
-      hint: 'WebM (VP9 + Opus)',
-    },
-    {
-      id: 'mp4_av1',
-      title: 'MP4 (AV1)',
-      desc: t.videoFormatAv1Desc,
-      hint: 'MP4 (SVT-AV1 + AAC)',
-    },
-  ];
-
-  const isEncoderAvailable = (formatId: VideoOutputFormat) => {
-    const list = ffmpegStatus?.encoders;
-    if (!list || list.length === 0) return true;
-    return list.includes(FORMAT_ENCODER[formatId]);
-  };
-
-  const activeFormatInfo = formats.find((f) => f.id === videoOptions.output_format) || formats[0];
-
-  const profiles: Array<{ id: VideoProfile; title: string; desc: string }> = [
-    { id: 'high', title: t.videoProfileHigh, desc: t.videoProfileHighDesc },
-    { id: 'balanced', title: t.videoProfileBalanced, desc: t.videoProfileBalancedDesc },
-    { id: 'compact', title: t.videoProfileCompact, desc: t.videoProfileCompactDesc },
-  ];
-
-  const resolutions: Array<{ id: VideoMaxResolution; label: string }> = [
-    { id: 'original', label: t.videoResOriginal },
-    { id: 'p1080', label: '1080p' },
-    { id: 'p720', label: '720p' },
-    { id: 'p480', label: '480p' },
-  ];
-
-  const isMissing = ffmpegStatus !== null && !ffmpegStatus.available;
+  if (!ffmpegStatus || ffmpegStatus.available) return <p className="fm-note">{t.videoSubtitle}</p>;
 
   return (
-    <div className="flex flex-col h-full bg-white/50 dark:bg-slate-900/40 p-5 overflow-y-auto scrollbar-stable select-none space-y-4 text-xs">
-      {/* Header */}
-      <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-mint-500/5 dark:bg-mint-500/10 border border-mint-500/20">
-        <Film className="w-4 h-4 text-mint-500 shrink-0 mt-0.5" aria-hidden="true" />
-        <div>
-          <h3 className="font-bold text-slate-800 dark:text-slate-100">{t.videoTitle}</h3>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-            {t.videoSubtitle}
-          </p>
-        </div>
+    <div role="status" className="space-y-2 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+      <strong className="flex items-center gap-2">
+        <AlertTriangle size={16} aria-hidden="true" />{t.videoFfmpegMissingTitle}
+      </strong>
+      <p>{t.videoFfmpegMissingDesc}</p>
+      <div className="flex flex-wrap items-center gap-3 font-semibold">
+        <a href="https://ffmpeg.org/download.html" target="_blank" rel="noreferrer"
+          className="inline-flex items-center gap-1 hover:underline">
+          {t.videoFfmpegInstallLink}<ExternalLink size={14} aria-hidden="true" />
+        </a>
+        <button type="button" className="hover:underline" onClick={() => setSettingsOpen(true)}>
+          {t.settingsTooltip}
+        </button>
       </div>
+    </div>
+  );
+}
 
-      {/* FFmpeg missing banner */}
-      {isMissing && (
-        <div className="p-3.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 space-y-2">
-          <div className="flex items-center gap-2 font-bold text-amber-700 dark:text-amber-300">
-            <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{t.videoFfmpegMissingTitle}</span>
-          </div>
-          <p className="text-[11px] text-amber-800/80 dark:text-amber-200/80 leading-snug">
-            {t.videoFfmpegMissingDesc}
-          </p>
-          <div className="flex items-center gap-2 pt-1">
-            <a
-              href="https://ffmpeg.org/download.html"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-800 dark:text-amber-200 font-semibold text-[11px]"
-            >
-              <ExternalLink className="w-3 h-3" aria-hidden="true" />
-              <span>{t.videoFfmpegInstallLink}</span>
-            </a>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="px-2.5 py-1 rounded-lg border border-amber-500/30 hover:bg-amber-500/15 text-amber-800 dark:text-amber-200 font-semibold text-[11px] cursor-pointer"
-            >
-              {t.settingsTooltip}
-            </button>
-          </div>
-        </div>
-      )}
+function VideoFormats() {
+  const { videoOptions, setVideoOptions, ffmpegStatus, t } = useFileMintStore();
+  const descriptions = {
+    mp4_h264: t.videoFormatH264Desc, mp4_h265: t.videoFormatH265Desc,
+    webm_vp9: t.videoFormatVp9Desc, mp4_av1: t.videoFormatAv1Desc,
+  };
 
-      {/* Output format (2x2 grid) */}
-      <fieldset
-        disabled={isProcessingThisVideo}
-        className={`space-y-4 min-w-0 border-0 p-0 m-0 ${
-          isProcessingThisVideo ? 'opacity-50 pointer-events-none select-none' : ''
-        }`}
-      >
-      <div className="space-y-2">
-        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block px-0.5">
-          {t.videoOutputFormatLabel}
-        </span>
-        <div className="grid grid-cols-2 gap-1.5">
-          {formats.map((f) => {
-            const active = videoOptions.output_format === f.id;
-            const available = isEncoderAvailable(f.id);
-            return (
-              <button
-                key={f.id}
-                type="button"
-                disabled={!available}
-                title={available ? f.desc : t.videoEncoderUnavailable}
-                onClick={() => setVideoOptions({ output_format: f.id })}
-                className={`p-2.5 rounded-2xl border text-left transition-all ${
-                  !available
-                    ? 'border-slate-200/60 dark:border-slate-800/60 bg-slate-100/50 dark:bg-slate-900/30 opacity-45 cursor-not-allowed'
-                    : active
-                    ? 'border-mint-500 bg-mint-500/10 ring-1 ring-mint-500/30 cursor-pointer'
-                    : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer'
-                }`}
-              >
-                <span className="font-bold text-slate-800 dark:text-slate-100 block text-[11px]">
-                  {f.title}
-                </span>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5 leading-tight">
-                  {available ? f.desc : t.videoEncoderUnavailable}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Quality profiles */}
-      <div className="space-y-2">
-        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block px-0.5">
-          {t.videoProfileLabel}
-        </span>
-        {profiles.map((p) => {
-          const active = videoOptions.profile === p.id;
+  return (
+    <div className="fm-config-format space-y-2">
+      <h3 className="fm-label">{t.videoOutputFormatLabel}</h3>
+      <div role="group" aria-label={t.videoOutputFormatLabel} className="grid grid-cols-2 gap-1.5">
+        {videoFormats.map(({ id, label }) => {
+          const available = hasVideoEncoder(ffmpegStatus, id);
+          const help = available ? descriptions[id] : t.videoEncoderUnavailable;
           return (
             <button
-              key={p.id}
-              type="button"
-              onClick={() => setVideoOptions({ profile: p.id })}
-              className={`w-full p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                active
-                  ? 'border-mint-500 bg-mint-500/10 ring-1 ring-mint-500/30'
-                  : 'border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
+              key={id} type="button" className="fm-option text-left" title={help}
+              disabled={!available} aria-pressed={id === videoOptions.output_format}
+              onClick={() => setVideoOptions({ output_format: id })}
             >
-              <span className="font-bold text-slate-800 dark:text-slate-100 block">{p.title}</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                {p.desc}
+              <span className="block px-1.5 py-1">
+                {label}
+                <span className="fm-note mt-0.5 block">{help}</span>
               </span>
             </button>
           );
         })}
       </div>
-
-      {/* Max resolution */}
-      <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2">
-        <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 block">
-          {t.videoMaxResolutionLabel}
-        </span>
-        <div className="grid grid-cols-4 gap-1.5">
-          {resolutions.map((r) => {
-            const active = videoOptions.max_resolution === r.id;
-            return (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setVideoOptions({ max_resolution: r.id })}
-                className={`py-1.5 px-1 rounded-xl border text-[11px] font-semibold transition-all cursor-pointer ${
-                  active
-                    ? 'border-mint-500 bg-mint-500/15 text-mint-700 dark:text-mint-300'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300'
-                }`}
-              >
-                {r.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Options */}
-      <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-2.5">
-        <label className="flex items-center gap-2.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={videoOptions.strip_audio}
-            onChange={(e) => setVideoOptions({ strip_audio: e.target.checked })}
-            className="rounded accent-mint-500"
-          />
-          <VolumeX className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
-          <span className="text-slate-700 dark:text-slate-200 font-medium">{t.videoStripAudio}</span>
-        </label>
-        <label className="flex items-center gap-2.5 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={videoOptions.strip_metadata}
-            onChange={(e) => setVideoOptions({ strip_metadata: e.target.checked })}
-            className="rounded accent-mint-500"
-          />
-          <Eraser className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
-          <span className="text-slate-700 dark:text-slate-200 font-medium">{t.videoStripMetadata}</span>
-        </label>
-      </div>
-
-      {/* Format & honesty note */}
-      <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/60 text-[11px] text-slate-600 dark:text-slate-300 flex items-start gap-2 leading-snug">
-        <Info className="w-4 h-4 text-mint-500 shrink-0 mt-0.5" aria-hidden="true" />
-        <div className="space-y-1">
-          <span className="block font-semibold">{activeFormatInfo.hint}</span>
-          <span className="block text-slate-500 dark:text-slate-400">{t.videoNoEstimateNote}</span>
-        </div>
-      </div>
-      </fieldset>
     </div>
   );
-};
+}
+
+export function VideoConfigPanel() {
+  const {
+    files, activePreviewIndex, videoOptions, setVideoOptions, batchRunning,
+    runningBatchTypes, batchProgress, fileProgressMap, t,
+  } = useFileMintStore();
+  const progress = getActiveFileProgress(
+    files[activePreviewIndex], batchRunning, runningBatchTypes, batchProgress, fileProgressMap,
+  );
+  const { output_format: format, profile, max_resolution: resolution, strip_audio, strip_metadata } = videoOptions;
+  const { crf, video, audio } = codecs[format];
+  const profiles = [
+    { value: 'high', label: t.videoProfileHigh, title: t.videoProfileHighDesc.replace('{crf}', String(crf.high)) },
+    { value: 'balanced', label: t.videoProfileBalanced, title: t.videoProfileBalancedDesc.replace('{crf}', String(crf.balanced)) },
+    { value: 'compact', label: t.videoProfileCompact, title: t.videoProfileCompactDesc.replace('{crf}', String(crf.compact)) },
+  ] as const;
+
+  return (
+    <fieldset disabled={Boolean(progress)} className="flex min-h-0 min-w-0 flex-1 flex-col disabled:[&_label]:opacity-50">
+      <ConfigPanel title={t.videoTitle} onReset={() => setVideoOptions(useFileMintStore.getInitialState().videoOptions)}>
+        <FfmpegNotice />
+        <VideoFormats />
+        <div className="fm-config-quality space-y-2">
+          <h3 className="fm-label">{t.videoProfileLabel}</h3>
+          <Segments<VideoProfile> label={t.videoProfileLabel} options={profiles} value={profile}
+            onChange={(profile) => setVideoOptions({ profile })} />
+          <p className="fm-note" aria-live="polite">{profiles.find((item) => item.value === profile)?.title}</p>
+        </div>
+        <div className="fm-section space-y-2">
+          <h3 className="fm-label">{t.videoMaxResolutionLabel}</h3>
+          <Segments<VideoMaxResolution>
+            label={t.videoMaxResolutionLabel} value={resolution}
+            options={[
+              { value: 'original', label: t.videoResOriginal },
+              { value: 'p1080', label: '1080p' },
+              { value: 'p720', label: '720p' },
+              { value: 'p480', label: '480p' },
+            ]}
+            onChange={(max_resolution) => setVideoOptions({ max_resolution })}
+          />
+        </div>
+        <div className="fm-section space-y-3">
+          <CheckOption label={t.videoStripAudio} checked={strip_audio} onChange={(strip_audio) => setVideoOptions({ strip_audio })} />
+          <CheckOption label={t.videoStripMetadata} checked={strip_metadata} onChange={(strip_metadata) => setVideoOptions({ strip_metadata })} />
+        </div>
+        <p className="fm-section fm-note flex gap-2">
+          <Info size={16} className="text-(--fm-accent)" aria-hidden="true" />
+          <span>
+            <strong className="mb-1 block text-(--fm-text)">
+              {format === 'webm_vp9' ? 'WebM' : 'MP4'} ({video}{!strip_audio && ' + ' + audio})
+            </strong>
+            {t.videoNoEstimateNote}
+          </span>
+        </p>
+      </ConfigPanel>
+    </fieldset>
+  );
+}

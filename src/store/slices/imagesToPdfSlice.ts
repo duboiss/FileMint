@@ -102,7 +102,7 @@ export const createImagesToPdfSlice = (set: StoreSet, get: StoreGet) => ({
       },
     });
 
-    if (!isTauriEnv()) {
+    if (__FILEMINT_DEMO__ && !isTauriEnv()) {
       await new Promise((r) => setTimeout(r, 350));
       const fileName = `${(imagesToPdfOptions.output_name || 'images_combinees').replace(/\.pdf$/i, '')}.pdf`;
       set({

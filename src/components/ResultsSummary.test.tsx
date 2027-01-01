@@ -21,10 +21,26 @@ vi.mock('@tauri-apps/api/core', () => ({
 import { ResultsSummary } from './ResultsSummary';
 import { useFileMintStore } from '../store/useFileMintStore';
 import { translations } from '../i18n/translations';
+import type { BatchSummary } from '../types';
+
+const sample: BatchSummary = {
+  total_items: 1,
+  success_count: 1,
+  failure_count: 0,
+  total_original_bytes: 2_097_152,
+  total_final_bytes: 524_288,
+  total_saved_bytes: 1_572_864,
+  cancelled: false,
+  items: [{
+    file_name: 'Sunrise.jpg', original_size: 2_097_152, final_size: 524_288,
+    success: true, error: null, output_path: '/out/Sunrise.webp',
+  }],
+};
 
 describe('ResultsSummary UI flows', () => {
   beforeEach(() => {
     invokeMock.mockClear();
+    useFileMintStore.setState(useFileMintStore.getInitialState());
     useFileMintStore.setState({
       language: 'fr',
       t: translations.fr,
@@ -40,6 +56,66 @@ describe('ResultsSummary UI flows', () => {
   it('renders nothing when batchSummary is null', () => {
     const { container } = render(<ResultsSummary />);
     expect(container.firstChild).toBeNull();
+  });
+
+  it('distinguishes format conversions from renamed outputs and keeps the lifetime totals', () => {
+    const t = translations.fr;
+    useFileMintStore.setState({ batchSummary: sample, lifetimeFilesCount: 1, lifetimeSavedBytes: 1_572_864 });
+    render(<ResultsSummary />);
+    expect(screen.getByRole('heading', { name: t.batchExported })).toBeVisible();
+    expect(screen.getByText(t.spaceSaved)).toBeVisible();
+    expect(screen.getByText(/−75\s*%/)).toBeVisible();
+    expect(screen.getByText('Sunrise.webp')).toBeVisible();
+    expect(screen.queryByTitle(t.renamedNotice)).not.toBeInTheDocument();
+    expect(screen.getByText(t.lifetimeMilestone)).toBeVisible();
+    expect(screen.getAllByText('1,50 Mo')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: t.newBatch }));
+    expect(useFileMintStore.getState().screen).toBe('home');
+  });
+
+  it('labels partial exports, preserves the source name, and shows the exact error', () => {
+    const t = translations.fr;
+    useFileMintStore.setState({
+      batchSummary: {
+        ...sample, total_items: 2, failure_count: 1,
+        items: [
+          { ...sample.items[0], output_path: '/out/Sunrise (2).webp' },
+          { ...sample.items[0], file_name: 'Meadow.jpg', success: false, error: 'File busy', output_path: null },
+        ],
+      },
+    });
+    render(<ResultsSummary />);
+    expect(screen.getByRole('heading', { name: t.batchPartial })).toBeVisible();
+    expect(screen.getByTitle(t.renamedNotice)).toHaveTextContent('(2)');
+    expect(screen.getByText(/Sunrise\.jpg/)).toBeVisible();
+    expect(screen.getByText('File busy')).toBeVisible();
+    expect(screen.getByRole('button', { name: t.openDestination })).toBeEnabled();
+  });
+
+  it('keeps results when settings consume Escape and shows no success message for a failed operation', () => {
+    const t = translations.fr;
+    useFileMintStore.setState({
+      settingsOpen: true,
+      batchSummary: {
+        ...sample, operation: 'pdf_security', success_count: 0, failure_count: 1,
+        items: [{ ...sample.items[0], file_name: 'Alps.pdf', success: false, error: 'Invalid file', output_path: null }],
+      },
+    });
+    render(<ResultsSummary />);
+    expect(screen.getByRole('heading', { name: t.batchFailed })).toBeVisible();
+    expect(screen.queryByText(t.pdfSecurityResultProtected)).not.toBeInTheDocument();
+    expect(screen.queryByText(t.spaceSaved)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.openDestination })).toBeDisabled();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useFileMintStore.getState().screen).toBe('results');
+  });
+
+  it('shows the cancellation state and lets users inspect files already produced', () => {
+    useFileMintStore.setState({ batchSummary: { ...sample, total_items: 2, cancelled: true } });
+    render(<ResultsSummary />);
+    expect(screen.getByRole('heading', { name: translations.fr.batchCancelled })).toBeVisible();
+    expect(screen.getByRole('button', { name: translations.fr.openDestination })).toBeEnabled();
+    expect(screen.getByText('Sunrise.webp')).toBeVisible();
   });
 
   it('hides per-file folder icons for single-folder pdf_to_image batch and opens folder on click', () => {
@@ -77,6 +153,8 @@ describe('ResultsSummary UI flows', () => {
     render(<ResultsSummary />);
     expect(screen.getByText('doc_page_01.jpg')).toBeInTheDocument();
     expect(screen.getByText('doc_page_02.jpg')).toBeInTheDocument();
+    expect(screen.getByText(translations.fr.pdfToImageTotalSize)).toBeVisible();
+    expect(screen.queryByText(translations.fr.spaceSaved)).not.toBeInTheDocument();
 
     // Only the main "Ouvrir le dossier" button is rendered (no redundant per-row folder icons)
     const folderButtons = screen.getAllByRole('button', { name: translations.fr.openDestination });

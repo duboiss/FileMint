@@ -203,7 +203,7 @@ export const createPdfSlice = (
         screen: 'results',
       });
 
-      if (!isTauriEnv()) {
+      if (__FILEMINT_DEMO__ && !isTauriEnv()) {
         await new Promise((r) => setTimeout(r, 400));
         const totalOrig = pdfFiles.reduce((acc, f) => acc + f.sizeBytes, 0);
         const finalSize = totalOrig;
@@ -338,7 +338,7 @@ export const createPdfSlice = (
           screen: 'results',
         });
 
-        if (!isTauriEnv()) {
+        if (__FILEMINT_DEMO__ && !isTauriEnv()) {
           await new Promise((r) => setTimeout(r, 600));
           const mockSummary: BatchSummary = {
             total_items: 1,
@@ -424,7 +424,7 @@ export const createPdfSlice = (
           screen: 'results',
         });
 
-        if (!isTauriEnv()) {
+        if (__FILEMINT_DEMO__ && !isTauriEnv()) {
           await new Promise((r) => setTimeout(r, 600));
           const total = activePdfTotalPages || 2;
           const mockItems = Array.from({ length: total }, (_, i) => ({
@@ -535,7 +535,7 @@ export const createPdfSlice = (
         screen: 'results',
       });
 
-      if (!isTauriEnv()) {
+      if (__FILEMINT_DEMO__ && !isTauriEnv()) {
         const mockItems = [];
         for (let i = 0; i < total; i++) {
           if (isPdfToImageCancelled()) break;

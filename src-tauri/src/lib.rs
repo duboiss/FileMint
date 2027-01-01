@@ -44,6 +44,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_files_metadata,
             commands::generate_image_preview,
+            commands::thumbnail::generate_thumbnail,
             commands::generate_pdf_preview,
             commands::merge_pdfs,
             commands::extract_pdf_pages,

@@ -46,6 +46,15 @@ const defaultPdfOpts: PdfCompressionOptions = {
 };
 
 describe('formatPreviewName', () => {
+  it('uses the video output extension and profile regardless of image export settings', () => {
+    const clip: FileItem = { ...sampleImage, name: 'Alps.mov', fileType: 'video', format: 'MOV' };
+    const result = formatPreviewName(
+      '{nom}_{profile}_{index}', clip, getPresetOptions('web'), defaultPdfOpts, null, 2, 'en',
+      { output_format: 'webm_vp9', profile: 'high' }
+    );
+    expect(result).toBe('Alps_high_02.webm');
+  });
+
   it('replaces image tokens using preview dimensions and mapped extension', () => {
     const preview: PreviewResult = {
       data_url: '',

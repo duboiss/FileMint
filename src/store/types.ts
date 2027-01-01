@@ -34,6 +34,8 @@ import {
 } from '../types';
 import type { Language, TranslationDictionary } from '../i18n/translations';
 
+export type BatchType = Exclude<FileItem['fileType'], 'unknown'>;
+
 export interface FileMintState {
   screen: 'home' | 'config' | 'results' | 'quick_drop';
   files: FileItem[];
@@ -53,7 +55,7 @@ export interface FileMintState {
   destinationConfig: DestinationConfig;
 
   batchRunning: boolean;
-  runningBatchTypes: Partial<Record<'image' | 'pdf' | 'video', boolean>>;
+  runningBatchTypes: Partial<Record<BatchType, boolean>>;
   batchProgress: ProgressEventPayload | null;
   fileProgressMap: Record<string, ProgressEventPayload>;
   batchSummary: BatchSummary | null;
@@ -109,7 +111,6 @@ export interface FileMintState {
   setDefaultImagePreset: (presetId: string) => void;
   setContextMenuMode: (mode: ContextMenuMode) => Promise<void>;
   addFiles: (paths: string[]) => Promise<void>;
-  addDemoFiles: () => void;
   removeFile: (index: number) => void;
   clearFiles: () => void;
   setActivePreviewIndex: (index: number) => void;
@@ -216,8 +217,8 @@ export interface FileMintState {
   checkFfmpegAvailability: (customPath?: string) => Promise<void>;
   setDestinationConfig: (config: Partial<DestinationConfig>) => void;
   refreshPreview: () => Promise<void>;
-  startBatch: () => Promise<void>;
-  cancelBatch: (batchType?: 'image' | 'pdf' | 'video') => Promise<void>;
+  startBatch: (options?: { overwrite: boolean }) => Promise<void>;
+  cancelBatch: (batchType?: BatchType) => Promise<void>;
   resetToHome: () => void;
   checkUpdates: () => Promise<void>;
   downloadUpdate: () => Promise<void>;

@@ -1,0 +1,181 @@
+.fm-config {
+  --config-edge: 22px;
+  --config-title: 66px;
+  --config-profile: 46px;
+  --config-format-margin: 25px;
+  --config-choices-margin: 10px;
+  --config-quality-margin: 19px;
+  --config-folds-margin: 28px;
+  --config-fold: 48px;
+  color: var(--fm-text);
+  background: var(--fm-panel);
+  padding: 0 var(--config-edge) 12px;
+  scroll-padding-top: var(--config-title);
+  scrollbar-width: thin;
+  scrollbar-color: var(--fm-hover) transparent;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1000px), (max-height: 700px) {
+  .fm-config {
+    --config-edge: 17px;
+    --config-title: 53px;
+    --config-profile: 39px;
+    --config-format-margin: 12px;
+    --config-choices-margin: 7px;
+    --config-quality-margin: 12px;
+    --config-folds-margin: 18px;
+    --config-fold: 38px;
+  }
+}
+
+.fm-config-title {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: var(--config-title);
+  background-color: var(--fm-panel);
+}
+
+.fm-config-profile {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  min-height: var(--config-profile);
+  padding: 0 13px;
+  gap: 10px;
+  border-radius: 10px;
+  background-color: var(--fm-field);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fm-text) 8%, transparent), 0 1px 3px #0002;
+  font-weight: 610;
+}
+
+.fm-config-profile:hover {
+  background-color: var(--fm-hover);
+}
+
+.fm-config-format {
+  margin-top: var(--config-format-margin);
+}
+
+.fm-config-format .fm-segments {
+  margin-top: var(--config-choices-margin);
+}
+
+.fm-config-quality {
+  margin-top: var(--config-quality-margin);
+}
+
+.fm-config-disclosure {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 5px;
+  line-height: 17px;
+  font-weight: 570;
+  font-size: 13px;
+  border-radius: 4px;
+}
+
+.fm-config-disclosure svg {
+  color: var(--fm-muted);
+}
+
+.fm-config-disclosure:hover svg,
+.fm-config-disclosure[aria-expanded="true"] svg {
+  color: var(--fm-accent);
+}
+
+.fm-config [aria-expanded="true"] > .fm-chevron {
+  transform: rotate(180deg);
+}
+
+.fm-config-folds {
+  margin-top: var(--config-folds-margin);
+  border-top: 1px solid var(--fm-line);
+}
+
+.fm-config-fold {
+  width: 100%;
+  min-height: var(--config-fold);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 540;
+  letter-spacing: -.01em;
+  text-align: left;
+}
+
+.fm-config-fold:not(:last-child) {
+  border-bottom: 1px solid var(--fm-line);
+}
+
+.fm-config-fold svg {
+  color: var(--fm-sub);
+}
+
+.fm-config-fold small {
+  margin-left: auto;
+  color: var(--fm-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-align: right;
+  text-wrap: balance;
+}
+
+.fm-config-fold:hover {
+  background-color: color-mix(in srgb, var(--fm-text) 2%, transparent);
+}
+
+.fm-config-fold:hover svg {
+  color: var(--fm-accent);
+}
+
+.fm-pdf-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 18px;
+  padding: 4px;
+  gap: 3px;
+  background-color: var(--fm-bg);
+  border-radius: 10px;
+}
+
+.fm-pdf-tools [role="tab"] {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 6px;
+  padding: 5px 7px;
+  min-height: 32px;
+  color: var(--fm-sub);
+  border-radius: 7px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.fm-pdf-tools [aria-selected="true"]::after {
+  content: '';
+  position: absolute;
+  inset: 9px auto 9px 0;
+  border-inline-start: 2px solid var(--fm-accent);
+}
+
+@media (max-width: 1000px), (max-height: 700px) {
+  .fm-pdf-tools {
+    margin-bottom: 12px;
+  }
+
+  .fm-pdf-tools [role="tab"] {
+    min-height: 29px;
+    gap: 4px;
+    padding-inline: 5px;
+    font-size: 11.5px;
+  }
+}

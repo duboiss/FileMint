@@ -98,10 +98,34 @@ describe('SettingsModal UI flows', () => {
     trigger.remove();
   });
 
+  it('applies themes and the file selection preference immediately', () => {
+    useFileMintStore.setState({ settingsOpen: true, theme: 'dark', autoSwitchToFile: false });
+    render(<SettingsModal />);
+    const t = translations.fr;
+    fireEvent.click(screen.getByRole('button', { name: t.themeLight }));
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(useFileMintStore.getState().theme).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: t.themeDark }));
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    fireEvent.click(screen.getByRole('switch', { name: t.autoSwitchToFileLabel }));
+    expect(useFileMintStore.getState().autoSwitchToFile).toBe(true);
+  });
+
+  it('opens the watched folders directly and returns to the same dialog after switching sections', () => {
+    useFileMintStore.setState({ settingsOpen: true, watchFolders: [] });
+    render(<SettingsModal initialSection="watch" />);
+    const t = translations.fr;
+    expect(screen.getByRole('button', { name: t.addWatchFolder })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: t.privacyTab }));
+    expect(screen.getByText(t.privacySection)).toBeVisible();
+    expect(screen.getByText(t.watchFolderEmpty)).not.toBeVisible();
+  });
+
   it('updates default watermark text and live watermarkOptions text', () => {
     useFileMintStore.setState({ settingsOpen: true });
     render(<SettingsModal />);
 
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.tabPresets }));
     const input = screen.getByLabelText(translations.fr.watermarkDefaultTextLabel);
     expect(input).toHaveValue('Confidentiel');
 

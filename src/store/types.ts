@@ -94,7 +94,7 @@ export interface FileMintState {
   trayAutoStart: boolean;
   minimizeToTrayOnClose: boolean;
   trayShortcut: string;
-  trayImageProfile: 'preset_web' | 'preset_quality' | 'preset_light';
+  trayImageProfile: string;
   trayPdfProfile: PdfProfile;
   trayVideoProfile: VideoProfile;
   updateInfo: UpdateInfo | null;
@@ -117,7 +117,7 @@ export interface FileMintState {
   setTrayEnabled: (enabled: boolean) => void;
   setTrayAutoStart: (enabled: boolean) => void;
   setMinimizeToTrayOnClose: (enabled: boolean) => void;
-  setTrayImageProfile: (profile: 'preset_web' | 'preset_quality' | 'preset_light') => void;
+  setTrayImageProfile: (profile: string) => void;
   setTrayPdfProfile: (profile: PdfProfile) => void;
   setTrayVideoProfile: (profile: VideoProfile) => void;
   setTrayShortcut: (shortcut: string) => Promise<string | null>;

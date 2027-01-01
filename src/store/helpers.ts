@@ -524,12 +524,10 @@ export const getInitialMinimizeToTrayOnClose = (): boolean => {
   return false;
 };
 
-export type TrayImageProfileId = 'preset_web' | 'preset_quality' | 'preset_light';
-
-export const getInitialTrayImageProfile = (): TrayImageProfileId => {
+export const getInitialTrayImageProfile = (): string => {
   try {
-    const saved = localStorage.getItem('filemint_tray_image_profile');
-    if (saved === 'preset_web' || saved === 'preset_quality' || saved === 'preset_light') {
+    const saved = localStorage.getItem('filemint_tray_image_profile')?.trim();
+    if (saved) {
       return saved;
     }
   } catch {}

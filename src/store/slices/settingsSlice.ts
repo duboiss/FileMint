@@ -32,7 +32,6 @@ import {
   getInitialTrayShortcut,
   getInitialTrayVideoProfile,
   getInitialUpdateCheckEnabled,
-  type TrayImageProfileId,
   getInitialWatchFolderConfig,
   isTauriEnv,
   saveCustomProfilesToStorage,
@@ -305,7 +304,7 @@ export const createSettingsSlice = (
       set({ trayAutoStart: enabled });
       persistConfigToDisk();
     },
-    setTrayImageProfile: (profile: TrayImageProfileId) => {
+    setTrayImageProfile: (profile: string) => {
       try {
         localStorage.setItem('filemint_tray_image_profile', profile);
       } catch {}
@@ -607,14 +606,10 @@ export const createSettingsSlice = (
               localStorage.setItem('filemint_tray_shortcut', diskConfig.tray_shortcut);
             } catch {}
           }
-          if (
-            diskConfig.tray_image_profile === 'preset_web' ||
-            diskConfig.tray_image_profile === 'preset_quality' ||
-            diskConfig.tray_image_profile === 'preset_light'
-          ) {
-            updates.trayImageProfile = diskConfig.tray_image_profile;
+          if (typeof diskConfig.tray_image_profile === 'string' && diskConfig.tray_image_profile.trim()) {
+            updates.trayImageProfile = diskConfig.tray_image_profile.trim();
             try {
-              localStorage.setItem('filemint_tray_image_profile', diskConfig.tray_image_profile);
+              localStorage.setItem('filemint_tray_image_profile', updates.trayImageProfile);
             } catch {}
           }
           if (

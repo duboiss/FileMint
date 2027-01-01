@@ -7,8 +7,12 @@ import {
   requestPermission,
   sendNotification,
 } from '@tauri-apps/plugin-notification';
-import { formatFileSize, isTauriEnv, useFileMintStore } from '../../store/useFileMintStore';
-import type { TrayImageProfileId } from '../../store/helpers';
+import {
+  formatFileSize,
+  getProfileDisplayName,
+  isTauriEnv,
+  useFileMintStore,
+} from '../../store/useFileMintStore';
 import type { BatchSummary, PdfProfile, ProgressEventPayload, VideoProfile } from '../../types';
 import { CheckCircle2, ExternalLink, FolderOpen, Loader2, StopCircle, Upload, X } from '../icons';
 import { BrandMark } from '../shell/Brand';
@@ -33,6 +37,7 @@ export function TrayDropWindow() {
   const {
     t,
     language,
+    customProfiles,
     trayAutoStart,
     trayImageProfile,
     setTrayImageProfile,
@@ -65,8 +70,12 @@ export function TrayDropWindow() {
   const syncTrayProfiles = useCallback(() => {
     const state = useFileMintStore.getState();
     if (state.quickDropRunning) return;
+    const validImageProfiles = state.customProfiles.filter((p) => p.id !== 'preset_none');
+    const resolvedImageId = validImageProfiles.some((p) => p.id === state.trayImageProfile)
+      ? state.trayImageProfile
+      : (validImageProfiles[0]?.id ?? 'preset_web');
     useFileMintStore.setState({
-      quickDropImageProfileId: state.trayImageProfile,
+      quickDropImageProfileId: resolvedImageId,
       quickDropPdfAction: state.trayPdfProfile,
       quickDropVideoProfile: state.trayVideoProfile,
     });
@@ -228,19 +237,20 @@ export function TrayDropWindow() {
             setTrayVideoProfile(id);
           },
         }))
-      : ([
-          ['preset_web', t.presetWeb],
-          ['preset_quality', t.presetQuality],
-          ['preset_light', t.presetLight],
-        ] as Array<[TrayImageProfileId, string]>).map(([id, label]) => ({
-          id,
-          label,
-          active: (quickDropImageProfileId || trayImageProfile) === id,
-          select: () => {
-            setQuickDropImageProfileId(id);
-            setTrayImageProfile(id);
-          },
-        }));
+      : customProfiles
+          .filter((profile) => profile.id !== 'preset_none')
+          .map((profile) => {
+            const label = getProfileDisplayName(profile, t);
+            return {
+              id: profile.id,
+              label,
+              active: (quickDropImageProfileId || trayImageProfile) === profile.id,
+              select: () => {
+                setQuickDropImageProfileId(profile.id);
+                setTrayImageProfile(profile.id);
+              },
+            };
+          });
 
   return (
     <div className="fm-tray">

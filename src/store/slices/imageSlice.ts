@@ -167,13 +167,19 @@ export const createImageSlice = (
           state.activeCustomProfileId === id ? (updated[0]?.id || null) : state.activeCustomProfileId;
         const nextDefaultId =
           state.defaultImagePreset === id ? (updated[0]?.id || '') : state.defaultImagePreset;
+        const nextTrayImageProfile =
+          state.trayImageProfile === id ? 'preset_web' : state.trayImageProfile;
         try {
           localStorage.setItem('filemint_default_preset', nextDefaultId);
+          if (state.trayImageProfile === id) {
+            localStorage.setItem('filemint_tray_image_profile', nextTrayImageProfile);
+          }
         } catch {}
         return {
           customProfiles: updated,
           activeCustomProfileId: nextActiveId,
           defaultImagePreset: nextDefaultId,
+          trayImageProfile: nextTrayImageProfile,
         };
       });
       persistConfigToDisk();
@@ -214,15 +220,20 @@ export const createImageSlice = (
     restoreDefaultProfiles: () => {
       const defaults = getDefaultProfiles(get().t);
       saveCustomProfilesToStorage(defaults);
+      const nextTrayImageProfile = defaults.some((p) => p.id === get().trayImageProfile)
+        ? get().trayImageProfile
+        : 'preset_web';
       set({
         customProfiles: defaults,
         activeCustomProfileId: defaults[0].id,
         selectedImagePreset: defaults[0].id,
         imageOptions: structuredClone(defaults[0].options),
         defaultImagePreset: defaults[0].id,
+        trayImageProfile: nextTrayImageProfile,
       });
       try {
         localStorage.setItem('filemint_default_preset', defaults[0].id);
+        localStorage.setItem('filemint_tray_image_profile', nextTrayImageProfile);
       } catch {}
       persistConfigToDisk();
       get().refreshPreview();
@@ -245,14 +256,19 @@ export const createImageSlice = (
       saveCustomProfilesToStorage(sanitized);
       const firstProfile = sanitized[0];
       const newDefaultId = firstProfile ? firstProfile.id : '';
+      const nextTrayImageProfile = sanitized.some((p) => p.id === get().trayImageProfile)
+        ? get().trayImageProfile
+        : 'preset_web';
       try {
         localStorage.setItem('filemint_default_preset', newDefaultId);
+        localStorage.setItem('filemint_tray_image_profile', nextTrayImageProfile);
       } catch {}
       set({
         customProfiles: sanitized,
         activeCustomProfileId: newDefaultId || null,
         selectedImagePreset: newDefaultId || 'preset_none',
         defaultImagePreset: newDefaultId,
+        trayImageProfile: nextTrayImageProfile,
         imageOptions: firstProfile
           ? structuredClone(firstProfile.options)
           : getPresetOptions('none'),

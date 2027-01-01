@@ -259,4 +259,30 @@ describe('SettingsModal UI flows', () => {
     fireEvent.click(videoGroup.querySelectorAll('button')[0]);
     expect(useFileMintStore.getState().trayVideoProfile).toBe('high');
   });
+
+  it('supports selecting a custom image profile for the tray and falls back on deletion', () => {
+    const base = useFileMintStore.getState().customProfiles;
+    const custom = {
+      id: 'profile_blog',
+      name: 'Blog',
+      options: { ...base[1].options, quality: 77 },
+      createdAt: 1,
+    };
+    useFileMintStore.setState({
+      settingsOpen: true,
+      language: 'fr',
+      t: translations.fr,
+      trayEnabled: true,
+      customProfiles: [...base, custom],
+      trayImageProfile: 'preset_web',
+    });
+    render(<SettingsModal />);
+
+    const select = screen.getByRole('combobox', { name: translations.fr.trayImageProfileLabel });
+    fireEvent.change(select, { target: { value: 'profile_blog' } });
+    expect(useFileMintStore.getState().trayImageProfile).toBe('profile_blog');
+
+    useFileMintStore.getState().deleteCustomProfile('profile_blog');
+    expect(useFileMintStore.getState().trayImageProfile).toBe('preset_web');
+  });
 });

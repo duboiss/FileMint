@@ -96,6 +96,27 @@ describe('TrayDropWindow mini dropzone', () => {
     expect(qualityBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('shows custom image profiles in the tray popover and persists selection', () => {
+    const base = useFileMintStore.getState().customProfiles;
+    useFileMintStore.setState({
+      trayAutoStart: false,
+      quickDropType: 'image',
+      customProfiles: [
+        ...base,
+        { id: 'profile_blog', name: 'Blog', options: { ...base[1].options, quality: 77 }, createdAt: 1 },
+      ],
+      quickDropFiles: [
+        { path: '/tmp/photo.jpg', name: 'photo.jpg', fileType: 'image', format: 'JPEG', sizeBytes: 120_000 },
+      ],
+    });
+
+    render(<TrayDropWindow />);
+    const blogBtn = screen.getByRole('button', { name: 'Blog' });
+    fireEvent.click(blogBtn);
+    expect(useFileMintStore.getState().quickDropImageProfileId).toBe('profile_blog');
+    expect(useFileMintStore.getState().trayImageProfile).toBe('profile_blog');
+  });
+
   it('shows savings summary when a batch completes', () => {
     useFileMintStore.setState({
       quickDropLastSummary: {

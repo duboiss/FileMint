@@ -131,6 +131,8 @@
   border-radius: 11px;
   border: 1px solid var(--fm-line);
   background: var(--fm-panel);
+  max-height: 70px;
+  overflow-y: auto;
   flex: none;
 }
 

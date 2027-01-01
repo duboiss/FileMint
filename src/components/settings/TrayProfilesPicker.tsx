@@ -1,10 +1,10 @@
-import { useFileMintStore } from '../../store/useFileMintStore';
-import type { TrayImageProfileId } from '../../store/helpers';
+import { getProfileDisplayName, useFileMintStore } from '../../store/useFileMintStore';
 import type { PdfProfile, VideoProfile } from '../../types';
 
 export function TrayProfilesPicker() {
   const {
     trayEnabled,
+    customProfiles,
     trayImageProfile,
     setTrayImageProfile,
     trayPdfProfile,
@@ -14,11 +14,10 @@ export function TrayProfilesPicker() {
     t,
   } = useFileMintStore();
 
-  const imageOptions: Array<[TrayImageProfileId, string]> = [
-    ['preset_web', t.presetWeb],
-    ['preset_quality', t.presetQuality],
-    ['preset_light', t.presetLight],
-  ];
+  const imageProfiles = customProfiles.filter((profile) => profile.id !== 'preset_none');
+  const resolvedImageProfile = imageProfiles.some((p) => p.id === trayImageProfile)
+    ? trayImageProfile
+    : (imageProfiles[0]?.id ?? 'preset_web');
   const pdfOptions: Array<[PdfProfile, string]> = [
     ['Readable', t.profileReadable],
     ['Balanced', t.profileBalanced],
@@ -34,19 +33,38 @@ export function TrayProfilesPicker() {
     <div className={trayEnabled ? undefined : 'opacity-50'}>
       <div className="fm-preference">
         <span>{t.trayImageProfileLabel}</span>
-        <div className="fm-language" role="group" aria-label={t.trayImageProfileLabel}>
-          {imageOptions.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              disabled={!trayEnabled}
-              aria-pressed={trayImageProfile === id}
-              onClick={() => setTrayImageProfile(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {imageProfiles.length > 3 ? (
+          <select
+            aria-label={t.trayImageProfileLabel}
+            disabled={!trayEnabled}
+            value={resolvedImageProfile}
+            onChange={(event) => setTrayImageProfile(event.target.value)}
+            className="min-w-[148px] max-w-[220px] rounded-lg border border-(--fm-line) bg-(--fm-field) px-2.5 py-1.5 text-xs font-semibold text-(--fm-text) focus-visible:outline-2 focus-visible:outline-(--fm-accent)"
+          >
+            {imageProfiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {getProfileDisplayName(profile, t)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <div className="fm-language" role="group" aria-label={t.trayImageProfileLabel}>
+            {imageProfiles.map((profile) => {
+              const label = getProfileDisplayName(profile, t);
+              return (
+                <button
+                  key={profile.id}
+                  type="button"
+                  disabled={!trayEnabled}
+                  aria-pressed={resolvedImageProfile === profile.id}
+                  onClick={() => setTrayImageProfile(profile.id)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
       <div className="fm-preference">
         <span>{t.trayPdfProfileLabel}</span>

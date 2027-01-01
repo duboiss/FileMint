@@ -9,13 +9,14 @@ interface QualityControlProps {
 }
 
 export function QualityControl({ expanded, onToggle }: QualityControlProps) {
-  const { imageOptions, setImageOptions, files, activePreviewIndex, language, t } = useFileMintStore();
+  const { imageOptions, setImageOptions, files, activePreviewIndex, preview, language, t } = useFileMintStore();
   const enabled = imageOptions.compress !== false;
   const activeFormat = (files[activePreviewIndex]?.format || '').toUpperCase();
   const isLosslessFormat =
     imageOptions.format === 'Png' ||
     (imageOptions.format === 'Original' && activeFormat === 'PNG') ||
     (imageOptions.format === 'Webp' && imageOptions.lossless);
+  const autoQuality = !enabled && !isLosslessFormat ? preview?.effective_quality ?? null : null;
   const target = enabled && imageOptions.target_size_kb;
   const targetLabel = target && (target < 1024
     ? `${target} ${t.kbUnit}`
@@ -29,26 +30,26 @@ export function QualityControl({ expanded, onToggle }: QualityControlProps) {
         className="fm-config-disclosure"
         aria-expanded={expanded}
         aria-controls="image-compression-options"
-        title={t.configCompressionOptions}
+        title={autoQuality !== null ? t.noCompressionDesc : t.configCompressionOptions}
         onClick={onToggle}
       >
         {target ? t.compressionModeTargetSize : t.tabCompress}
         <ChevronDown className="fm-chevron" size={13} aria-hidden="true" />
         <span className="fm-value ml-auto">
-          {targetLabel || (!enabled ? t.noCompression : isLosslessFormat ? t.losslessShort : (
-            <>{imageOptions.quality}<span className="text-(--fm-sub)">%</span></>
-          ))}
+          {targetLabel || (!enabled
+            ? (autoQuality !== null ? `${t.sourceQualityShort} · ~${autoQuality}%` : t.noCompression)
+            : isLosslessFormat ? t.losslessShort : (
+              <>{imageOptions.quality}<span className="text-(--fm-sub)">%</span></>
+            ))}
         </span>
       </button>
-      {!target && !(enabled && isLosslessFormat) && (
-        <div className={enabled ? undefined : 'opacity-50'} title={!enabled ? t.enableCompression : undefined}>
-          <Range
-            label={t.tabCompress}
-            value={imageOptions.quality}
-            onChange={(quality) => setImageOptions({ quality, compress: true, lossless: false, target_size_kb: null })}
-            showTicks
-          />
-        </div>
+      {enabled && !target && !isLosslessFormat && (
+        <Range
+          label={t.tabCompress}
+          value={imageOptions.quality}
+          onChange={(quality) => setImageOptions({ quality, compress: true, lossless: false, target_size_kb: null })}
+          showTicks
+        />
       )}
       <div id="image-compression-options" hidden={!expanded}>
         {expanded && <CompressTab />}

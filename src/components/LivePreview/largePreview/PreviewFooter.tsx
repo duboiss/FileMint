@@ -23,12 +23,23 @@ function PdfProfiles() {
 }
 
 function ImageQuality({ targetSize }: { targetSize: string | null }) {
-  const { t, imageOptions, setImageOptions } = useFileMintStore();
+  const { t, imageOptions, setImageOptions, preview } = useFileMintStore();
   if (imageOptions.compress === false) {
+    const label = preview?.effective_quality != null
+      ? `${t.sourceQualityShort} · ~${preview.effective_quality}%`
+      : t.noCompression;
     return (
       <>
-        <span>{t.noCompression}</span>
-        <button type="button" className="fm-preview-enable" onClick={() => setImageOptions({ compress: true })}>
+        <span>{label}</span>
+        <button
+          type="button"
+          className="fm-preview-enable"
+          onClick={() => setImageOptions({
+            compress: true,
+            quality: imageOptions.quality >= 100 ? 82 : imageOptions.quality,
+            ...(imageOptions.lossless && imageOptions.quality >= 100 ? { lossless: false } : {}),
+          })}
+        >
           {t.enableCompression}
         </button>
       </>

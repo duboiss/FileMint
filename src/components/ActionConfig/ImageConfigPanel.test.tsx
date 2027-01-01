@@ -121,6 +121,9 @@ describe('Image settings', () => {
     fireEvent.change(screen.getByLabelText(t.targetSizeCustomLabel), { target: { value: '0.25' } });
     expect(store.getState().imageOptions.target_size_kb).toBe(256);
     fireEvent.click(screen.getByRole('switch'));
+    expect(screen.queryByRole('slider')).toBeNull();
+    fireEvent.click(screen.getByRole('switch'));
+    fireEvent.click(button(t.compressionModeQuality));
     fireEvent.change(screen.getByRole('slider'), { target: { value: '72' } });
     expect(store.getState().imageOptions).toMatchObject({ quality: 72, compress: true, target_size_kb: null });
     fireEvent.click(button(t.compressionModeTargetSize));
@@ -214,5 +217,26 @@ describe('Image settings', () => {
     expect(screen.getByText(t.gpsDetectedBadge)).toBeVisible();
     fireEvent.click(button(new RegExp(t.metadataRemoveGps)));
     expect(store.getState().imageOptions.metadata_policy).toBe('RemoveGps');
+  });
+
+  it('hides the misleading 100% slider and displays matched source quality when compression is off', () => {
+    store.setState({
+      imageOptions: { ...getPresetOptions('none'), format: 'Webp' },
+      preview: {
+        data_url: 'data:image/webp;base64,',
+        original_width: 800,
+        original_height: 600,
+        new_width: 800,
+        new_height: 600,
+        original_bytes: 120_000,
+        estimated_bytes: 33_000,
+        saved_percentage: 72.5,
+        transparency_loss_warning: false,
+        effective_quality: 72,
+      },
+    });
+    render(<ImageConfigPanel />);
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(screen.getByText(`${t.sourceQualityShort} · ~72%`)).toBeVisible();
   });
 });

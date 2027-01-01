@@ -246,6 +246,7 @@ export interface PreviewResult {
   estimated_bytes: number;
   saved_percentage: number;
   transparency_loss_warning: boolean;
+  effective_quality?: number | null;
 }
 
 export interface ProgressEventPayload {

@@ -120,6 +120,8 @@ pub struct PreviewResult {
     pub estimated_bytes: u64,
     pub saved_percentage: f32,
     pub transparency_loss_warning: bool,
+    #[serde(default)]
+    pub effective_quality: Option<u8>,
 }
 
 #[cfg(target_os = "windows")]
@@ -998,15 +1000,17 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
 
     let has_alpha = render_img.color().has_alpha();
 
+    let effective_source_q = if orig_format == ImageFormat::Jpeg {
+        source_jpeg_quality
+    } else {
+        None
+    };
+
     let effective_quality = effective_encode_quality(
         target_format,
         options.quality,
         options.compress,
-        if orig_format == ImageFormat::Jpeg {
-            source_jpeg_quality
-        } else {
-            None
-        },
+        effective_source_q,
     );
 
     let (rw, rh) = render_img.dimensions();
@@ -1065,11 +1069,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                     options.quality,
                     options.lossless,
                     options.compress,
-                    if orig_format == ImageFormat::Jpeg {
-                        source_jpeg_quality
-                    } else {
-                        None
-                    },
+                    effective_source_q,
                 )?;
                 let density = (bytes.len() as f64) / sample_pixels;
                 (density, warn, bytes, "image/jpeg")
@@ -1092,11 +1092,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                     options.quality,
                     options.lossless,
                     options.compress,
-                    if orig_format == ImageFormat::Jpeg {
-                        source_jpeg_quality
-                    } else {
-                        None
-                    },
+                    effective_source_q,
                 )?;
                 let density = (bytes.len() as f64) / sample_pixels;
                 (density, warn, bytes, "image/webp")
@@ -1209,6 +1205,19 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
     let b64 = BASE64.encode(&preview_bytes);
     let data_url = format!("data:{};base64,{}", mime_type, b64);
 
+    let webp_is_lossless = target_format == ImageFormat::WebP
+        && if options.compress {
+            options.lossless
+        } else {
+            effective_source_q.is_none() && options.lossless
+        };
+    let reported_quality = if is_untouched || target_format == ImageFormat::Png || webp_is_lossless
+    {
+        None
+    } else {
+        Some(effective_quality)
+    };
+
     Ok(PreviewResult {
         data_url,
         original_data_url: Some(original_data_url),
@@ -1220,6 +1229,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
         estimated_bytes,
         saved_percentage,
         transparency_loss_warning: transparency_warning,
+        effective_quality: reported_quality,
     })
 }
 
@@ -2115,5 +2125,65 @@ mod tests {
         assert!(bin
             .pixels()
             .all(|p| (p[0] == 0 || p[0] == 255) && p[0] == p[1] && p[1] == p[2]));
+    }
+
+    #[test]
+    fn test_preview_reports_effective_quality_when_reencoding_without_compress() {
+        let mut rgb = ImageBuffer::new(64, 64);
+        for (x, y, px) in rgb.enumerate_pixels_mut() {
+            *px = Rgb([(x * 4) as u8, (y * 4) as u8, ((x + y) * 2) as u8]);
+        }
+        let img = DynamicImage::ImageRgb8(rgb);
+        let dir = std::env::temp_dir().join("filemint_preview_eff_q_test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("sample_q75.jpg");
+        let mut out = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 75)
+            .encode_image(&img)
+            .unwrap();
+        std::fs::write(&path, &out).unwrap();
+
+        let untouched = generate_preview(
+            &path,
+            &ImageTransformOptions {
+                format: OutputFormat::Original,
+                compress: false,
+                quality: 100,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(untouched.effective_quality, None);
+
+        let webp_auto = generate_preview(
+            &path,
+            &ImageTransformOptions {
+                format: OutputFormat::Webp,
+                compress: false,
+                quality: 100,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let eff = webp_auto.effective_quality.expect("expected effective quality");
+        assert!(
+            (65..=85).contains(&eff),
+            "expected matched source JPEG quality near 75, got {}",
+            eff
+        );
+
+        let webp_q100 = generate_preview(
+            &path,
+            &ImageTransformOptions {
+                format: OutputFormat::Webp,
+                compress: true,
+                quality: 100,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(webp_q100.effective_quality, Some(100));
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

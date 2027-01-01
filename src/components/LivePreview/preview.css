@@ -140,6 +140,48 @@
   background: color-mix(in srgb, #fbbf24 14%, transparent);
 }
 
+.fm-reencode-hint {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.fm-reencode-hint button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: var(--fm-muted);
+  transition: color .14s, background-color .14s;
+}
+
+.fm-reencode-hint button:hover,
+.fm-reencode-hint button[aria-expanded="true"] {
+  color: var(--fm-text);
+  background: var(--fm-hover);
+}
+
+.fm-reencode-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 40;
+  width: min(300px, 70vw);
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--fm-line);
+  background: var(--fm-panel);
+  color: var(--fm-text);
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 14px 32px -12px rgb(0 0 0 / .32);
+}
+
 @container preview (max-width: 700px) or (max-height: 500px) {
   .fm-preview-toolbar { height: 53px; padding-inline: 18px; }
   .fm-preview-status { height: 42px; padding-inline: 18px; }

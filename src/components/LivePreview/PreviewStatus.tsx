@@ -1,4 +1,5 @@
-import { ArrowRight, Columns, Eye, Loader2, Move, Search, SplitSquareVertical } from '../icons';
+import { useState } from 'react';
+import { ArrowRight, Columns, Eye, Info, Loader2, Move, Search, SplitSquareVertical } from '../icons';
 import { useFileMintStore } from '../../store/useFileMintStore';
 import type { PreviewDetails } from './previewDetails';
 import type { PreviewControls } from './usePreviewControls';
@@ -11,8 +12,9 @@ interface PreviewStatusProps {
 export function PreviewStatus({ details, controls }: PreviewStatusProps) {
   const t = useFileMintStore((state) => state.t);
   const loading = useFileMintStore((state) => state.previewLoading);
+  const [hintOpen, setHintOpen] = useState(false);
   const { mode, zoom, loupe } = controls;
-  const { sourceSize, resultSize, change, smaller, larger, canCompare } = details;
+  const { sourceSize, resultSize, change, smaller, larger, showReencodeHint, canCompare } = details;
 
   const modeLabel = {
     split: t.previewComparison,
@@ -44,6 +46,25 @@ export function PreviewStatus({ details, controls }: PreviewStatusProps) {
               <strong key={change} className={smaller ? 'is-smaller' : larger ? 'is-larger' : undefined}>
                 {change}
               </strong>
+            )}
+            {showReencodeHint && (
+              <span className="fm-reencode-hint">
+                <button
+                  type="button"
+                  aria-label={t.previewReencodeHint}
+                  aria-expanded={hintOpen}
+                  title={t.previewReencodeHint}
+                  onClick={() => setHintOpen((open) => !open)}
+                  onBlur={() => setHintOpen(false)}
+                >
+                  <Info aria-hidden="true" />
+                </button>
+                {hintOpen && (
+                  <span role="tooltip" className="fm-reencode-popover">
+                    {t.previewReencodeHint}
+                  </span>
+                )}
+              </span>
             )}
           </>
         )}

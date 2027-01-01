@@ -29,6 +29,7 @@ export const es: TranslationDictionary = {
   previewResultLabel: 'Resultado',
   previewComparison: 'Comparación',
   previewEstimate: 'Estimación',
+  previewReencodeHint: 'Incluso sin compresión, girar o editar un JPEG requiere recodificarlo con una calidad cercana a la original. Al reconstruir tablas y metadatos, el peso puede bajar (o variar según el ángulo).',
   previewCompareLabel: 'Comparar el original y el resultado',
   previewFullscreen: 'Pantalla completa',
   previewWatermarkPrompt: 'Escribe un texto para previsualizar la marca de agua.',

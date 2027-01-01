@@ -29,6 +29,7 @@ export const en: TranslationDictionary = {
   previewResultLabel: 'Result',
   previewComparison: 'Comparison',
   previewEstimate: 'Estimate',
+  previewReencodeHint: 'Even without compression, rotating or editing a JPEG requires re-encoding it near its original quality. Because encoding tables and metadata are rebuilt, the size can drop (or vary slightly by angle).',
   previewCompareLabel: 'Compare the original and the result',
   previewFullscreen: 'Full screen',
   previewWatermarkPrompt: 'Enter text to preview the watermark.',

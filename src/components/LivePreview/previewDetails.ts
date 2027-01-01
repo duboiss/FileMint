@@ -57,6 +57,18 @@ export function previewDetails(
     ? (delta / 100).toLocaleString(language, { style: 'percent', signDisplay: 'exceptZero' }).replace('-', '−')
     : null;
 
+  const srcFmt = file.format.toUpperCase();
+  const isSameJpeg =
+    !isPdf &&
+    (srcFmt === 'JPEG' || srcFmt === 'JPG') &&
+    (imageOptions.format === 'Original' || imageOptions.format === 'Jpeg');
+  const showReencodeHint =
+    isSameJpeg &&
+    imageOptions.compress === false &&
+    canCompare &&
+    delta !== null &&
+    Math.abs(delta) >= 10;
+
   return {
     file,
     preview,
@@ -67,6 +79,7 @@ export function previewDetails(
     change,
     smaller: delta !== null && delta < 0,
     larger: delta !== null && delta > 0,
+    showReencodeHint,
     targetSize: targetBytes ? sizeLabel(targetBytes, language).replace(/[.,]0+ /, ' ') : null,
     sourceDimensions: isPdf ? '' : dimensions(
       file.width ?? preview?.original_width, file.height ?? preview?.original_height, language,

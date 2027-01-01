@@ -89,6 +89,23 @@ describe('Studio preview', () => {
     expect(screen.getByTitle(t.targetSizeTitle)).toHaveTextContent('≤ 512 Ko');
   });
 
+  it('explains significant JPEG size changes when rotated without compression', () => {
+    store.setState({
+      imageOptions: { ...getPresetOptions('none'), rotation: 90, compress: false },
+      preview: { ...preview, estimated_bytes: Math.round(file.sizeBytes * 0.6), saved_percentage: 40 },
+    });
+    render(<SideBySidePreview />);
+
+    const hintBtn = screen.getByRole('button', { name: t.previewReencodeHint });
+    expect(hintBtn).toBeVisible();
+    fireEvent.click(hintBtn);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(t.previewReencodeHint);
+
+    // Hidden when compression is explicitly enabled
+    act(() => store.setState({ imageOptions: { ...getPresetOptions('quality'), rotation: 90 } }));
+    expect(screen.queryByRole('button', { name: t.previewReencodeHint })).toBeNull();
+  });
+
   it('hides inactive comparisons and renders transformed results without stretching the original', () => {
     store.setState({ imageOptions: getPresetOptions('none') });
     render(<SideBySidePreview />);

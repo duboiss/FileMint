@@ -30,6 +30,7 @@ export interface TranslationDictionary {
   previewResultLabel: string;
   previewComparison: string;
   previewEstimate: string;
+  previewReencodeHint: string;
   previewCompareLabel: string;
   previewFullscreen: string;
   previewWatermarkPrompt: string;

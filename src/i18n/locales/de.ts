@@ -29,6 +29,7 @@ export const de: TranslationDictionary = {
   previewResultLabel: 'Ergebnis',
   previewComparison: 'Vergleich',
   previewEstimate: 'Schätzung',
+  previewReencodeHint: 'Auch ohne Kompression muss ein JPEG beim Drehen oder Bearbeiten nahe der Originalqualität neu codiert werden. Da Tabellen und Metadaten neu aufgebaut werden, kann die Dateigröße sinken (oder je nach Winkel variieren).',
   previewCompareLabel: 'Original und Ergebnis vergleichen',
   previewFullscreen: 'Vollbild',
   previewWatermarkPrompt: 'Geben Sie Text ein, um das Wasserzeichen in der Vorschau zu sehen.',

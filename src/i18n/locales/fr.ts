@@ -29,6 +29,7 @@ export const fr: TranslationDictionary = {
   previewResultLabel: 'Résultat',
   previewComparison: 'Comparaison',
   previewEstimate: 'Estimation',
+  previewReencodeHint: 'Même sans compression, pivoter ou modifier un JPEG impose de le ré-encoder à une qualité proche de l’original. Les tables d’encodage et métadonnées étant reconstruites, le poids peut baisser (ou varier selon l’angle).',
   previewCompareLabel: 'Comparer l’original et le résultat',
   previewFullscreen: 'Plein écran',
   previewWatermarkPrompt: 'Saisissez un texte pour prévisualiser le filigrane.',

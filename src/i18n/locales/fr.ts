@@ -30,6 +30,7 @@ export const fr: TranslationDictionary = {
   previewComparison: 'Comparaison',
   previewEstimate: 'Estimation',
   previewReencodeHint: 'Même sans compression, pivoter ou modifier un JPEG impose de le ré-encoder à une qualité proche de l’original. Les tables d’encodage et métadonnées étant reconstruites, le poids peut baisser (ou varier selon l’angle).',
+  previewLargerHint: 'Fichier déjà compressé : à 100%, en sans perte ou en PNG, le nouveau fichier stocke plus de données que l’original. Baissez la qualité vers 75–85% pour l’alléger.',
   previewCompareLabel: 'Comparer l’original et le résultat',
   previewFullscreen: 'Plein écran',
   previewWatermarkPrompt: 'Saisissez un texte pour prévisualiser le filigrane.',

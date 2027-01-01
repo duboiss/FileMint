@@ -30,6 +30,7 @@ export const es: TranslationDictionary = {
   previewComparison: 'Comparación',
   previewEstimate: 'Estimación',
   previewReencodeHint: 'Incluso sin compresión, girar o editar un JPEG requiere recodificarlo con una calidad cercana a la original. Al reconstruir tablas y metadatos, el peso puede bajar (o variar según el ángulo).',
+  previewLargerHint: 'Archivo ya comprimido: al 100%, sin pérdida o en PNG, el nuevo archivo guarda más datos que el original. Baja la calidad a 75–85% para reducirlo.',
   previewCompareLabel: 'Comparar el original y el resultado',
   previewFullscreen: 'Pantalla completa',
   previewWatermarkPrompt: 'Escribe un texto para previsualizar la marca de agua.',

@@ -30,6 +30,7 @@ export const de: TranslationDictionary = {
   previewComparison: 'Vergleich',
   previewEstimate: 'Schätzung',
   previewReencodeHint: 'Auch ohne Kompression muss ein JPEG beim Drehen oder Bearbeiten nahe der Originalqualität neu codiert werden. Da Tabellen und Metadaten neu aufgebaut werden, kann die Dateigröße sinken (oder je nach Winkel variieren).',
+  previewLargerHint: 'Bereits komprimiert: bei 100%, verlustfrei oder als PNG speichert die neue Datei mehr Daten als das Original. Senke die Qualität auf 75–85%, um sie zu verkleinern.',
   previewCompareLabel: 'Original und Ergebnis vergleichen',
   previewFullscreen: 'Vollbild',
   previewWatermarkPrompt: 'Geben Sie Text ein, um das Wasserzeichen in der Vorschau zu sehen.',

@@ -158,4 +158,26 @@ describe('Studio export', () => {
     const btn = screen.getByRole('button', { name: new RegExp(t.exportInProgress) });
     expect(btn.textContent).toContain('50%');
   });
+
+  it('hides frozen 0% while a single-file export has not reported progress yet', () => {
+    store.setState({
+      batchRunning: true,
+      runningBatchTypes: { image: true },
+      fileProgressMap: {
+        [demoPhotos[0].name]: {
+          current_index: 0,
+          total_items: 1,
+          current_file: demoPhotos[0].name,
+          success: true,
+          error_message: null,
+          saved_bytes: 0,
+          file_progress: 0,
+        },
+      },
+    });
+    render(<DestinationPicker />);
+    const btn = screen.getByRole('button', { name: new RegExp(t.exportInProgress) });
+    expect(btn.textContent).not.toContain('0%');
+    expect(btn.querySelector('.animate-spin')).not.toBeNull();
+  });
 });

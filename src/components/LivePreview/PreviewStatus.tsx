@@ -14,7 +14,7 @@ export function PreviewStatus({ details, controls }: PreviewStatusProps) {
   const loading = useFileMintStore((state) => state.previewLoading);
   const [hintOpen, setHintOpen] = useState(false);
   const { mode, zoom, loupe } = controls;
-  const { sourceSize, resultSize, change, smaller, larger, showReencodeHint, canCompare } = details;
+  const { sourceSize, resultSize, change, smaller, larger, hintText, canCompare } = details;
 
   const modeLabel = {
     split: t.previewComparison,
@@ -47,13 +47,13 @@ export function PreviewStatus({ details, controls }: PreviewStatusProps) {
                 {change}
               </strong>
             )}
-            {showReencodeHint && (
+            {hintText && (
               <span className="fm-reencode-hint">
                 <button
                   type="button"
-                  aria-label={t.previewReencodeHint}
+                  aria-label={hintText}
                   aria-expanded={hintOpen}
-                  title={t.previewReencodeHint}
+                  title={hintText}
                   onClick={() => setHintOpen((open) => !open)}
                   onBlur={() => setHintOpen(false)}
                 >
@@ -61,7 +61,7 @@ export function PreviewStatus({ details, controls }: PreviewStatusProps) {
                 </button>
                 {hintOpen && (
                   <span role="tooltip" className="fm-reencode-popover">
-                    {t.previewReencodeHint}
+                    {hintText}
                   </span>
                 )}
               </span>

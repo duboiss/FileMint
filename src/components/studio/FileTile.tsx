@@ -19,7 +19,7 @@ export const FileTile = memo(function FileTile({ file, index, selected, list }: 
     file, state.batchRunning, state.runningBatchTypes, state.batchProgress, state.fileProgressMap
   ));
   const fraction = progress?.file_progress;
-  const percentage = fraction == null ? '' : `${Math.max(0, Math.min(99, Math.round(fraction * 100)))}%`;
+  const percentage = fraction == null || fraction <= 0 ? '' : `${Math.max(1, Math.min(99, Math.round(fraction * 100)))}%`;
   const button = useRef<HTMLButtonElement>(null);
   const size = formatFileSize(file.sizeBytes, language);
   const label = `${file.name} · ${size}${file.hasGps ? ' · GPS' : ''}`;

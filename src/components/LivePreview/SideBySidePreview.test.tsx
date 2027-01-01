@@ -106,6 +106,19 @@ describe('Studio preview', () => {
     expect(screen.queryByRole('button', { name: t.previewReencodeHint })).toBeNull();
   });
 
+  it('explains why an already-compressed image grows when output exceeds original size', () => {
+    store.setState({
+      imageOptions: { ...getPresetOptions('quality'), format: 'Jpeg', quality: 100 },
+      preview: { ...preview, estimated_bytes: Math.round(file.sizeBytes * 1.56), saved_percentage: 0 },
+    });
+    render(<SideBySidePreview />);
+
+    const hintBtn = screen.getByRole('button', { name: t.previewLargerHint });
+    expect(hintBtn).toBeVisible();
+    fireEvent.click(hintBtn);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(t.previewLargerHint);
+  });
+
   it('hides inactive comparisons and renders transformed results without stretching the original', () => {
     store.setState({ imageOptions: getPresetOptions('none') });
     render(<SideBySidePreview />);

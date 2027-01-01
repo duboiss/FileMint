@@ -69,6 +69,13 @@ export function previewDetails(
     delta !== null &&
     Math.abs(delta) >= 10;
 
+  const larger = delta !== null && delta > 0;
+  const hintText = showReencodeHint
+    ? t.previewReencodeHint
+    : larger
+    ? t.previewLargerHint
+    : null;
+
   return {
     file,
     preview,
@@ -78,8 +85,9 @@ export function previewDetails(
     resultSize: resultBytes !== null ? sizeLabel(resultBytes, language) : null,
     change,
     smaller: delta !== null && delta < 0,
-    larger: delta !== null && delta > 0,
+    larger,
     showReencodeHint,
+    hintText,
     targetSize: targetBytes ? sizeLabel(targetBytes, language).replace(/[.,]0+ /, ' ') : null,
     sourceDimensions: isPdf ? '' : dimensions(
       file.width ?? preview?.original_width, file.height ?? preview?.original_height, language,

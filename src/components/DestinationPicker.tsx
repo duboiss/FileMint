@@ -101,7 +101,7 @@ export function DestinationPicker() {
               <Loader2 size={18} className="shrink-0 animate-spin" aria-hidden="true" />
               <span className="truncate">{t.exportInProgress}</span>
             </span>
-            {runningPct !== null && (
+            {runningPct !== null && runningPct > 0 && (
               <span className="font-mono text-xs font-bold tabular-nums">{runningPct}%</span>
             )}
           </>

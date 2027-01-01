@@ -30,6 +30,7 @@ export const en: TranslationDictionary = {
   previewComparison: 'Comparison',
   previewEstimate: 'Estimate',
   previewReencodeHint: 'Even without compression, rotating or editing a JPEG requires re-encoding it near its original quality. Because encoding tables and metadata are rebuilt, the size can drop (or vary slightly by angle).',
+  previewLargerHint: 'Already compressed: at 100%, lossless, or PNG, the new file stores more data than the original. Lower quality to around 75–85% to shrink it.',
   previewCompareLabel: 'Compare the original and the result',
   previewFullscreen: 'Full screen',
   previewWatermarkPrompt: 'Enter text to preview the watermark.',

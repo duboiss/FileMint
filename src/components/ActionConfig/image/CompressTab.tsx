@@ -3,9 +3,14 @@ import { CheckOption, Segments } from '../Controls';
 import { TargetSize } from '../TargetSize';
 
 export function CompressTab() {
-  const { imageOptions, setImageOptions, t } = useFileMintStore();
+  const { imageOptions, setImageOptions, files, activePreviewIndex, t } = useFileMintStore();
   const { quality, target_size_kb: target, compress, lossless } = imageOptions;
   const enabled = compress !== false;
+  const activeFormat = (files[activePreviewIndex]?.format || '').toUpperCase();
+  const isPng =
+    imageOptions.format === 'Png' ||
+    (imageOptions.format === 'Original' && activeFormat === 'PNG');
+  const isLosslessFormat = isPng || (imageOptions.format === 'Webp' && lossless);
 
   return (
     <div className="mt-3 space-y-3.5">
@@ -43,6 +48,8 @@ export function CompressTab() {
           />
           {target ? (
             <TargetSize mode="image" value={target} onChange={(target_size_kb) => setImageOptions({ target_size_kb })} />
+          ) : isLosslessFormat ? (
+            <p className="fm-note">{t.losslessDesc}</p>
           ) : (
             <div className="grid grid-cols-4 gap-1" role="group" aria-label={t.encodingQuality}>
               {[
@@ -59,12 +66,14 @@ export function CompressTab() {
                   title={label}
                   onClick={() => setImageOptions({ quality: value })}
                 >
-                  {value} %
+                  {value}%
                 </button>
               ))}
             </div>
           )}
-          <CheckOption label={t.lossless} help={t.losslessDesc} checked={lossless} onChange={(lossless) => setImageOptions({ lossless })} />
+          {!isPng && (
+            <CheckOption label={t.lossless} help={t.losslessDesc} checked={lossless} onChange={(lossless) => setImageOptions({ lossless })} />
+          )}
         </>
       )}
       <p className="fm-note">{t.compressionExplanationNote}</p>

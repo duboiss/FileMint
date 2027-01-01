@@ -561,7 +561,7 @@ pub fn estimate_jpeg_quality_from_path(path: &Path) -> Option<u8> {
     estimate_jpeg_quality(&header)
 }
 
-fn effective_encode_quality(
+pub fn effective_encode_quality(
     target_format: ImageFormat,
     quality: u8,
     compress: bool,
@@ -573,6 +573,7 @@ fn effective_encode_quality(
             // and re-encoding an already compressed Q=80 photo at Q=92 also bloats it.
             // Match the source JPEG's quality (floored at 50, capped at 92) when known.
             ImageFormat::Jpeg => source_jpeg_quality.unwrap_or(92).clamp(50, 92),
+            ImageFormat::WebP => source_jpeg_quality.unwrap_or(90).clamp(50, 92),
             _ => 100,
         }
     } else {
@@ -635,14 +636,14 @@ fn encode_single_image_with_source_quality(
             encoder.encode_image(&final_img)?;
         }
         ImageFormat::Png => {
-            if lossless && compress {
-                final_img.write_to(&mut cursor, ImageFormat::Png)?;
+            final_img.write_to(&mut cursor, ImageFormat::Png)?;
+            // PNG is always lossless and ignores the quality slider; run oxipng
+            // whenever compression is enabled (not only when `lossless` is checked).
+            if compress {
                 let oxi_options = oxipng::Options::from_preset(2);
                 if let Ok(optimized) = oxipng::optimize_from_memory(&output_bytes, &oxi_options) {
                     output_bytes = optimized;
                 }
-            } else {
-                final_img.write_to(&mut cursor, ImageFormat::Png)?;
             }
         }
         ImageFormat::WebP => {
@@ -657,11 +658,7 @@ fn encode_single_image_with_source_quality(
             let mut params = image_webp::EncoderParams::default();
             if use_lossy {
                 params.use_lossy = true;
-                params.lossy_quality = if !compress {
-                    source_jpeg_quality.unwrap_or(90).clamp(50, 92)
-                } else {
-                    effective_quality
-                };
+                params.lossy_quality = effective_quality;
             }
             encoder.set_params(params);
             let (data, color_type) = if final_img.color().has_alpha() {
@@ -732,7 +729,8 @@ pub fn process_image_to_memory_with_source_quality(
     if let Some(target_kb) = options.target_size_kb {
         if target_kb > 0 && options.compress {
             let target_bytes = (target_kb as usize) * 1024;
-            let is_quality_tunable = matches!(target_format, ImageFormat::Jpeg | ImageFormat::Avif);
+            let is_quality_tunable = matches!(target_format, ImageFormat::Jpeg | ImageFormat::Avif)
+                || (target_format == ImageFormat::WebP && !options.lossless);
 
             if is_quality_tunable {
                 let mut cur_img = processed_img;
@@ -1015,7 +1013,14 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
     let sample_pixels = ((rw as f64) * (rh as f64)).max(1.0);
     let target_pixels = ((target_w as f64) * (target_h as f64)).max(1.0);
 
-    let is_format_same = matches!(options.format, OutputFormat::Original);
+    let ext_lower = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    let is_format_same = matches!(options.format, OutputFormat::Original)
+        && ext_lower != "heic"
+        && ext_lower != "heif";
     let is_resizing = match options.resize_mode {
         ResizeMode::None => false,
         ResizeMode::Percentage { percent } => percent != 100,
@@ -1032,10 +1037,11 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
         || is_resizing
         || has_watermark;
 
-    let is_untouched = !options.compress
-        && is_format_same
-        && !has_pixel_transformations
-        && matches!(options.metadata_policy, MetadataPolicy::KeepAll);
+    // Match batch_runner.rs's fast path: metadata-only changes copy original bytes
+    // verbatim without re-encoding pixels.
+    let is_untouched = !options.compress && is_format_same && !has_pixel_transformations;
+
+    let mut fixed_container_overhead = 0.0_f64;
 
     let (sample_density, transparency_warning, preview_bytes, mime_type) = if is_untouched {
         let (p_bytes, p_mime) = if has_alpha {
@@ -1113,7 +1119,11 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                     let (sw, sh) = sample_img.dimensions();
                     let sample_px = ((sw as f64) * (sh as f64)).max(1.0);
                     let avif_bytes = encode_avif(&sample_img, 10, effective_quality)?;
-                    (avif_bytes.len() as f64) / sample_px
+                    // Subtract fixed ISOBMFF/AVIF header overhead before scaling a small
+                    // 240px sample up to full resolution so large photos aren't overestimated.
+                    const AVIF_CONTAINER_OVERHEAD: f64 = 300.0;
+                    fixed_container_overhead = AVIF_CONTAINER_OVERHEAD;
+                    ((avif_bytes.len() as f64) - AVIF_CONTAINER_OVERHEAD).max(1.0) / sample_px
                 };
 
                 let (p_bytes, p_mime) = if has_alpha {
@@ -1147,7 +1157,32 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
     } else if let Some(target_kb) = options.target_size_kb {
         if target_kb > 0 && options.compress {
             let target_bytes = (target_kb as u64) * 1024;
-            let est = target_bytes.min(original_bytes);
+            let est = if matches!(target_format, ImageFormat::Jpeg | ImageFormat::WebP)
+                && !(target_format == ImageFormat::WebP && options.lossless)
+            {
+                // Cap against what Q=95 produces at the target dimensions so a small/resized
+                // image doesn't falsely report the full target_size_kb ceiling.
+                if let Ok((q95_bytes, _)) = encode_single_image_with_source_quality(
+                    &render_img,
+                    target_format,
+                    95,
+                    false,
+                    true,
+                    None,
+                ) {
+                    let q95_est = (((q95_bytes.len() as f64) / sample_pixels) * target_pixels)
+                        .round()
+                        .max(1.0) as u64;
+                    target_bytes.min(q95_est)
+                } else {
+                    target_bytes.min(original_bytes)
+                }
+            } else if target_format == ImageFormat::Png {
+                let png_est = (sample_density * target_pixels).round().max(1.0) as u64;
+                target_bytes.min(png_est)
+            } else {
+                target_bytes.min(original_bytes)
+            };
             let saved = if original_bytes > 0 && original_bytes > est {
                 let diff = (original_bytes as f64) - (est as f64);
                 ((diff / (original_bytes as f64)) * 100.0).max(0.0) as f32
@@ -1159,7 +1194,9 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
             (original_bytes, 0.0)
         }
     } else {
-        let est = (sample_density * target_pixels).round().max(1.0) as u64;
+        let est = (sample_density * target_pixels + fixed_container_overhead)
+            .round()
+            .max(1.0) as u64;
         let saved = if original_bytes > 0 && original_bytes > est {
             let diff = (original_bytes as f64) - (est as f64);
             ((diff / (original_bytes as f64)) * 100.0).max(0.0) as f32
@@ -1778,14 +1815,73 @@ mod tests {
 
         assert!(p30 < p75, "Expected preview Q30 ({p30}) < Q75 ({p75})");
         assert!(p75 < p100, "Expected preview Q75 ({p75}) < Q100 ({p100})");
-        println!(
-            "WebP sizes (480x360): jpg_q85={} q30={} q75={} q100={} lossless={} | prev=({p30}, {p75}, {p100})",
-            orig_jpg.len(),
-            q30.len(),
-            q75.len(),
-            q100.len(),
-            lossless.len()
+        // Verify target_size_kb tunes WebP quality instead of jumping straight to downscaling
+        let (target_bytes, _, tw, th, _) = process_image_to_memory(
+            &img,
+            ImageFormat::Jpeg,
+            &ImageTransformOptions {
+                format: OutputFormat::Webp,
+                compress: true,
+                lossless: false,
+                target_size_kb: Some(15),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(target_bytes.len() <= 15 * 1024);
+        assert_eq!((tw, th), (480, 360));
+    }
+
+    #[test]
+    fn test_png_compress_runs_oxipng_without_lossless_flag_and_metadata_strip_is_untouched() {
+        let img = make_photo_like_rgb(200, 150);
+        let opts_uncompressed = ImageTransformOptions {
+            format: OutputFormat::Png,
+            compress: false,
+            lossless: false,
+            ..Default::default()
+        };
+        let opts_compressed = ImageTransformOptions {
+            format: OutputFormat::Png,
+            compress: true,
+            lossless: false,
+            ..Default::default()
+        };
+        let raw_png = process_image_to_memory(&img, ImageFormat::Png, &opts_uncompressed)
+            .unwrap()
+            .0;
+        let opt_png = process_image_to_memory(&img, ImageFormat::Png, &opts_compressed)
+            .unwrap()
+            .0;
+        assert!(
+            opt_png.len() <= raw_png.len(),
+            "Expected compressed PNG ({}) <= uncompressed PNG ({})",
+            opt_png.len(),
+            raw_png.len()
         );
+
+        let unique_id = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let path = std::env::temp_dir().join(format!("filemint_meta_only_{}.jpg", unique_id));
+        let mut orig_jpg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut Cursor::new(&mut orig_jpg), 78)
+            .encode_image(&img)
+            .unwrap();
+        std::fs::write(&path, &orig_jpg).unwrap();
+        let preview = generate_preview(
+            &path,
+            &ImageTransformOptions {
+                format: OutputFormat::Original,
+                compress: false,
+                metadata_policy: MetadataPolicy::RemoveAll,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(preview.estimated_bytes, orig_jpg.len() as u64);
     }
 
     #[test]

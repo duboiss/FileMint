@@ -309,7 +309,7 @@ impl BatchRunner {
                         None
                     };
 
-                let (encoded_bytes, _, new_w, new_h, _) =
+                let (encoded_bytes, out_format, new_w, new_h, _) =
                     image_processor::process_image_to_memory_with_source_quality(
                         &img,
                         orig_format,
@@ -317,14 +317,21 @@ impl BatchRunner {
                         source_jpeg_quality,
                     )?;
 
+                let real_quality = image_processor::effective_encode_quality(
+                    out_format,
+                    options.quality,
+                    options.compress,
+                    if orig_format == image::ImageFormat::Jpeg {
+                        source_jpeg_quality
+                    } else {
+                        None
+                    },
+                );
+
                 let naming_ctx = file_manager::NamingContext {
                     width: Some(new_w),
                     height: Some(new_h),
-                    quality: Some(if options.compress {
-                        options.quality
-                    } else {
-                        100
-                    }),
+                    quality: Some(real_quality),
                     index: item_index,
                     pdf_profile: None,
                 };

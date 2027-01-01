@@ -22,6 +22,9 @@ import {
   getInitialLanguageData,
   getInitialLifetimeFilesCount,
   getInitialLifetimeSavedBytes,
+  getInitialMinimizeToTrayOnClose,
+  getInitialTrayAutoStart,
+  getInitialTrayEnabled,
   getInitialUpdateCheckEnabled,
   getInitialWatchFolderConfig,
   isTauriEnv,
@@ -188,6 +191,9 @@ export const createSettingsSlice = (
     settingsOpen: false,
     updateCheckEnabled: getInitialUpdateCheckEnabled(),
     autoSwitchToFile: getInitialAutoSwitchToFile(),
+    trayEnabled: getInitialTrayEnabled(),
+    trayAutoStart: getInitialTrayAutoStart(),
+    minimizeToTrayOnClose: getInitialMinimizeToTrayOnClose(),
 
     contextMenuEnabled: false,
     contextMenuMode: getInitialContextMenuMode(),
@@ -235,6 +241,13 @@ export const createSettingsSlice = (
       if (get().contextMenuEnabled && get().contextMenuMode === 'classic' && isTauriEnv()) {
         get().toggleContextMenu(true, 'classic');
       }
+      if (isTauriEnv()) {
+        invoke('apply_tray_settings', {
+          enabled: get().trayEnabled,
+          minimizeOnClose: get().minimizeToTrayOnClose,
+          lang,
+        }).catch(() => {});
+      }
     },
 
     setWelcomeModalOpen: (open: boolean) => {
@@ -258,6 +271,41 @@ export const createSettingsSlice = (
         localStorage.setItem('filemint_auto_switch_to_file', String(enabled));
       } catch {}
       set({ autoSwitchToFile: enabled });
+      persistConfigToDisk();
+    },
+    setTrayEnabled: (enabled: boolean) => {
+      try {
+        localStorage.setItem('filemint_tray_enabled', String(enabled));
+      } catch {}
+      set({ trayEnabled: enabled });
+      if (isTauriEnv()) {
+        invoke('apply_tray_settings', {
+          enabled,
+          minimizeOnClose: get().minimizeToTrayOnClose,
+          lang: get().language,
+        }).catch(() => {});
+      }
+      persistConfigToDisk();
+    },
+    setTrayAutoStart: (enabled: boolean) => {
+      try {
+        localStorage.setItem('filemint_tray_auto_start', String(enabled));
+      } catch {}
+      set({ trayAutoStart: enabled });
+      persistConfigToDisk();
+    },
+    setMinimizeToTrayOnClose: (enabled: boolean) => {
+      try {
+        localStorage.setItem('filemint_minimize_to_tray_on_close', String(enabled));
+      } catch {}
+      set({ minimizeToTrayOnClose: enabled });
+      if (isTauriEnv()) {
+        invoke('apply_tray_settings', {
+          enabled: get().trayEnabled,
+          minimizeOnClose: enabled,
+          lang: get().language,
+        }).catch(() => {});
+      }
       persistConfigToDisk();
     },
     setTheme: (theme: ThemeMode) => {
@@ -482,6 +530,42 @@ export const createSettingsSlice = (
             try {
               localStorage.setItem('filemint_auto_switch_to_file', String(diskConfig.auto_switch_to_file));
             } catch {}
+          }
+
+          // System tray settings
+          if (typeof diskConfig.tray_enabled === 'boolean') {
+            updates.trayEnabled = diskConfig.tray_enabled;
+            try {
+              localStorage.setItem('filemint_tray_enabled', String(diskConfig.tray_enabled));
+            } catch {}
+          }
+          if (typeof diskConfig.tray_auto_start === 'boolean') {
+            updates.trayAutoStart = diskConfig.tray_auto_start;
+            try {
+              localStorage.setItem('filemint_tray_auto_start', String(diskConfig.tray_auto_start));
+            } catch {}
+          }
+          if (typeof diskConfig.minimize_to_tray_on_close === 'boolean') {
+            updates.minimizeToTrayOnClose = diskConfig.minimize_to_tray_on_close;
+            try {
+              localStorage.setItem(
+                'filemint_minimize_to_tray_on_close',
+                String(diskConfig.minimize_to_tray_on_close)
+              );
+            } catch {}
+          }
+          if (isTauriEnv()) {
+            invoke('apply_tray_settings', {
+              enabled:
+                typeof diskConfig.tray_enabled === 'boolean'
+                  ? diskConfig.tray_enabled
+                  : get().trayEnabled,
+              minimizeOnClose:
+                typeof diskConfig.minimize_to_tray_on_close === 'boolean'
+                  ? diskConfig.minimize_to_tray_on_close
+                  : get().minimizeToTrayOnClose,
+              lang: diskConfig.language || get().language,
+            }).catch(() => {});
           }
 
           // Lifetime stats (take max between disk and current)

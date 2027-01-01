@@ -112,6 +112,9 @@ export const persistConfigToDisk = () => {
         custom_profiles: state.customProfiles,
         watch_folders: state.watchFolders,
         ffmpeg_path: state.ffmpegPath || null,
+        tray_enabled: state.trayEnabled,
+        tray_auto_start: state.trayAutoStart,
+        minimize_to_tray_on_close: state.minimizeToTrayOnClose,
       };
       invoke('save_app_config', { config }).catch((err) => {
         console.warn('Failed to persist config to disk:', err);

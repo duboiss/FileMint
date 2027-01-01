@@ -177,4 +177,35 @@ describe('SettingsModal UI flows', () => {
     expect(useFileMintStore.getState().defaultWatermarkText).toBe('Custom Stamp');
     expect(useFileMintStore.getState().watermarkOptions.text).toBe('Custom Stamp');
   });
+
+  it('toggles tray icon, auto-start, and minimize-on-close settings', () => {
+    useFileMintStore.setState({
+      settingsOpen: true,
+      language: 'fr',
+      t: translations.fr,
+      trayEnabled: true,
+      trayAutoStart: true,
+      minimizeToTrayOnClose: false,
+    });
+    render(<SettingsModal />);
+
+    const traySwitch = screen.getByRole('switch', { name: translations.fr.trayEnableLabel });
+    const autoStartSwitch = screen.getByRole('switch', { name: translations.fr.trayAutoStartLabel });
+    const minimizeSwitch = screen.getByRole('switch', { name: translations.fr.trayMinimizeOnCloseLabel });
+
+    expect(traySwitch).toBeChecked();
+    expect(autoStartSwitch).toBeChecked();
+    expect(minimizeSwitch).not.toBeChecked();
+
+    fireEvent.click(autoStartSwitch);
+    expect(useFileMintStore.getState().trayAutoStart).toBe(false);
+
+    fireEvent.click(minimizeSwitch);
+    expect(useFileMintStore.getState().minimizeToTrayOnClose).toBe(true);
+
+    fireEvent.click(traySwitch);
+    expect(useFileMintStore.getState().trayEnabled).toBe(false);
+    expect(autoStartSwitch).toBeDisabled();
+    expect(minimizeSwitch).toBeDisabled();
+  });
 });

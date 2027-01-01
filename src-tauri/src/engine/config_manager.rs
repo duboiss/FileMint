@@ -20,6 +20,9 @@ pub struct AppConfig {
     pub custom_profiles: Option<serde_json::Value>,
     pub watch_folders: Option<serde_json::Value>,
     pub ffmpeg_path: Option<String>,
+    pub tray_enabled: Option<bool>,
+    pub tray_auto_start: Option<bool>,
+    pub minimize_to_tray_on_close: Option<bool>,
 }
 
 pub fn get_config_path() -> PathBuf {
@@ -81,6 +84,9 @@ mod tests {
             language: Some("fr".to_string()),
             theme: Some("dark".to_string()),
             lifetime_saved_bytes: Some(1024),
+            tray_enabled: Some(true),
+            tray_auto_start: Some(false),
+            minimize_to_tray_on_close: Some(true),
             ..Default::default()
         };
 
@@ -89,5 +95,8 @@ mod tests {
         assert_eq!(decoded.language.as_deref(), Some("fr"));
         assert_eq!(decoded.theme.as_deref(), Some("dark"));
         assert_eq!(decoded.lifetime_saved_bytes, Some(1024));
+        assert_eq!(decoded.tray_enabled, Some(true));
+        assert_eq!(decoded.tray_auto_start, Some(false));
+        assert_eq!(decoded.minimize_to_tray_on_close, Some(true));
     }
 }

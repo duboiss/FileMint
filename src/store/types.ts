@@ -89,6 +89,9 @@ export interface FileMintState {
   settingsOpen: boolean;
   updateCheckEnabled: boolean;
   autoSwitchToFile: boolean;
+  trayEnabled: boolean;
+  trayAutoStart: boolean;
+  minimizeToTrayOnClose: boolean;
   updateInfo: UpdateInfo | null;
   updateDownloading: boolean;
   updateDownloaded: boolean;
@@ -106,6 +109,9 @@ export interface FileMintState {
   setSettingsOpen: (open: boolean) => void;
   setUpdateCheckEnabled: (enabled: boolean) => void;
   setAutoSwitchToFile: (enabled: boolean) => void;
+  setTrayEnabled: (enabled: boolean) => void;
+  setTrayAutoStart: (enabled: boolean) => void;
+  setMinimizeToTrayOnClose: (enabled: boolean) => void;
   setTheme: (theme: ThemeMode) => void;
   setDefaultImageTab: (tab: ImageConfigTab) => void;
   setDefaultImagePreset: (presetId: string) => void;

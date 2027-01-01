@@ -730,4 +730,16 @@ export interface TranslationDictionary {
   quickDropVideoProfileLabel: string;
   quickDropIgnoredVideos: string;
   quickDropIgnoredNonVideos: string;
+  // System tray & mini dropzone
+  trayEnableLabel: string;
+  trayEnableDesc: string;
+  trayAutoStartLabel: string;
+  trayAutoStartDesc: string;
+  trayMinimizeOnCloseLabel: string;
+  trayMinimizeOnCloseDesc: string;
+  trayDropTitle: string;
+  trayDropHint: string;
+  trayOpenApp: string;
+  trayLaunchButton: string;
+  trayDoneTitle: string;
 }

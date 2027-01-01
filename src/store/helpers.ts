@@ -477,6 +477,36 @@ export const getInitialAutoSwitchToFile = (): boolean => {
   return true;
 };
 
+export const getInitialTrayEnabled = (): boolean => {
+  try {
+    const saved = localStorage.getItem('filemint_tray_enabled');
+    if (saved !== null) {
+      return saved === 'true';
+    }
+  } catch {}
+  return true;
+};
+
+export const getInitialTrayAutoStart = (): boolean => {
+  try {
+    const saved = localStorage.getItem('filemint_tray_auto_start');
+    if (saved !== null) {
+      return saved === 'true';
+    }
+  } catch {}
+  return true;
+};
+
+export const getInitialMinimizeToTrayOnClose = (): boolean => {
+  try {
+    const saved = localStorage.getItem('filemint_minimize_to_tray_on_close');
+    if (saved !== null) {
+      return saved === 'true';
+    }
+  } catch {}
+  return false;
+};
+
 export const getInitialLanguageData = (): { language: Language; showWelcome: boolean } => {
   try {
     const saved = localStorage.getItem('filemint_language');

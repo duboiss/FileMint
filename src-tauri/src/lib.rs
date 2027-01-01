@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod engine;
 pub mod shell;
+pub mod tray;
 
 use commands::AppState;
 use engine::batch_runner::BatchRunner;
@@ -35,12 +36,16 @@ pub fn run() {
         watch_manager: engine::watch_folder::WatchFolderManager::new(),
     };
 
+    let startup_cfg = engine::config_manager::load_config();
+    let tray_runtime_state = tray::TrayRuntimeState::from_config(&startup_cfg);
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())
         .manage(app_state)
+        .manage(tray_runtime_state)
         .invoke_handler(tauri::generate_handler![
             commands::get_files_metadata,
             commands::generate_image_preview,
@@ -80,11 +85,42 @@ pub fn run() {
             commands::get_platform_os,
             commands::check_ffmpeg_available,
             commands::get_video_info,
+            tray::open_main_window,
+            tray::hide_tray_window,
+            tray::set_tray_dialog_open,
+            tray::apply_tray_settings,
+            tray::notify_stats_updated,
         ])
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                use std::sync::atomic::Ordering;
+                use tauri::Manager;
+                if let Some(tray_state) = window.app_handle().try_state::<tray::TrayRuntimeState>()
+                {
+                    if tray_state.enabled.load(Ordering::Relaxed)
+                        && tray_state.minimize_on_close.load(Ordering::Relaxed)
+                    {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                }
+            }
+        })
         .setup(|_app| {
             // Start named pipe IPC server to receive subsequent CLI / context menu files
             #[cfg(windows)]
             shell::ipc_pipe::windows::start_ipc_server(_app.handle().clone());
+
+            #[cfg(desktop)]
+            {
+                let cfg = engine::config_manager::load_config();
+                if let Err(err) = tray::setup_tray(_app.handle(), &cfg) {
+                    eprintln!("Failed to initialize system tray: {err}");
+                }
+            }
 
             // Safety fallback: ensure window is revealed after 1.5s if not already shown by frontend
             #[cfg(desktop)]
@@ -101,6 +137,12 @@ pub fn run() {
 
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("Erreur lors de l'exécution de l'application FileMint");
+        .build(tauri::generate_context!())
+        .expect("Erreur lors de l'exécution de l'application FileMint")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                tray::show_main_window(_app);
+            }
+        });
 }

@@ -45,6 +45,12 @@ function subscribe(setDragging: (active: boolean) => void) {
     listen<UpdateProgressPayload>('filemint://update-download-progress', ({ payload }) => {
       store.setState({ updateProgress: payload.percent });
     }),
+    listen('filemint://open-quick-drop', () => {
+      store.getState().openQuickDropMode();
+    }),
+    listen('filemint://stats-updated', () => {
+      void store.getState().initSettings();
+    }),
   ];
   return () => {
     for (const subscription of subscriptions) void subscription.then((unlisten) => unlisten());

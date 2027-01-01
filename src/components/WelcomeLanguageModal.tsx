@@ -14,9 +14,11 @@ export function WelcomeLanguageModal() {
   const {
     showWelcomeModal, setWelcomeModalOpen, language, setLanguage,
     theme, setTheme, contextMenuMode, setContextMenuMode,
+    trayEnabled, setTrayEnabled,
   } = useFileMintStore();
   const [lang, setLang] = useState<Language>(language);
   const [menu, setMenu] = useState<ContextMenuMode>(contextMenuMode || 'modern');
+  const [enableTray, setEnableTray] = useState<boolean>(trayEnabled);
   const dialog = useRef<HTMLDivElement>(null);
   useFocusTrap(dialog, showWelcomeModal);
   if (!showWelcomeModal) return null;
@@ -25,6 +27,7 @@ export function WelcomeLanguageModal() {
   function confirm() {
     setLanguage(lang);
     setTheme(theme);
+    setTrayEnabled(enableTray);
     setWelcomeModalOpen(false);
     if (getPlatformOS() === 'windows') {
       void setContextMenuMode(menu).catch((err) => console.warn('Context menu setup failed:', err));
@@ -65,6 +68,19 @@ export function WelcomeLanguageModal() {
             <WelcomePlatform wt={t} selectedContextMenu={menu} setSelectedContextMenu={setMenu} />
           </details>
         )}
+        <label className="mb-4 flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-(--fm-line) bg-(--fm-field) px-3.5 py-2.5">
+          <span className="min-w-0">
+            <span className="block text-[13px] font-semibold">{t.trayEnableLabel}</span>
+            <span className="block text-[11px] text-(--fm-sub)">{t.trayEnableDesc}</span>
+          </span>
+          <input
+            className="fm-switch shrink-0"
+            type="checkbox"
+            role="switch"
+            checked={enableTray}
+            onChange={(e) => setEnableTray(e.target.checked)}
+          />
+        </label>
         <button className="fm-primary h-12 w-full" onClick={confirm}>{t.getStarted}<ArrowRight /></button>
         <p title={t.noTelemetryShort} className="mt-4 flex items-center justify-center gap-2 text-xs text-(--fm-sub)">
           <ShieldCheck size={16} className="text-(--fm-accent)" />{t.privacyBadgeShort}

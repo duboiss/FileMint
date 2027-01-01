@@ -1,0 +1,358 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { open } from '@tauri-apps/plugin-dialog';
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from '@tauri-apps/plugin-notification';
+import { formatFileSize, isTauriEnv, useFileMintStore } from '../../store/useFileMintStore';
+import type { BatchSummary, PdfProfile, ProgressEventPayload, VideoProfile } from '../../types';
+import { CheckCircle2, ExternalLink, FolderOpen, Loader2, StopCircle, Upload, X } from '../icons';
+import { BrandMark } from '../shell/Brand';
+import './tray.css';
+
+async function notifyDone(title: string, body: string) {
+  if (!isTauriEnv()) return;
+  try {
+    let granted = await isPermissionGranted();
+    if (!granted) {
+      granted = (await requestPermission()) === 'granted';
+    }
+    if (granted) {
+      sendNotification({ title, body });
+    }
+  } catch {
+    // Ignore notification permission / OS errors silently.
+  }
+}
+
+export function TrayDropWindow() {
+  const {
+    t,
+    language,
+    trayAutoStart,
+    quickDropFiles,
+    quickDropType,
+    quickDropRunning,
+    quickDropLastSummary,
+    quickDropImageProfileId,
+    setQuickDropImageProfileId,
+    quickDropPdfAction,
+    setQuickDropPdfAction,
+    videoOptions,
+    setVideoOptions,
+    batchProgress,
+    addQuickDropFiles,
+    executeQuickDrop,
+    clearQuickDropFiles,
+    cancelBatch,
+    initSettings,
+    checkFfmpegAvailability,
+  } = useFileMintStore();
+
+  const [dragging, setDragging] = useState(false);
+  const lastNotifiedRef = useRef<BatchSummary | null>(null);
+
+  const handleIncomingPaths = useCallback(
+    async (paths: string[]) => {
+      if (!paths.length || useFileMintStore.getState().quickDropRunning) return;
+      await addQuickDropFiles(paths);
+      const state = useFileMintStore.getState();
+      if (state.trayAutoStart && state.quickDropFiles.length > 0 && !state.quickDropRunning) {
+        void state.executeQuickDrop();
+      }
+    },
+    [addQuickDropFiles]
+  );
+
+  // Sync settings, theme, language, and FFmpeg status on mount & live updates.
+  useEffect(() => {
+    void initSettings();
+    void checkFfmpegAvailability();
+
+    if (!isTauriEnv()) return;
+
+    const unlisten = [
+      listen<ProgressEventPayload>('filemint://batch-progress', ({ payload }) => {
+        useFileMintStore.setState({ batchProgress: payload });
+      }),
+      listen('filemint://config-updated', () => {
+        void useFileMintStore.getState().initSettings();
+      }),
+      listen('filemint://tray-shown', () => {
+        void useFileMintStore.getState().initSettings();
+      }),
+      listen('tauri://drag-enter', () => setDragging(true)),
+      listen('tauri://drag-leave', () => setDragging(false)),
+      listen<{ paths: string[] }>('tauri://drag-drop', ({ payload }) => {
+        setDragging(false);
+        void handleIncomingPaths(payload.paths || []);
+      }),
+    ];
+
+    return () => {
+      for (const promise of unlisten) {
+        void promise.then((stop) => stop());
+      }
+    };
+  }, [initSettings, checkFfmpegAvailability, handleIncomingPaths]);
+
+  // Escape hides the popover quickly.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape' && isTauriEnv()) {
+        void invoke('hide_tray_window').catch(() => {});
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Emit native OS notification + refresh main window stats once a batch completes.
+  useEffect(() => {
+    if (!quickDropLastSummary || quickDropLastSummary === lastNotifiedRef.current) return;
+    lastNotifiedRef.current = quickDropLastSummary;
+    if (quickDropLastSummary.cancelled) return;
+
+    const savedPct =
+      quickDropLastSummary.total_original_bytes > 0 && quickDropLastSummary.total_saved_bytes > 0
+        ? ` (−${Math.round(
+            (quickDropLastSummary.total_saved_bytes / quickDropLastSummary.total_original_bytes) * 100
+          )}%)`
+        : '';
+    const count = quickDropLastSummary.success_count;
+    const body = `${count} ${count === 1 ? t.fileCountSingle : t.fileCountPlural}${savedPct}`;
+    void notifyDone(t.trayDoneTitle, body);
+    if (isTauriEnv()) {
+      void invoke('notify_stats_updated').catch(() => {});
+    }
+  }, [quickDropLastSummary, t]);
+
+  async function handleBrowse() {
+    if (quickDropRunning) return;
+    if (isTauriEnv()) {
+      await invoke('set_tray_dialog_open', { open: true }).catch(() => {});
+    }
+    try {
+      const selected = await open({
+        multiple: true,
+        filters: [
+          {
+            name: 'FileMint',
+            extensions: [
+              'jpg', 'jpeg', 'png', 'webp', 'avif', 'heic', 'heif', 'bmp', 'gif', 'tiff',
+              'pdf',
+              'mp4', 'mov', 'mkv', 'webm', 'avi', 'm4v',
+            ],
+          },
+        ],
+      });
+      if (Array.isArray(selected)) {
+        await handleIncomingPaths(selected);
+      } else if (typeof selected === 'string') {
+        await handleIncomingPaths([selected]);
+      }
+    } finally {
+      if (isTauriEnv()) {
+        await invoke('set_tray_dialog_open', { open: false }).catch(() => {});
+      }
+    }
+  }
+
+  function openFolder() {
+    const output = quickDropLastSummary?.items.find((item) => item.output_path)?.output_path;
+    if (output && isTauriEnv()) {
+      void invoke('open_path_in_explorer', { path: output }).catch(() => {});
+    }
+  }
+
+  const pct =
+    batchProgress && batchProgress.total_items > 0
+      ? Math.min(100, Math.round(((batchProgress.current_index + (batchProgress.file_progress ?? 0)) / batchProgress.total_items) * 100))
+      : 0;
+
+  const savedBytes = quickDropLastSummary?.total_saved_bytes ?? 0;
+  const savedPct =
+    quickDropLastSummary && quickDropLastSummary.total_original_bytes > 0 && savedBytes > 0
+      ? Math.round((savedBytes / quickDropLastSummary.total_original_bytes) * 100)
+      : 0;
+
+  const profileOptions: Array<{ id: string; label: string; active: boolean; select: () => void }> =
+    quickDropType === 'pdf'
+      ? ([
+          ['Readable', t.profileReadable],
+          ['Balanced', t.profileBalanced],
+          ['Compact', t.profileCompact],
+        ] as Array<[PdfProfile, string]>).map(([id, label]) => ({
+          id,
+          label,
+          active: quickDropPdfAction === id,
+          select: () => setQuickDropPdfAction(id),
+        }))
+      : quickDropType === 'video'
+      ? ([
+          ['high', t.videoProfileHigh],
+          ['balanced', t.videoProfileBalanced],
+          ['compact', t.videoProfileCompact],
+        ] as Array<[VideoProfile, string]>).map(([id, label]) => ({
+          id,
+          label,
+          active: videoOptions.profile === id,
+          select: () => setVideoOptions({ profile: id }),
+        }))
+      : [
+          {
+            id: 'preset_web',
+            label: t.presetWeb,
+            active: quickDropImageProfileId === 'preset_web',
+            select: () => setQuickDropImageProfileId('preset_web'),
+          },
+          {
+            id: 'preset_quality',
+            label: t.presetQuality,
+            active: quickDropImageProfileId === 'preset_quality',
+            select: () => setQuickDropImageProfileId('preset_quality'),
+          },
+          {
+            id: 'preset_light',
+            label: t.presetLight,
+            active: quickDropImageProfileId === 'preset_light',
+            select: () => setQuickDropImageProfileId('preset_light'),
+          },
+        ];
+
+  return (
+    <div className="fm-tray">
+      <header className="fm-tray-header">
+        <div className="fm-tray-brand">
+          <BrandMark size={20} />
+          <span>FileMint</span>
+        </div>
+        <button
+          type="button"
+          className="fm-tray-link"
+          onClick={() => isTauriEnv() && void invoke('open_main_window', { openQuickDrop: false })}
+        >
+          <ExternalLink size={13} aria-hidden="true" />
+          {t.trayOpenApp}
+        </button>
+        <button
+          type="button"
+          className="fm-icon-button"
+          aria-label={t.close}
+          onClick={() => isTauriEnv() && void invoke('hide_tray_window')}
+        >
+          <X size={15} aria-hidden="true" />
+        </button>
+      </header>
+
+      <div className="fm-tray-drop" data-dragging={dragging}>
+        {quickDropRunning ? (
+          <div className="flex w-full flex-col items-center gap-2.5">
+            <Loader2 size={24} className="animate-spin text-(--fm-accent)" aria-hidden="true" />
+            <div className="text-xs font-semibold">
+              {t.processingTitle} <span className="font-mono text-(--fm-accent)">{pct}%</span>
+            </div>
+            <div
+              className="fm-tray-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+            >
+              <div style={{ width: `${pct}%` }} />
+            </div>
+            <button
+              type="button"
+              className="fm-tray-link"
+              onClick={() => void cancelBatch()}
+            >
+              <StopCircle size={14} aria-hidden="true" />
+              {t.cancelBatch}
+            </button>
+          </div>
+        ) : quickDropFiles.length > 0 && !trayAutoStart ? (
+          <div className="flex w-full flex-col items-center gap-2.5">
+            <div className="text-sm font-semibold">
+              {quickDropFiles.length}{' '}
+              {quickDropFiles.length === 1 ? t.fileCountSingle : t.fileCountPlural}
+            </div>
+            <div className="flex w-full items-center gap-2">
+              <button
+                type="button"
+                className="fm-primary h-9 flex-1 justify-center text-xs"
+                onClick={() => void executeQuickDrop()}
+              >
+                {t.trayLaunchButton}
+              </button>
+              <button
+                type="button"
+                className="fm-icon-button"
+                aria-label={t.clearAll}
+                onClick={clearQuickDropFiles}
+              >
+                <X size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : quickDropLastSummary && !quickDropLastSummary.cancelled ? (
+          <div className="flex w-full flex-col items-center gap-2">
+            <CheckCircle2 size={26} className="text-(--fm-accent)" aria-hidden="true" />
+            <div className="text-sm font-semibold">{t.trayDoneTitle}</div>
+            {savedBytes > 0 && (
+              <div className="font-mono text-xs text-(--fm-accent)">
+                −{formatFileSize(savedBytes, language)} ({savedPct}%)
+              </div>
+            )}
+            <div className="mt-1 flex items-center gap-2">
+              <button
+                type="button"
+                className="fm-primary h-8 px-3 text-xs"
+                onClick={openFolder}
+              >
+                <FolderOpen size={14} aria-hidden="true" />
+                {t.openDestination}
+              </button>
+              <button
+                type="button"
+                className="fm-tray-link"
+                onClick={() => useFileMintStore.setState({ quickDropLastSummary: null })}
+              >
+                +
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="fm-tray-drop-button"
+            onClick={() => void handleBrowse()}
+          >
+            <span className="fm-tray-icon-ring">
+              <Upload size={22} aria-hidden="true" />
+            </span>
+            <span className="fm-tray-title">{t.trayDropTitle}</span>
+            <span className="fm-tray-hint">{t.trayDropHint}</span>
+          </button>
+        )}
+      </div>
+
+      <div className="fm-tray-profiles" role="group" aria-label={t.tabPresets}>
+        {profileOptions.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={option.active}
+            onClick={option.select}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default TrayDropWindow;

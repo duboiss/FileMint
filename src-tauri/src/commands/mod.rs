@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
 use crate::engine::batch_runner::{BatchRequest, BatchRunner, BatchSummary};
 use crate::engine::config_manager::{self, AppConfig};
@@ -552,8 +552,10 @@ pub fn get_app_config() -> AppConfig {
 }
 
 #[tauri::command]
-pub fn save_app_config(config: AppConfig) -> Result<(), String> {
-    config_manager::save_config(&config)
+pub fn save_app_config(app: AppHandle, config: AppConfig) -> Result<(), String> {
+    config_manager::save_config(&config)?;
+    let _ = app.emit("filemint://config-updated", ());
+    Ok(())
 }
 
 #[tauri::command]

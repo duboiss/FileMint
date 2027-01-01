@@ -364,6 +364,9 @@ export interface AppConfig {
   custom_profiles?: CustomProfile[] | null;
   watch_folders?: WatchFolderRule[] | null;
   ffmpeg_path?: string | null;
+  tray_enabled?: boolean | null;
+  tray_auto_start?: boolean | null;
+  minimize_to_tray_on_close?: boolean | null;
 }
 
 export interface AppToast {

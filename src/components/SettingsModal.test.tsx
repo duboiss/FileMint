@@ -208,4 +208,29 @@ describe('SettingsModal UI flows', () => {
     expect(autoStartSwitch).toBeDisabled();
     expect(minimizeSwitch).toBeDisabled();
   });
+
+  it('records and clears the configurable tray global shortcut', async () => {
+    useFileMintStore.setState({
+      settingsOpen: true,
+      language: 'fr',
+      t: translations.fr,
+      trayEnabled: true,
+      trayShortcut: 'CommandOrControl+Alt+M',
+    });
+    render(<SettingsModal />);
+
+    const recorder = screen.getByRole('button', { name: translations.fr.trayShortcutLabel });
+    expect(recorder).toHaveTextContent('Ctrl+Alt+M');
+
+    fireEvent.click(recorder);
+    expect(recorder).toHaveTextContent(translations.fr.trayShortcutRecording);
+
+    fireEvent.keyDown(window, { key: 'D', code: 'KeyD', ctrlKey: true, shiftKey: true });
+    expect(useFileMintStore.getState().trayShortcut).toBe('CommandOrControl+Shift+D');
+    expect(recorder).toHaveTextContent('Ctrl+Shift+D');
+
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.trayShortcutClear }));
+    expect(useFileMintStore.getState().trayShortcut).toBe('');
+    expect(recorder).toHaveTextContent(translations.fr.trayShortcutDisabled);
+  });
 });

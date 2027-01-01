@@ -23,6 +23,7 @@ pub struct AppConfig {
     pub tray_enabled: Option<bool>,
     pub tray_auto_start: Option<bool>,
     pub minimize_to_tray_on_close: Option<bool>,
+    pub tray_shortcut: Option<String>,
 }
 
 pub fn get_config_path() -> PathBuf {
@@ -87,6 +88,7 @@ mod tests {
             tray_enabled: Some(true),
             tray_auto_start: Some(false),
             minimize_to_tray_on_close: Some(true),
+            tray_shortcut: Some("CommandOrControl+Alt+M".to_string()),
             ..Default::default()
         };
 
@@ -98,5 +100,9 @@ mod tests {
         assert_eq!(decoded.tray_enabled, Some(true));
         assert_eq!(decoded.tray_auto_start, Some(false));
         assert_eq!(decoded.minimize_to_tray_on_close, Some(true));
+        assert_eq!(
+            decoded.tray_shortcut.as_deref(),
+            Some("CommandOrControl+Alt+M")
+        );
     }
 }

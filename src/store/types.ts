@@ -92,6 +92,7 @@ export interface FileMintState {
   trayEnabled: boolean;
   trayAutoStart: boolean;
   minimizeToTrayOnClose: boolean;
+  trayShortcut: string;
   updateInfo: UpdateInfo | null;
   updateDownloading: boolean;
   updateDownloaded: boolean;
@@ -112,6 +113,7 @@ export interface FileMintState {
   setTrayEnabled: (enabled: boolean) => void;
   setTrayAutoStart: (enabled: boolean) => void;
   setMinimizeToTrayOnClose: (enabled: boolean) => void;
+  setTrayShortcut: (shortcut: string) => Promise<string | null>;
   setTheme: (theme: ThemeMode) => void;
   setDefaultImageTab: (tab: ImageConfigTab) => void;
   setDefaultImagePreset: (presetId: string) => void;

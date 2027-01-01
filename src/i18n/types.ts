@@ -737,6 +737,12 @@ export interface TranslationDictionary {
   trayAutoStartDesc: string;
   trayMinimizeOnCloseLabel: string;
   trayMinimizeOnCloseDesc: string;
+  trayShortcutLabel: string;
+  trayShortcutDesc: string;
+  trayShortcutRecording: string;
+  trayShortcutDisabled: string;
+  trayShortcutClear: string;
+  trayShortcutError: string;
   trayDropTitle: string;
   trayDropHint: string;
   trayOpenApp: string;

@@ -25,6 +25,7 @@ import {
   getInitialMinimizeToTrayOnClose,
   getInitialTrayAutoStart,
   getInitialTrayEnabled,
+  getInitialTrayShortcut,
   getInitialUpdateCheckEnabled,
   getInitialWatchFolderConfig,
   isTauriEnv,
@@ -194,6 +195,7 @@ export const createSettingsSlice = (
     trayEnabled: getInitialTrayEnabled(),
     trayAutoStart: getInitialTrayAutoStart(),
     minimizeToTrayOnClose: getInitialMinimizeToTrayOnClose(),
+    trayShortcut: getInitialTrayShortcut(),
 
     contextMenuEnabled: false,
     contextMenuMode: getInitialContextMenuMode(),
@@ -307,6 +309,21 @@ export const createSettingsSlice = (
         }).catch(() => {});
       }
       persistConfigToDisk();
+    },
+    setTrayShortcut: async (shortcut: string): Promise<string | null> => {
+      if (isTauriEnv()) {
+        try {
+          await invoke('set_tray_shortcut', { shortcut });
+        } catch (err) {
+          return String(err);
+        }
+      }
+      try {
+        localStorage.setItem('filemint_tray_shortcut', shortcut);
+      } catch {}
+      set({ trayShortcut: shortcut });
+      persistConfigToDisk();
+      return null;
     },
     setTheme: (theme: ThemeMode) => {
       try {
@@ -552,6 +569,12 @@ export const createSettingsSlice = (
                 'filemint_minimize_to_tray_on_close',
                 String(diskConfig.minimize_to_tray_on_close)
               );
+            } catch {}
+          }
+          if (typeof diskConfig.tray_shortcut === 'string') {
+            updates.trayShortcut = diskConfig.tray_shortcut;
+            try {
+              localStorage.setItem('filemint_tray_shortcut', diskConfig.tray_shortcut);
             } catch {}
           }
           if (isTauriEnv()) {

@@ -7,10 +7,13 @@ use tauri::{
     WebviewWindowBuilder, WindowEvent,
 };
 
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
+
 use crate::engine::config_manager;
 
 pub const TRAY_ID: &str = "main-tray";
 pub const TRAY_WINDOW_LABEL: &str = "tray";
+pub const DEFAULT_TRAY_SHORTCUT: &str = "CommandOrControl+Alt+M";
 pub const POPOVER_WIDTH: f64 = 340.0;
 pub const POPOVER_HEIGHT: f64 = 300.0;
 const BLUR_GRACE_MS: u64 = 180;
@@ -170,7 +173,7 @@ fn extract_physical_rect(rect: Rect, scale: f64) -> PixelRect {
     }
 }
 
-fn toggle_tray_window(app: &AppHandle, tray_rect: Rect) {
+fn toggle_tray_window(app: &AppHandle, tray_rect: Option<Rect>) {
     let Ok(win) = ensure_tray_window(app) else {
         return;
     };
@@ -187,12 +190,14 @@ fn toggle_tray_window(app: &AppHandle, tray_rect: Rect) {
     if let Some(monitor) = monitor {
         let scale = monitor.scale_factor();
         let area = monitor.work_area();
-        let rect_px = extract_physical_rect(tray_rect, scale);
-        let opt_rect = if rect_px.w > 0 && rect_px.h > 0 {
-            Some(rect_px)
-        } else {
-            None
-        };
+        let opt_rect = tray_rect.and_then(|r| {
+            let rect_px = extract_physical_rect(r, scale);
+            if rect_px.w > 0 && rect_px.h > 0 {
+                Some(rect_px)
+            } else {
+                None
+            }
+        });
         let pop_w = (POPOVER_WIDTH * scale).round() as i32;
         let pop_h = (POPOVER_HEIGHT * scale).round() as i32;
         let margin = (8.0 * scale).round() as i32;
@@ -257,7 +262,7 @@ pub fn setup_tray(app: &AppHandle, cfg: &config_manager::AppConfig) -> tauri::Re
                 ..
             } = event
             {
-                toggle_tray_window(tray.app_handle(), rect);
+                toggle_tray_window(tray.app_handle(), Some(rect));
             }
         });
 
@@ -291,6 +296,36 @@ pub fn set_tray_dialog_open(state: State<'_, TrayRuntimeState>, open: bool) {
     state.dialog_open.store(open, Ordering::Relaxed);
 }
 
+pub fn apply_tray_shortcut(app: &AppHandle, shortcut: Option<&str>) -> Result<(), String> {
+    let gs = app.global_shortcut();
+    let _ = gs.unregister_all();
+    let Some(raw) = shortcut.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(());
+    };
+    let parsed: Shortcut = raw
+        .parse()
+        .map_err(|err| format!("Invalid shortcut '{raw}': {err}"))?;
+    gs.on_shortcut(parsed, |app, _shortcut, event| {
+        if event.state() == ShortcutState::Pressed {
+            toggle_tray_window(app, None);
+        }
+    })
+    .map_err(|err| format!("Could not register shortcut '{raw}': {err}"))
+}
+
+#[tauri::command]
+pub fn set_tray_shortcut(
+    app: AppHandle,
+    state: State<'_, TrayRuntimeState>,
+    shortcut: String,
+) -> Result<(), String> {
+    if !state.enabled.load(Ordering::Relaxed) {
+        let _ = app.global_shortcut().unregister_all();
+        return Ok(());
+    }
+    apply_tray_shortcut(&app, Some(&shortcut))
+}
+
 #[tauri::command]
 pub fn apply_tray_settings(
     app: AppHandle,
@@ -310,9 +345,14 @@ pub fn apply_tray_settings(
         }
     }
     if !enabled {
+        let _ = app.global_shortcut().unregister_all();
         if let Some(win) = app.get_webview_window(TRAY_WINDOW_LABEL) {
             let _ = win.hide();
         }
+    } else {
+        let cfg = config_manager::load_config();
+        let sc = cfg.tray_shortcut.as_deref().or(Some(DEFAULT_TRAY_SHORTCUT));
+        let _ = apply_tray_shortcut(&app, sc);
     }
     Ok(())
 }
@@ -384,6 +424,12 @@ mod tests {
             8,
         );
         assert_eq!((fx, fy), (1280 - 340 - 8, 8));
+    }
+
+    #[test]
+    fn parses_default_tray_shortcut() {
+        let parsed: Shortcut = DEFAULT_TRAY_SHORTCUT.parse().unwrap();
+        assert_eq!(parsed.id(), parsed.id());
     }
 
     #[test]

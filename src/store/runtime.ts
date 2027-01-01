@@ -115,6 +115,7 @@ export const persistConfigToDisk = () => {
         tray_enabled: state.trayEnabled,
         tray_auto_start: state.trayAutoStart,
         minimize_to_tray_on_close: state.minimizeToTrayOnClose,
+        tray_shortcut: state.trayShortcut,
       };
       invoke('save_app_config', { config }).catch((err) => {
         console.warn('Failed to persist config to disk:', err);

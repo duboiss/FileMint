@@ -44,6 +44,7 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(app_state)
         .manage(tray_runtime_state)
         .invoke_handler(tauri::generate_handler![
@@ -88,6 +89,7 @@ pub fn run() {
             tray::open_main_window,
             tray::hide_tray_window,
             tray::set_tray_dialog_open,
+            tray::set_tray_shortcut,
             tray::apply_tray_settings,
             tray::notify_stats_updated,
         ])
@@ -119,6 +121,14 @@ pub fn run() {
                 let cfg = engine::config_manager::load_config();
                 if let Err(err) = tray::setup_tray(_app.handle(), &cfg) {
                     eprintln!("Failed to initialize system tray: {err}");
+                } else if cfg.tray_enabled.unwrap_or(true) {
+                    let shortcut = cfg
+                        .tray_shortcut
+                        .as_deref()
+                        .or(Some(tray::DEFAULT_TRAY_SHORTCUT));
+                    if let Err(err) = tray::apply_tray_shortcut(_app.handle(), shortcut) {
+                        eprintln!("Failed to register global tray shortcut: {err}");
+                    }
                 }
             }
 

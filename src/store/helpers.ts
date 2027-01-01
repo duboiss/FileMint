@@ -497,6 +497,18 @@ export const getInitialTrayAutoStart = (): boolean => {
   return true;
 };
 
+export const DEFAULT_TRAY_SHORTCUT = 'CommandOrControl+Alt+M';
+
+export const getInitialTrayShortcut = (): string => {
+  try {
+    const saved = localStorage.getItem('filemint_tray_shortcut');
+    if (saved !== null) {
+      return saved;
+    }
+  } catch {}
+  return DEFAULT_TRAY_SHORTCUT;
+};
+
 export const getInitialMinimizeToTrayOnClose = (): boolean => {
   try {
     const saved = localStorage.getItem('filemint_minimize_to_tray_on_close');

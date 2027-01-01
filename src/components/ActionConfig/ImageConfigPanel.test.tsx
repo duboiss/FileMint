@@ -114,7 +114,7 @@ describe('Image settings', () => {
   });
 
   it('supports the preference for compression and converts a fractional target in MB to KB', () => {
-    store.setState({ defaultImageTab: 'compress' });
+    store.setState({ defaultImageTab: 'compress', imageOptions: { ...getPresetOptions('web'), format: 'Original' } });
     render(<ImageConfigPanel />);
     fireEvent.click(button(t.compressionModeTargetSize));
     fireEvent.click(button(t.mbUnit));
@@ -128,6 +128,7 @@ describe('Image settings', () => {
     expect(store.getState().imageOptions).toMatchObject({ quality: 72, compress: true, target_size_kb: null });
     fireEvent.click(button(t.compressionModeTargetSize));
     fireEvent.click(button(t.compressionModeQuality));
+    fireEvent.click(button('WebP'));
     fireEvent.click(screen.getByRole('checkbox', { name: t.lossless }));
     expect(store.getState().imageOptions).toMatchObject({ lossless: true, target_size_kb: null });
   });
@@ -219,24 +220,36 @@ describe('Image settings', () => {
     expect(store.getState().imageOptions.metadata_policy).toBe('RemoveGps');
   });
 
-  it('hides the misleading 100% slider and displays matched source quality when compression is off', () => {
+  it('activates quality 85 on lossy format selection and reserves No compression for Original/PNG', () => {
     store.setState({
-      imageOptions: { ...getPresetOptions('none'), format: 'Webp' },
+      imageOptions: getPresetOptions('none'),
       preview: {
-        data_url: 'data:image/webp;base64,',
+        data_url: 'data:image/jpeg;base64,',
         original_width: 800,
         original_height: 600,
         new_width: 800,
         new_height: 600,
         original_bytes: 120_000,
-        estimated_bytes: 33_000,
-        saved_percentage: 72.5,
+        estimated_bytes: 120_000,
+        saved_percentage: 0,
         transparency_loss_warning: false,
         effective_quality: 72,
       },
     });
     render(<ImageConfigPanel />);
     expect(screen.queryByRole('slider')).toBeNull();
-    expect(screen.getByText(`${t.sourceQualityShort} · ~72%`)).toBeVisible();
+    expect(screen.getByText(t.noCompression)).toBeVisible();
+    expect(screen.queryByText(/~72%/)).toBeNull();
+
+    fireEvent.click(button('WebP'));
+    expect(store.getState().imageOptions).toMatchObject({
+      format: 'Webp',
+      compress: true,
+      quality: 85,
+      lossless: false,
+    });
+    expect(screen.getByRole('slider')).toHaveValue('85');
+    fireEvent.click(button(new RegExp(t.tabCompress)));
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 });

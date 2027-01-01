@@ -198,7 +198,6 @@ export interface TranslationDictionary {
   noCompressionTitle: string;
   noCompressionNotice: string;
   noCompressionBadge: string;
-  sourceQualityShort: string;
   compressionModeQuality: string;
   compressionModeTargetSize: string;
   targetSizeTitle: string;

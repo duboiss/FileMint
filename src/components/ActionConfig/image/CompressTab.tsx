@@ -1,3 +1,4 @@
+import { isLossyOutputFormat } from '../../../store/helpers';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { CheckOption, Segments } from '../Controls';
 import { TargetSize } from '../TargetSize';
@@ -5,42 +6,48 @@ import { TargetSize } from '../TargetSize';
 export function CompressTab() {
   const { imageOptions, setImageOptions, files, activePreviewIndex, t } = useFileMintStore();
   const { quality, target_size_kb: target, compress, lossless } = imageOptions;
-  const enabled = compress !== false;
+  const isLossyFormat = isLossyOutputFormat(imageOptions.format);
+  const enabled = isLossyFormat || compress !== false;
   const activeFormat = (files[activePreviewIndex]?.format || '').toUpperCase();
   const isPng =
     imageOptions.format === 'Png' ||
     (imageOptions.format === 'Original' && activeFormat === 'PNG');
-  const isLosslessFormat = isPng || (imageOptions.format === 'Webp' && lossless);
+  const isWebpTarget =
+    imageOptions.format === 'Webp' ||
+    (imageOptions.format === 'Original' && activeFormat === 'WEBP');
+  const isLosslessFormat = isPng || (isWebpTarget && lossless);
 
   return (
     <div className="mt-3 space-y-3.5">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <span id="image-compression-label" className="fm-label">{t.enableCompression}</span>
-          <p className="fm-note mt-1">{enabled ? t.enableCompressionDesc : t.noCompressionDesc}</p>
+      {!isLossyFormat && (
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <span id="image-compression-label" className="fm-label">{t.enableCompression}</span>
+            <p className="fm-note mt-1">{enabled ? t.enableCompressionDesc : t.noCompressionDesc}</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-labelledby="image-compression-label"
+            aria-checked={enabled}
+            className="inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-(--fm-hover) p-1 aria-checked:bg-(--fm-accent)"
+            onClick={() => {
+              // Re-enabling from preset_none at 100 would inflate JPEGs above the default cap
+              // and keep WebP stuck in lossless mode if lossless was carried over.
+              if (enabled) setImageOptions({ compress: false });
+              else {
+                setImageOptions({
+                  compress: true,
+                  quality: quality >= 100 ? 82 : quality,
+                  ...(lossless && quality >= 100 ? { lossless: false } : {}),
+                });
+              }
+            }}
+          >
+            <span className={`size-4 rounded-full transition-transform ${enabled ? 'translate-x-4 bg-(--fm-ink)' : 'bg-(--fm-sub)'}`} />
+          </button>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-labelledby="image-compression-label"
-          aria-checked={enabled}
-          className="inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-(--fm-hover) p-1 aria-checked:bg-(--fm-accent)"
-          onClick={() => {
-            // Re-enabling from preset_none at 100 would inflate JPEGs above the default cap
-            // and keep WebP stuck in lossless mode if lossless was carried over.
-            if (enabled) setImageOptions({ compress: false });
-            else {
-              setImageOptions({
-                compress: true,
-                quality: quality >= 100 ? 82 : quality,
-                ...(lossless && quality >= 100 ? { lossless: false } : {}),
-              });
-            }
-          }}
-        >
-          <span className={`size-4 rounded-full transition-transform ${enabled ? 'translate-x-4 bg-(--fm-ink)' : 'bg-(--fm-sub)'}`} />
-        </button>
-      </div>
+      )}
 
       {enabled && (
         <>
@@ -78,7 +85,7 @@ export function CompressTab() {
               ))}
             </div>
           )}
-          {!isPng && (
+          {isWebpTarget && (
             <CheckOption label={t.lossless} help={t.losslessDesc} checked={lossless} onChange={(lossless) => setImageOptions({ lossless })} />
           )}
         </>

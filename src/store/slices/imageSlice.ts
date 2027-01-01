@@ -7,6 +7,7 @@ import type { StoreGet, StoreSet } from '../types';
 import {
   getDefaultProfiles,
   getPresetOptions,
+  isLossyOutputFormat,
   MAX_CUSTOM_PROFILES,
   saveCustomProfilesToStorage,
   validateAndSanitizeProfiles,
@@ -31,11 +32,26 @@ export const createImageSlice = (
     activeCustomProfileId: initialActiveProfile?.id || null,
 
     setImageOptions: (options: Partial<ImageTransformOptions>) => {
-      set((state) => ({
-        imageOptions: { ...state.imageOptions, ...options },
-        selectedImagePreset: 'custom',
-        activeCustomProfileId: null,
-      }));
+      set((state) => {
+        const merged = { ...state.imageOptions, ...options };
+        const switchedToLossy =
+          options.format !== undefined && isLossyOutputFormat(options.format);
+        // Lossy output formats (WebP, JPEG, AVIF) always require an explicit quality
+        // rather than a paradoxical "no compression" mode that secretly matched source Q.
+        if (switchedToLossy && merged.compress === false && options.compress === undefined) {
+          merged.compress = true;
+          if (merged.quality >= 100) merged.quality = 85;
+          merged.lossless = false;
+        }
+        if ((merged.format === 'Jpeg' || merged.format === 'Avif') && merged.lossless) {
+          merged.lossless = false;
+        }
+        return {
+          imageOptions: merged,
+          selectedImagePreset: 'custom',
+          activeCustomProfileId: null,
+        };
+      });
 
       // Short debounce (80ms) for smooth slider responsiveness without flooding IPC
       schedulePreview(() => {
@@ -125,8 +141,17 @@ export const createImageSlice = (
       const profile = get().customProfiles.find((p) => p.id === id);
       if (!profile) return;
       clearPreviewDebounce();
+      const opts = structuredClone(profile.options);
+      if (isLossyOutputFormat(opts.format) && opts.compress === false) {
+        opts.compress = true;
+        if (opts.quality >= 100) opts.quality = 85;
+        opts.lossless = false;
+      }
+      if ((opts.format === 'Jpeg' || opts.format === 'Avif') && opts.lossless) {
+        opts.lossless = false;
+      }
       set({
-        imageOptions: structuredClone(profile.options),
+        imageOptions: opts,
         selectedImagePreset: id,
         activeCustomProfileId: id,
       });

@@ -1,4 +1,5 @@
 import { FileText, Sliders } from '../../icons';
+import { isLossyOutputFormat } from '../../../store/helpers';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { profileName } from '../previewDetails';
 
@@ -23,14 +24,12 @@ function PdfProfiles() {
 }
 
 function ImageQuality({ targetSize }: { targetSize: string | null }) {
-  const { t, imageOptions, setImageOptions, preview } = useFileMintStore();
-  if (imageOptions.compress === false) {
-    const label = preview?.effective_quality != null
-      ? `${t.sourceQualityShort} · ~${preview.effective_quality}%`
-      : t.noCompression;
+  const { t, imageOptions, setImageOptions } = useFileMintStore();
+  const isLossyFormat = isLossyOutputFormat(imageOptions.format);
+  if (!isLossyFormat && imageOptions.compress === false) {
     return (
       <>
-        <span>{label}</span>
+        <span>{t.noCompression}</span>
         <button
           type="button"
           className="fm-preview-enable"
@@ -78,18 +77,21 @@ function ImageQuality({ targetSize }: { targetSize: string | null }) {
         />
         <b>{imageOptions.quality}%</b>
       </label>
-      <label className="flex items-center gap-2 cursor-pointer">
-        <input type="checkbox" checked={imageOptions.lossless}
-          onChange={(event) => setImageOptions({ lossless: event.target.checked })} />
-        {t.lossless}
-      </label>
+      {imageOptions.format === 'Webp' && (
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={imageOptions.lossless}
+            onChange={(event) => setImageOptions({ lossless: event.target.checked })} />
+          {t.lossless}
+        </label>
+      )}
     </>
   );
 }
 
 export function PreviewFooter({ isPdf, targetSize }: { isPdf: boolean; targetSize: string | null }) {
   const { t, imageOptions } = useFileMintStore();
-  const adjustable = !isPdf && imageOptions.compress !== false && !targetSize && !imageOptions.lossless;
+  const isLossyFormat = isLossyOutputFormat(imageOptions.format);
+  const adjustable = !isPdf && (isLossyFormat || imageOptions.compress !== false) && !targetSize && !imageOptions.lossless;
 
   return (
     <>

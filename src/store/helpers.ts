@@ -62,6 +62,9 @@ export const getActiveFileProgress = (
   return null;
 };
 
+export const isLossyOutputFormat = (format: ImageTransformOptions['format']): boolean =>
+  format === 'Webp' || format === 'Jpeg' || format === 'Avif';
+
 export const getPresetOptions = (
   preset: 'none' | 'web' | 'quality' | 'light' | string
 ): ImageTransformOptions => {

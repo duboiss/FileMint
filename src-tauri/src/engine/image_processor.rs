@@ -646,7 +646,35 @@ fn encode_single_image_with_source_quality(
             }
         }
         ImageFormat::WebP => {
-            final_img.write_to(&mut cursor, ImageFormat::WebP)?;
+            // `image` crate's WebP encoder is lossless-only (VP8L) and ignores quality.
+            // Use `image-webp` directly so lossy VP8 respects `effective_quality`.
+            let use_lossy = if compress {
+                !lossless
+            } else {
+                source_jpeg_quality.is_some() || !lossless
+            };
+            let mut encoder = image_webp::WebPEncoder::new(&mut cursor);
+            let mut params = image_webp::EncoderParams::default();
+            if use_lossy {
+                params.use_lossy = true;
+                params.lossy_quality = if !compress {
+                    source_jpeg_quality.unwrap_or(90).clamp(50, 92)
+                } else {
+                    effective_quality
+                };
+            }
+            encoder.set_params(params);
+            let (data, color_type) = if final_img.color().has_alpha() {
+                (
+                    final_img.to_rgba8().into_raw(),
+                    image_webp::ColorType::Rgba8,
+                )
+            } else {
+                (final_img.to_rgb8().into_raw(), image_webp::ColorType::Rgb8)
+            };
+            encoder
+                .encode(&data, w, h, color_type)
+                .map_err(|e| anyhow!("WebP encoding failed: {e}"))?;
         }
         ImageFormat::Avif => {
             output_bytes = encode_avif(&final_img, 6, effective_quality)?;
@@ -1052,12 +1080,17 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                 (density, warn, bytes, "image/png")
             }
             ImageFormat::WebP => {
-                let (bytes, warn) = encode_single_image(
+                let (bytes, warn) = encode_single_image_with_source_quality(
                     &render_img,
                     ImageFormat::WebP,
                     options.quality,
                     options.lossless,
                     options.compress,
+                    if orig_format == ImageFormat::Jpeg {
+                        source_jpeg_quality
+                    } else {
+                        None
+                    },
                 )?;
                 let density = (bytes.len() as f64) / sample_pixels;
                 (density, warn, bytes, "image/webp")
@@ -1666,6 +1699,92 @@ mod tests {
         assert!(
             matched < forced_92,
             "Expected source-matched Q75 rotation ({matched}) to be smaller than forced Q92 ({forced_92})"
+        );
+    }
+
+    #[test]
+    fn test_webp_lossy_respects_quality_and_beats_lossless() {
+        let img = make_photo_like_rgb(480, 360);
+        let encode = |compress: bool, lossless: bool, quality: u8| -> Vec<u8> {
+            let opts = ImageTransformOptions {
+                format: OutputFormat::Webp,
+                compress,
+                lossless,
+                quality,
+                ..Default::default()
+            };
+            process_image_to_memory(&img, ImageFormat::Jpeg, &opts)
+                .unwrap()
+                .0
+        };
+
+        let q30 = encode(true, false, 30);
+        let q75 = encode(true, false, 75);
+        let q100 = encode(true, false, 100);
+        let lossless = encode(true, true, 75);
+
+        assert!(
+            q30.len() < q75.len(),
+            "Expected WebP Q30 ({}) < Q75 ({})",
+            q30.len(),
+            q75.len()
+        );
+        assert!(
+            q75.len() < q100.len(),
+            "Expected WebP Q75 ({}) < Q100 ({})",
+            q75.len(),
+            q100.len()
+        );
+        assert!(
+            q75.len() < lossless.len(),
+            "Expected lossy WebP Q75 ({}) < lossless VP8L ({})",
+            q75.len(),
+            lossless.len()
+        );
+        // Ensure every output is a valid decodable WebP image
+        assert!(image::load_from_memory(&q75).is_ok());
+        assert!(image::load_from_memory(&lossless).is_ok());
+
+        // Ensure live preview estimates also react monotonically to WebP quality
+        let unique_id = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let path = std::env::temp_dir().join(format!("filemint_webp_prev_{}.jpg", unique_id));
+        let mut orig_jpg = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut Cursor::new(&mut orig_jpg), 85)
+            .encode_image(&img)
+            .unwrap();
+        std::fs::write(&path, &orig_jpg).unwrap();
+
+        let prev = |q: u8| {
+            generate_preview(
+                &path,
+                &ImageTransformOptions {
+                    format: OutputFormat::Webp,
+                    compress: true,
+                    lossless: false,
+                    quality: q,
+                    ..Default::default()
+                },
+            )
+            .unwrap()
+            .estimated_bytes
+        };
+        let p30 = prev(30);
+        let p75 = prev(75);
+        let p100 = prev(100);
+        let _ = std::fs::remove_file(&path);
+
+        assert!(p30 < p75, "Expected preview Q30 ({p30}) < Q75 ({p75})");
+        assert!(p75 < p100, "Expected preview Q75 ({p75}) < Q100 ({p100})");
+        println!(
+            "WebP sizes (480x360): jpg_q85={} q30={} q75={} q100={} lossless={} | prev=({p30}, {p75}, {p100})",
+            orig_jpg.len(),
+            q30.len(),
+            q75.len(),
+            q100.len(),
+            lossless.len()
         );
     }
 

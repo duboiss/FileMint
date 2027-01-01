@@ -92,7 +92,7 @@ export function DestinationPicker() {
         className="fm-primary min-h-12 justify-between text-left leading-tight"
         disabled={!canRun}
         aria-busy={running || undefined}
-        title={running ? t.batchAlreadyRunning : action.enabled ? action.label : t.noChangesHelp}
+        title={running ? t.batchAlreadyRunning : action.enabled ? action.label : (action.disabledReason ?? t.noChangesHelp)}
         onClick={() => action.confirmOverwrite ? setDialog('confirm') : run()}
       >
         {running ? (

@@ -180,4 +180,29 @@ describe('Studio export', () => {
     expect(btn.textContent).not.toContain('0%');
     expect(btn.querySelector('.animate-spin')).not.toBeNull();
   });
+
+  it('disables PDF compression export when a single PDF cannot be reduced further', () => {
+    const state = {
+      ...store.getState(),
+      files: [demoPdf],
+      pdfToolMode: 'compress' as const,
+      previewLoading: false,
+      preview: {
+        data_url: 'data:image/png;base64,',
+        original_width: 595,
+        original_height: 842,
+        new_width: 595,
+        new_height: 842,
+        original_bytes: demoPdf.sizeBytes,
+        estimated_bytes: demoPdf.sizeBytes,
+        saved_percentage: 0,
+        transparency_loss_warning: false,
+      },
+    };
+    expect(exportAction(state)).toMatchObject({ enabled: false, disabledReason: t.pdfAlreadyOptimal });
+    // Multi-PDF batches remain enabled because other PDFs may still compress.
+    expect(exportAction({ ...state, files: [demoPdf, { ...demoPdf, path: '/other.pdf', name: 'other.pdf' }] }).enabled).toBe(true);
+    // Single PDF remains enabled when preview indicates savings.
+    expect(exportAction({ ...state, preview: { ...state.preview, estimated_bytes: demoPdf.sizeBytes - 10_000, saved_percentage: 10 } }).enabled).toBe(true);
+  });
 });

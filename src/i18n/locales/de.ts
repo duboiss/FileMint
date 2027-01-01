@@ -246,6 +246,7 @@ export const de: TranslationDictionary = {
   pdfBadgeOffice: 'Büroqualität',
   pdfBadgeScans: 'Scans & Archiv',
   pdfSafetyNote: 'Text, Links und Layout bleiben erhalten.',
+  pdfAlreadyOptimal: 'Dieses PDF ist bereits optimiert: keine weitere Komprimierung möglich.',
 
   noFileSelected: 'Keine Datei ausgewählt.',
   initial: 'Original:',

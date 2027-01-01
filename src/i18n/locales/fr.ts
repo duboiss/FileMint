@@ -246,6 +246,7 @@ export const fr: TranslationDictionary = {
   pdfBadgeOffice: 'Qualité bureau',
   pdfBadgeScans: 'Scans & archives',
   pdfSafetyNote: 'Le texte, les liens et la mise en page sont conservés.',
+  pdfAlreadyOptimal: 'Ce PDF est déjà optimisé : aucune compression supplémentaire possible.',
 
   noFileSelected: 'Aucun fichier sélectionné.',
   initial: 'Initial :',

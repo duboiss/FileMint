@@ -253,6 +253,7 @@ export interface TranslationDictionary {
   pdfBadgeOffice: string;
   pdfBadgeScans: string;
   pdfSafetyNote: string;
+  pdfAlreadyOptimal: string;
 
   // Preview
   noFileSelected: string;

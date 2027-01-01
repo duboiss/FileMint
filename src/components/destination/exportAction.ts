@@ -4,8 +4,23 @@ import { hasVideoEncoder } from '../../store/videoFormats';
 interface ExportAction {
   label: string;
   enabled: boolean;
+  disabledReason?: string;
   run: () => unknown;
   confirmOverwrite?: boolean;
+}
+
+export function isPdfCompressionImpossible(
+  state: Pick<FileMintState, 'files' | 'activePreviewIndex' | 'pdfToolMode' | 'pdfOptions' | 'preview' | 'previewLoading'>,
+): boolean {
+  const active = state.files[state.activePreviewIndex];
+  if (!active || active.fileType !== 'pdf' || state.pdfToolMode !== 'compress') return false;
+  if (!state.pdfOptions.optimize_structure && !state.pdfOptions.recompress_images) return true;
+  const pdfCount = state.files.filter((file) => file.fileType === 'pdf').length;
+  if (pdfCount !== 1 || state.previewLoading || !state.preview) return false;
+  return (
+    state.preview.original_bytes === active.sizeBytes &&
+    state.preview.estimated_bytes >= state.preview.original_bytes
+  );
 }
 
 function pdfAction(state: FileMintState): ExportAction | null {
@@ -73,10 +88,12 @@ export function exportAction(state: FileMintState): ExportAction {
   }
 
   const image = type === 'image';
+  const pdfNoGain = type === 'pdf' && isPdfCompressionImpossible(state);
   const enabled = image ? hasActiveImageChanges(imageOptions, batch)
     : type === 'video' ? Boolean(state.ffmpegStatus?.available)
       && hasVideoEncoder(state.ffmpegStatus, state.videoOptions.output_format)
-    : type === 'pdf';
+    : type === 'pdf' && !pdfNoGain;
+  const disabledReason = pdfNoGain ? t.pdfAlreadyOptimal : undefined;
   const label = batch.length === 1
     ? (image ? t.exportImage : t.exportFile)
     : (image ? t.exportImages : t.exportFiles).replace('{count}', String(batch.length));
@@ -85,7 +102,7 @@ export function exportAction(state: FileMintState): ExportAction {
     && !destinationConfig.custom_suffix?.trim() && (!pattern || pattern === '{nom}');
 
   return {
-    label, enabled, confirmOverwrite,
+    label, enabled, disabledReason, confirmOverwrite,
     run: () => state.startBatch({ overwrite: confirmOverwrite }),
   };
 }

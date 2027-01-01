@@ -98,7 +98,12 @@ export function createBatchSlice(set: StoreSet, get: StoreGet) {
           security: state.executePdfSecurity,
           watermark: state.executePdfWatermark,
         };
-        if (!state.batchRunning) await tools[state.pdfToolMode]();
+        // Dedicated PDF tools use the foreground progress screen and manage batchRunning directly.
+        if (state.batchRunning) {
+          get().showAppToast(state.t.batchAlreadyRunning, undefined, 'info');
+          return;
+        }
+        await tools[state.pdfToolMode]();
         return;
       }
 
@@ -141,9 +146,10 @@ export function createBatchSlice(set: StoreSet, get: StoreGet) {
       const pending = types.map((type) => ({ type, token: runs.get(type) }));
       try {
         if (isTauriEnv()) await invoke('cancel_batch_processing', { batchType: batchType ?? null });
-        // PDF tools report their own cancellation summary and keep progress visible until then.
+        // Dedicated PDF tools don't register a token in `runs`, so they keep progress visible
+        // until their own cancellation summary finishes.
         for (const { type, token } of pending) {
-          if (!get().runningBatchTypes[type] || runs.get(type) !== token) continue;
+          if (!token || !get().runningBatchTypes[type] || runs.get(type) !== token) continue;
           runs.delete(type);
           set(finishType(get(), type));
           get().showAppToast(get().t.batchCancelled, undefined, 'info');

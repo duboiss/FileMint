@@ -89,3 +89,72 @@
   .fm-inspector { width: 280px; }
   .fm-local:not(:first-child) { display: none; }
 }
+
+.fm-notifications {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  max-width: min(24rem, calc(100vw - 48px));
+}
+
+.fm-notifications[data-screen='config'] {
+  top: 146px;
+  bottom: auto;
+  right: calc(clamp(314px, 26vw, 350px) + 20px);
+  max-width: min(24rem, calc(100vw - clamp(314px, 26vw, 350px) - 40px));
+}
+
+@media (max-width: 1000px), (max-height: 700px) {
+  .fm-notifications[data-screen='config'] {
+    top: 134px;
+    right: 300px;
+    max-width: min(24rem, calc(100vw - 320px));
+  }
+}
+
+.fm-toast {
+  --toast-tone: var(--fm-accent);
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--fm-line);
+  background: var(--fm-panel);
+  color: var(--fm-text);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / .28);
+}
+
+.fm-toast[data-tone='error'] { --toast-tone: #b93638; }
+.dark .fm-toast[data-tone='error'] { --toast-tone: #ff998d; }
+
+.fm-toast-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 12px;
+  color: var(--toast-tone);
+  background: color-mix(in srgb, var(--toast-tone) 16%, transparent);
+}
+
+.fm-toast-close {
+  margin-left: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  color: var(--fm-muted);
+  transition: color .15s, background-color .15s;
+}
+
+.fm-toast-close:hover {
+  color: var(--fm-text);
+  background: var(--fm-hover);
+}

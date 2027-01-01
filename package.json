@@ -9,8 +9,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:demo": "tsc && vite build --mode demo",
-    "preview:demo": "vite preview --mode demo",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -48,7 +46,6 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
-    "playwright-core": "^1.66.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.7.2",

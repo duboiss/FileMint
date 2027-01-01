@@ -37,6 +37,7 @@ export const de: TranslationDictionary = {
   expressDropTitle: 'Stapel ablegen',
   expressDropHint: 'Bilder, PDFs oder Videos. Die erste Datei bestimmt den Typ.',
   batchExported: 'Export abgeschlossen',
+  exportInProgress: 'Export läuft…',
   batchFailed: 'Export fehlgeschlagen',
   batchPartial: 'Teilweise exportiert',
   batchFinalWeight: 'Endgröße',

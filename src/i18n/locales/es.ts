@@ -37,6 +37,7 @@ export const es: TranslationDictionary = {
   expressDropTitle: 'Suelta un lote',
   expressDropHint: 'Imágenes, PDF o vídeos. El primer archivo determina el tipo de lote.',
   batchExported: 'Exportación completada',
+  exportInProgress: 'Exportando…',
   batchFailed: 'Error al exportar',
   batchPartial: 'Exportación parcial',
   batchFinalWeight: 'Tamaño final',

@@ -111,4 +111,51 @@ describe('Studio export', () => {
     expect(exportAction({ ...state, ffmpegStatus })).toMatchObject({ enabled: true, label: t.exportFile });
     expect(exportAction({ ...state, ffmpegStatus: { ...ffmpegStatus, encoders: ['libx265'] } }).enabled).toBe(false);
   });
+
+  it('shows spinner, localized exporting label, and live progress while running', () => {
+    store.setState({
+      batchRunning: true,
+      runningBatchTypes: { image: true },
+      fileProgressMap: {
+        [demoPhotos[0].name]: {
+          current_index: 0,
+          total_items: 1,
+          current_file: demoPhotos[0].name,
+          success: true,
+          error_message: null,
+          saved_bytes: 0,
+          file_progress: 0.42,
+        },
+      },
+    });
+    render(<DestinationPicker />);
+    const btn = screen.getByRole('button', { name: new RegExp(t.exportInProgress) });
+    expect(btn.hasAttribute('disabled')).toBe(true);
+    expect(btn.getAttribute('aria-busy')).toBe('true');
+    expect(btn.textContent).toContain('42%');
+    expect(btn.querySelector('.animate-spin')).not.toBeNull();
+  });
+
+  it('avoids jumping to 99% when the first file of a multi-file batch finishes', () => {
+    store.setState({
+      files: demoPhotos.slice(0, 2),
+      activePreviewIndex: 1,
+      batchRunning: true,
+      runningBatchTypes: { image: true },
+      fileProgressMap: {
+        [demoPhotos[0].name]: {
+          current_index: 1,
+          total_items: 2,
+          current_file: demoPhotos[0].name,
+          success: true,
+          error_message: null,
+          saved_bytes: 0,
+          file_progress: 1,
+        },
+      },
+    });
+    render(<DestinationPicker />);
+    const btn = screen.getByRole('button', { name: new RegExp(t.exportInProgress) });
+    expect(btn.textContent).toContain('50%');
+  });
 });

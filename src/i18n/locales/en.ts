@@ -37,6 +37,7 @@ export const en: TranslationDictionary = {
   expressDropTitle: 'Drop a batch',
   expressDropHint: 'Images, PDFs or videos. The first file sets the batch type.',
   batchExported: 'Export complete',
+  exportInProgress: 'Exporting…',
   batchFailed: 'Export failed',
   batchPartial: 'Partial export',
   batchFinalWeight: 'Final size',

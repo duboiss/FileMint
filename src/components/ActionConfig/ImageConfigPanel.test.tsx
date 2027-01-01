@@ -194,7 +194,9 @@ describe('Image settings', () => {
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     expect(startBatch).toHaveBeenCalledExactlyOnceWith({ overwrite: false });
     act(() => store.setState({ runningBatchTypes: { pdf: true, image: true } }));
-    expect(button(t.exportImage)).toBeDisabled();
+    const exportingBtn = button(t.exportInProgress);
+    expect(exportingBtn).toBeDisabled();
+    expect(exportingBtn).toHaveAttribute('aria-busy', 'true');
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     expect(startBatch).toHaveBeenCalledTimes(1);
   });

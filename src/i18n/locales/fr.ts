@@ -37,6 +37,7 @@ export const fr: TranslationDictionary = {
   expressDropTitle: 'Déposez un lot',
   expressDropHint: 'Images, PDF ou vidéos, selon le premier fichier du lot.',
   batchExported: 'Export terminé',
+  exportInProgress: 'Export en cours…',
   batchFailed: 'Échec de l’export',
   batchPartial: 'Export partiel',
   batchFinalWeight: 'Poids final',

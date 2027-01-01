@@ -38,6 +38,7 @@ export interface TranslationDictionary {
   expressDropTitle: string;
   expressDropHint: string;
   batchExported: string;
+  exportInProgress: string;
   batchFailed: string;
   batchPartial: string;
   batchFinalWeight: string;

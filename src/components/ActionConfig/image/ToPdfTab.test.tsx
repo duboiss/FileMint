@@ -152,8 +152,9 @@ describe('ToPdfTab UI flows', () => {
       activeImageTab: 'to_pdf', runningBatchTypes: { image: true }, batchRunning: true, executeImagesToPdf,
     });
     render(<DestinationPicker />);
-    const submit = screen.getByRole('button', { name: `${translations.fr.imagesToPdfButton} (2)` });
+    const submit = screen.getByRole('button', { name: translations.fr.exportInProgress });
     expect(submit).toBeDisabled();
+    expect(submit).toHaveAttribute('aria-busy', 'true');
     expect(submit).toHaveAttribute('title', translations.fr.batchAlreadyRunning);
     fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
     expect(executeImagesToPdf).not.toHaveBeenCalled();

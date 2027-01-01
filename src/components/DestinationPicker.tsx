@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useFileMintStore } from '../store/useFileMintStore';
-import { ArrowRight, ChevronDown, FolderOpen } from './icons';
+import { getActiveFileProgress, useFileMintStore } from '../store/useFileMintStore';
+import { ArrowRight, ChevronDown, FolderOpen, Loader2 } from './icons';
 import { Dialog } from './ui/Dialog';
 import { FolderOptions } from './destination/FolderOptions';
 import { NamingOptions } from './destination/NamingOptions';
@@ -11,12 +11,47 @@ export { formatPreviewName } from '../utils/formatPreviewName';
 
 export function DestinationPicker() {
   const state = useFileMintStore();
-  const { destinationConfig, files, activePreviewIndex, runningBatchTypes, t } = state;
+  const {
+    destinationConfig, files, activePreviewIndex, batchRunning,
+    runningBatchTypes, batchProgress, fileProgressMap, t,
+  } = state;
   const [dialog, setDialog] = useState<'folder' | 'confirm' | null>(null);
   const submit = useRef<HTMLButtonElement>(null);
   const action = exportAction(state);
-  const type = (files[activePreviewIndex] ?? files[0])?.fileType;
-  const running = type && type !== 'unknown' && runningBatchTypes[type];
+  const activeFile = files[activePreviewIndex] ?? files[0];
+  const type = activeFile?.fileType;
+  const running = Boolean(type && type !== 'unknown' && runningBatchTypes[type]);
+  const activeProg = (() => {
+    if (!running || !type || type === 'unknown') return null;
+    const typeNames = new Set(files.filter((f) => f.fileType === type).map((f) => f.name));
+    if (batchProgress && typeNames.has(batchProgress.current_file)) return batchProgress;
+    let best: typeof batchProgress = null;
+    for (const name of typeNames) {
+      const entry = fileProgressMap[name];
+      if (!entry) continue;
+      if (
+        !best ||
+        entry.current_index > best.current_index ||
+        (entry.current_index === best.current_index && (entry.file_progress ?? 0) > (best.file_progress ?? 0))
+      ) {
+        best = entry;
+      }
+    }
+    return best ?? getActiveFileProgress(activeFile, batchRunning, runningBatchTypes, batchProgress, fileProgressMap);
+  })();
+  const runningPct = (() => {
+    if (!activeProg) return null;
+    const fraction = activeProg.file_progress;
+    if (activeProg.total_items === 1) {
+      return typeof fraction === 'number'
+        ? Math.min(99, Math.max(0, Math.round(fraction * 100)))
+        : null;
+    }
+    if (activeProg.total_items <= 1) return null;
+    const current = Math.max(0, Math.min(activeProg.total_items, activeProg.current_index ?? 0));
+    const inFlight = typeof fraction === 'number' && fraction > 0 && fraction < 1 ? fraction : 0;
+    return Math.min(99, Math.max(0, Math.round(((current + inFlight) / activeProg.total_items) * 100)));
+  })();
   const canRun = action.enabled && !running;
   const { mode, subfolder_name } = destinationConfig;
   const path = typeof mode === 'object' ? mode.Custom
@@ -56,10 +91,25 @@ export function DestinationPicker() {
         ref={submit}
         className="fm-primary min-h-12 justify-between text-left leading-tight"
         disabled={!canRun}
+        aria-busy={running || undefined}
         title={running ? t.batchAlreadyRunning : action.enabled ? action.label : t.noChangesHelp}
         onClick={() => action.confirmOverwrite ? setDialog('confirm') : run()}
       >
-        {action.label}<ArrowRight size={20} strokeWidth={2} />
+        {running ? (
+          <>
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <Loader2 size={18} className="shrink-0 animate-spin" aria-hidden="true" />
+              <span className="truncate">{t.exportInProgress}</span>
+            </span>
+            {runningPct !== null && (
+              <span className="font-mono text-xs font-bold tabular-nums">{runningPct}%</span>
+            )}
+          </>
+        ) : (
+          <>
+            {action.label}<ArrowRight size={20} strokeWidth={2} />
+          </>
+        )}
       </button>
       {dialog === 'folder' && (
         <Dialog title={t.destinationAndNaming} onDismiss={() => setDialog(null)}>

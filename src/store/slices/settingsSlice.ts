@@ -212,7 +212,24 @@ export const createSettingsSlice = (
         return p;
       });
       saveCustomProfilesToStorage(updatedProfiles);
-      set({ language: lang, t: newT, customProfiles: updatedProfiles });
+      const prevT = get().t;
+      let hasCustomWatermark = false;
+      try {
+        hasCustomWatermark = Boolean(localStorage.getItem('filemint_default_watermark_text')?.trim());
+      } catch {}
+      const updateDefaultWatermark =
+        !hasCustomWatermark && get().defaultWatermarkText === prevT.watermarkDefaultValue;
+      const updateActiveWatermark =
+        !hasCustomWatermark && get().watermarkOptions.text === prevT.watermarkDefaultValue;
+      set((state) => ({
+        language: lang,
+        t: newT,
+        customProfiles: updatedProfiles,
+        ...(updateDefaultWatermark ? { defaultWatermarkText: newT.watermarkDefaultValue } : {}),
+        ...(updateActiveWatermark
+          ? { watermarkOptions: { ...state.watermarkOptions, text: newT.watermarkDefaultValue } }
+          : {}),
+      }));
       persistConfigToDisk();
       // Only refresh classic context menu labels if classic mode is currently enabled
       if (get().contextMenuEnabled && get().contextMenuMode === 'classic' && isTauriEnv()) {

@@ -15,20 +15,23 @@ import { isTauriEnv } from '../helpers';
 import { isPdfToImageCancelled, setPdfToImageCancelled } from '../runtime';
 
 const DEFAULT_WATERMARK_STORAGE_KEY = 'filemint_default_watermark_text';
-const FALLBACK_WATERMARK_TEXT = 'Confidentiel';
 
-const getInitialDefaultWatermarkText = (): string => {
+const getInitialDefaultWatermarkText = (fallback: string): string => {
   try {
     const saved = localStorage.getItem(DEFAULT_WATERMARK_STORAGE_KEY);
     if (typeof saved === 'string' && saved.trim().length > 0) {
       return saved;
     }
   } catch {}
-  return FALLBACK_WATERMARK_TEXT;
+  return fallback;
 };
 
-export const createWatermarkSlice = (set: StoreSet, get: StoreGet) => {
-  const initialDefaultWatermarkText = getInitialDefaultWatermarkText();
+export const createWatermarkSlice = (
+  set: StoreSet,
+  get: StoreGet,
+  fallbackText: string = 'Confidentiel'
+) => {
+  const initialDefaultWatermarkText = getInitialDefaultWatermarkText(fallbackText);
 
   return {
     activeImageTab: 'presets' as ImageConfigTab,
@@ -38,13 +41,16 @@ export const createWatermarkSlice = (set: StoreSet, get: StoreGet) => {
 
     defaultWatermarkText: initialDefaultWatermarkText,
     setDefaultWatermarkText: (text: string) => {
-      const cleaned = text.trim() || FALLBACK_WATERMARK_TEXT;
       try {
-        localStorage.setItem(DEFAULT_WATERMARK_STORAGE_KEY, cleaned);
+        if (text.trim().length > 0) {
+          localStorage.setItem(DEFAULT_WATERMARK_STORAGE_KEY, text);
+        } else {
+          localStorage.removeItem(DEFAULT_WATERMARK_STORAGE_KEY);
+        }
       } catch {}
       set((state) => ({
-        defaultWatermarkText: cleaned,
-        watermarkOptions: { ...state.watermarkOptions, text: cleaned },
+        defaultWatermarkText: text,
+        watermarkOptions: { ...state.watermarkOptions, text },
       }));
     },
 

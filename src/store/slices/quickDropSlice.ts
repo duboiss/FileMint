@@ -402,7 +402,7 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
         // PDF Watermark batch using current watermark options / default text
         const effectiveWm = {
           ...watermarkOptions,
-          text: watermarkOptions.text.trim() || defaultWatermarkText || 'Confidentiel',
+          text: watermarkOptions.text.trim() || defaultWatermarkText.trim() || get().t.watermarkDefaultValue,
         };
         const items: BatchSummary['items'] = [];
         let successCount = 0;

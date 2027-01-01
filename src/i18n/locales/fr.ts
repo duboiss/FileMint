@@ -530,6 +530,7 @@ export const fr: TranslationDictionary = {
   watermarkTextPlaceholder: 'Ex. : Pour dossier location uniquement...',
   watermarkDefaultTextLabel: 'Texte du filigrane',
   watermarkDefaultTextHint: 'Prérempli à l’ouverture de l’outil Filigrane.',
+  watermarkDefaultValue: 'Confidentiel',
   watermarkAddDate: '+ Date du jour',
   watermarkModeLabel: 'Disposition',
   watermarkModeTiled: 'Diagonale répétée',

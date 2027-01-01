@@ -530,6 +530,7 @@ export const de: TranslationDictionary = {
   watermarkTextPlaceholder: 'Z. B.: Nur für Mietbewerbung...',
   watermarkDefaultTextLabel: 'Wasserzeichentext',
   watermarkDefaultTextHint: 'Wird beim Öffnen des Wasserzeichen-Werkzeugs eingetragen.',
+  watermarkDefaultValue: 'Vertraulich',
   watermarkAddDate: '+ Heutiges Datum',
   watermarkModeLabel: 'Anordnung',
   watermarkModeTiled: 'Diagonales Muster',

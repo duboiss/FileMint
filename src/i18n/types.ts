@@ -545,6 +545,7 @@ export interface TranslationDictionary {
   watermarkTextPlaceholder: string;
   watermarkDefaultTextLabel: string;
   watermarkDefaultTextHint: string;
+  watermarkDefaultValue: string;
   watermarkAddDate: string;
   watermarkModeLabel: string;
   watermarkModeTiled: string;

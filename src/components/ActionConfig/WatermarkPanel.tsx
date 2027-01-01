@@ -23,7 +23,7 @@ export function WatermarkPanel({ mode }: { mode: 'image' | 'pdf' }) {
   }
 
   function toggle(enabled: boolean) {
-    const text = options.text.trim() ? options.text : defaultWatermarkText;
+    const text = options.text.trim() ? options.text : defaultWatermarkText.trim() || t.watermarkDefaultValue;
     setImageOptions({ watermark: enabled ? imageWatermark({ ...options, text }) : null });
   }
 

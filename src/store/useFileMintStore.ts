@@ -61,7 +61,7 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
     }),
     ...createPdfSlice(set, get),
     ...createUpdaterSlice(set, get),
-    ...createWatermarkSlice(set, get),
+    ...createWatermarkSlice(set, get, translations[initialLangData.language].watermarkDefaultValue),
     ...createImagesToPdfSlice(set, get),
     ...createPdfToolsSlice(set, get),
     ...createQuickDropSlice(set, get),

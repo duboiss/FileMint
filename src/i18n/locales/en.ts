@@ -530,6 +530,7 @@ export const en: TranslationDictionary = {
   watermarkTextPlaceholder: 'E.g.: For rental application only...',
   watermarkDefaultTextLabel: 'Watermark text',
   watermarkDefaultTextHint: 'Filled in when you open the Watermark tool.',
+  watermarkDefaultValue: 'Confidential',
   watermarkAddDate: '+ Today’s date',
   watermarkModeLabel: 'Layout',
   watermarkModeTiled: 'Diagonal grid',

@@ -530,6 +530,7 @@ export const es: TranslationDictionary = {
   watermarkTextPlaceholder: 'Ej.: Solo para solicitud de alquiler...',
   watermarkDefaultTextLabel: 'Texto de la marca de agua',
   watermarkDefaultTextHint: 'Se rellena al abrir la herramienta de marca de agua.',
+  watermarkDefaultValue: 'Confidencial',
   watermarkAddDate: '+ Fecha de hoy',
   watermarkModeLabel: 'Diseño',
   watermarkModeTiled: 'Diagonal repetida',

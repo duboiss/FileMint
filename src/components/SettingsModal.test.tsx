@@ -121,16 +121,60 @@ describe('SettingsModal UI flows', () => {
     expect(screen.getByText(t.watchFolderEmpty)).not.toBeVisible();
   });
 
-  it('updates default watermark text and live watermarkOptions text', () => {
-    useFileMintStore.setState({ settingsOpen: true });
+  it('updates default watermark text and allows clearing it without snapping back', () => {
+    localStorage.removeItem('filemint_default_watermark_text');
+    useFileMintStore.setState({
+      settingsOpen: true,
+      language: 'fr',
+      t: translations.fr,
+      defaultWatermarkText: translations.fr.watermarkDefaultValue,
+      watermarkOptions: {
+        ...useFileMintStore.getState().watermarkOptions,
+        text: translations.fr.watermarkDefaultValue,
+      },
+    });
     render(<SettingsModal />);
 
     fireEvent.click(screen.getByRole('button', { name: translations.fr.tabPresets }));
     const input = screen.getByLabelText(translations.fr.watermarkDefaultTextLabel);
     expect(input).toHaveValue('Confidentiel');
 
+    fireEvent.change(input, { target: { value: '' } });
+    expect(input).toHaveValue('');
+    expect(useFileMintStore.getState().defaultWatermarkText).toBe('');
+    expect(useFileMintStore.getState().watermarkOptions.text).toBe('');
+    expect(localStorage.getItem('filemint_default_watermark_text')).toBeNull();
+
     fireEvent.change(input, { target: { value: 'Dossier Location' } });
     expect(useFileMintStore.getState().defaultWatermarkText).toBe('Dossier Location');
     expect(useFileMintStore.getState().watermarkOptions.text).toBe('Dossier Location');
+  });
+
+  it('localizes the default watermark text when switching language unless customized', () => {
+    localStorage.removeItem('filemint_default_watermark_text');
+    useFileMintStore.setState({
+      language: 'fr',
+      t: translations.fr,
+      defaultWatermarkText: translations.fr.watermarkDefaultValue,
+      watermarkOptions: {
+        ...useFileMintStore.getState().watermarkOptions,
+        text: translations.fr.watermarkDefaultValue,
+      },
+    });
+
+    useFileMintStore.getState().setLanguage('en');
+    expect(useFileMintStore.getState().defaultWatermarkText).toBe('Confidential');
+    expect(useFileMintStore.getState().watermarkOptions.text).toBe('Confidential');
+
+    useFileMintStore.getState().setLanguage('es');
+    expect(useFileMintStore.getState().defaultWatermarkText).toBe('Confidencial');
+
+    useFileMintStore.getState().setLanguage('de');
+    expect(useFileMintStore.getState().defaultWatermarkText).toBe('Vertraulich');
+
+    useFileMintStore.getState().setDefaultWatermarkText('Custom Stamp');
+    useFileMintStore.getState().setLanguage('fr');
+    expect(useFileMintStore.getState().defaultWatermarkText).toBe('Custom Stamp');
+    expect(useFileMintStore.getState().watermarkOptions.text).toBe('Custom Stamp');
   });
 });

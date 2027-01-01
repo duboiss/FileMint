@@ -85,7 +85,7 @@ export function ProfilesSection({
             maxLength={watermarkLimit}
             value={defaultWatermarkText}
             onChange={(event) => setDefaultWatermarkText(event.target.value)}
-            placeholder={t.watermarkTextPlaceholder}
+            placeholder={t.watermarkDefaultValue}
             aria-describedby="settings-watermark-hint"
           />
           <span aria-hidden="true">{defaultWatermarkText.length} / {watermarkLimit}</span>

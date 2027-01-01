@@ -4,6 +4,16 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.8.0](https://github.com/duboiss/FileMint/compare/v1.7.77...v1.8.0) - 2027-01-01
+
+### Added
+
+- [feat(ui): redesign the FileMint workspace](https://github.com/duboiss/FileMint/commit/55ee94eea09e6682fb916769e0faf79227c8be1a)
+
+### Fixed
+
+- [fix(ui): align config toasts, clarify PDF batch guards, migrate tokens, and drop demo assets](https://github.com/duboiss/FileMint/commit/d1dfbd257da4dad83fdfdf4915b400ca03dbf568)
+
 ## [1.7.77](https://github.com/duboiss/FileMint/compare/v1.7.76...v1.7.77) - 2026-12-31
 
 ### Added

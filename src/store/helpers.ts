@@ -5,6 +5,8 @@ import {
   ImageTransformOptions,
   CustomProfile,
   DestinationConfig,
+  PdfCompressionOptions,
+  PdfCustomProfile,
   PdfProfile,
   ProgressEventPayload,
   ThemeMode,
@@ -534,14 +536,22 @@ export const getInitialTrayImageProfile = (): string => {
   return 'preset_web';
 };
 
-export const getInitialTrayPdfProfile = (): PdfProfile => {
+export const normalizeTrayPdfProfileId = (raw: string | null | undefined): string => {
+  const trimmed = (raw || '').trim();
+  if (trimmed === 'Readable') return 'pdf_preset_readable';
+  if (trimmed === 'Balanced') return 'pdf_preset_balanced';
+  if (trimmed === 'Compact') return 'pdf_preset_compact';
+  return trimmed || 'pdf_preset_balanced';
+};
+
+export const getInitialTrayPdfProfile = (): string => {
   try {
     const saved = localStorage.getItem('filemint_tray_pdf_profile');
-    if (saved === 'Readable' || saved === 'Balanced' || saved === 'Compact') {
-      return saved;
+    if (saved && saved.trim()) {
+      return normalizeTrayPdfProfileId(saved);
     }
   } catch {}
-  return 'Balanced';
+  return 'pdf_preset_balanced';
 };
 
 export const getInitialTrayVideoProfile = (): VideoProfile => {
@@ -568,6 +578,127 @@ export const getInitialLanguageData = (): { language: Language; showWelcome: boo
 
 export const CUSTOM_PROFILES_STORAGE_KEY = 'filemint_custom_presets';
 export const MAX_CUSTOM_PROFILES = 20;
+export const BUILTIN_PDF_PROFILE_IDS = [
+  'pdf_preset_readable',
+  'pdf_preset_balanced',
+  'pdf_preset_compact',
+] as const;
+const CUSTOM_PDF_PROFILES_KEY = 'filemint_custom_pdf_profiles';
+
+export const isBuiltinPdfProfile = (id: string): boolean =>
+  (BUILTIN_PDF_PROFILE_IDS as readonly string[]).includes(id);
+
+export const getDefaultPdfProfiles = (t: TranslationDictionary): PdfCustomProfile[] => [
+  {
+    id: 'pdf_preset_readable',
+    name: t.profileReadable || 'Lisible',
+    options: { profile: 'Readable', optimize_structure: true, recompress_images: true, target_size_kb: null },
+    createdAt: 0,
+  },
+  {
+    id: 'pdf_preset_balanced',
+    name: t.profileBalanced || 'Équilibré',
+    options: { profile: 'Balanced', optimize_structure: true, recompress_images: true, target_size_kb: null },
+    createdAt: 0,
+  },
+  {
+    id: 'pdf_preset_compact',
+    name: t.profileCompact || 'Compact',
+    options: { profile: 'Compact', optimize_structure: true, recompress_images: true, target_size_kb: null },
+    createdAt: 0,
+  },
+];
+
+export const getPdfProfileDisplayName = (
+  profile: Pick<PdfCustomProfile, 'id' | 'name'>,
+  t: TranslationDictionary,
+): string => {
+  if (profile.id === 'pdf_preset_readable') return t.profileReadable;
+  if (profile.id === 'pdf_preset_balanced') return t.profileBalanced;
+  if (profile.id === 'pdf_preset_compact') return t.profileCompact;
+  return profile.name;
+};
+
+export const sanitizePdfCompressionOptions = (raw: unknown): PdfCompressionOptions => {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const profile: PdfProfile =
+    obj.profile === 'Readable' || obj.profile === 'Balanced' || obj.profile === 'Compact'
+      ? obj.profile
+      : 'Balanced';
+  const target =
+    typeof obj.target_size_kb === 'number' && Number.isFinite(obj.target_size_kb) && obj.target_size_kb > 0
+      ? Math.round(obj.target_size_kb)
+      : null;
+  return {
+    profile,
+    optimize_structure: typeof obj.optimize_structure === 'boolean' ? obj.optimize_structure : true,
+    recompress_images: typeof obj.recompress_images === 'boolean' ? obj.recompress_images : true,
+    target_size_kb: target,
+  };
+};
+
+export const validateAndSanitizePdfProfiles = (
+  raw: unknown,
+  t: TranslationDictionary,
+): PdfCustomProfile[] => {
+  const defaults = getDefaultPdfProfiles(t);
+  if (!Array.isArray(raw)) return defaults;
+  const custom: PdfCustomProfile[] = [];
+  const seen = new Set<string>(BUILTIN_PDF_PROFILE_IDS);
+  for (const item of raw) {
+    if (custom.length >= MAX_CUSTOM_PROFILES) break;
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const id = typeof rec.id === 'string' ? rec.id.trim() : '';
+    const name = typeof rec.name === 'string' ? rec.name.trim().slice(0, 40) : '';
+    if (!id || !name || seen.has(id)) continue;
+    seen.add(id);
+    custom.push({
+      id,
+      name,
+      options: sanitizePdfCompressionOptions(rec.options),
+      createdAt: typeof rec.createdAt === 'number' ? rec.createdAt : Date.now(),
+    });
+  }
+  return [...defaults, ...custom];
+};
+
+export const loadCustomPdfProfilesFromStorage = (t: TranslationDictionary): PdfCustomProfile[] => {
+  try {
+    const raw = localStorage.getItem(CUSTOM_PDF_PROFILES_KEY);
+    if (raw) {
+      return validateAndSanitizePdfProfiles(JSON.parse(raw), t);
+    }
+  } catch {}
+  return getDefaultPdfProfiles(t);
+};
+
+export const saveCustomPdfProfilesToStorage = (profiles: PdfCustomProfile[]): void => {
+  try {
+    localStorage.setItem(CUSTOM_PDF_PROFILES_KEY, JSON.stringify(profiles));
+  } catch {}
+};
+
+export const resolvePdfCompressionOptions = (
+  idOrProfile: string,
+  customPdfProfiles: PdfCustomProfile[],
+): PdfCompressionOptions => {
+  const normalized = normalizeTrayPdfProfileId(idOrProfile);
+  const matched = customPdfProfiles.find((p) => p.id === normalized || p.id === idOrProfile);
+  if (matched) return structuredClone(matched.options);
+  const fallbackProfile: PdfProfile =
+    normalized === 'pdf_preset_readable'
+      ? 'Readable'
+      : normalized === 'pdf_preset_compact'
+      ? 'Compact'
+      : 'Balanced';
+  return {
+    profile: fallbackProfile,
+    optimize_structure: true,
+    recompress_images: true,
+    target_size_kb: null,
+  };
+};
 
 export const LIFETIME_SAVED_BYTES_KEY = 'filemint_lifetime_bytes_saved';
 export const LIFETIME_FILES_COUNT_KEY = 'filemint_lifetime_files_count';

@@ -6,7 +6,7 @@ import {
   ImageTransformOptions,
   CustomProfile,
   PdfCompressionOptions,
-  PdfProfile,
+  PdfCustomProfile,
   DestinationConfig,
   PreviewResult,
   ProgressEventPayload,
@@ -53,6 +53,8 @@ export interface FileMintState {
   activeCustomProfileId: string | null;
 
   pdfOptions: PdfCompressionOptions;
+  customPdfProfiles: PdfCustomProfile[];
+  activeCustomPdfProfileId: string | null;
   destinationConfig: DestinationConfig;
 
   batchRunning: boolean;
@@ -95,7 +97,7 @@ export interface FileMintState {
   minimizeToTrayOnClose: boolean;
   trayShortcut: string;
   trayImageProfile: string;
-  trayPdfProfile: PdfProfile;
+  trayPdfProfile: string;
   trayVideoProfile: VideoProfile;
   updateInfo: UpdateInfo | null;
   updateDownloading: boolean;
@@ -118,7 +120,7 @@ export interface FileMintState {
   setTrayAutoStart: (enabled: boolean) => void;
   setMinimizeToTrayOnClose: (enabled: boolean) => void;
   setTrayImageProfile: (profile: string) => void;
-  setTrayPdfProfile: (profile: PdfProfile) => void;
+  setTrayPdfProfile: (profile: string) => void;
   setTrayVideoProfile: (profile: VideoProfile) => void;
   setTrayShortcut: (shortcut: string) => Promise<string | null>;
   setTheme: (theme: ThemeMode) => void;
@@ -146,6 +148,12 @@ export interface FileMintState {
   restoreDefaultProfiles: () => void;
   importCustomProfiles: (profiles: CustomProfile[]) => boolean;
   setPdfOptions: (options: Partial<PdfCompressionOptions>) => void;
+  saveCustomPdfProfile: (name: string) => boolean;
+  applyCustomPdfProfile: (id: string) => void;
+  deleteCustomPdfProfile: (id: string) => void;
+  renameCustomPdfProfile: (id: string, newName: string) => boolean;
+  updateCustomPdfProfileOptions: (id: string) => boolean;
+  restoreDefaultPdfProfiles: () => void;
   pdfToolMode: PdfToolMode;
   pdfMergeOrder: string[];
   pdfMergeOutputName: string;

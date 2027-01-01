@@ -75,6 +75,13 @@ export interface PdfCompressionOptions {
   target_size_kb?: number | null;
 }
 
+export interface PdfCustomProfile {
+  id: string;
+  name: string;
+  options: PdfCompressionOptions;
+  createdAt: number;
+}
+
 export type PdfToolMode =
   | 'compress'
   | 'merge'
@@ -132,7 +139,7 @@ export type PdfSecurityAction = 'protect' | 'unlock';
 export type PdfSecurityTabMode = 'password' | 'metadata';
 
 export type QuickDropFileType = 'image' | 'pdf' | 'video';
-export type QuickDropPdfAction = 'Readable' | 'Balanced' | 'Compact' | 'metadata_strip' | 'watermark';
+export type QuickDropPdfAction = PdfProfile | 'metadata_strip' | 'watermark' | (string & {});
 
 export type VideoOutputFormat = 'mp4_h264' | 'mp4_h265' | 'webm_vp9' | 'mp4_av1';
 export type VideoProfile = 'high' | 'balanced' | 'compact';
@@ -372,6 +379,7 @@ export interface AppConfig {
   tray_image_profile?: string | null;
   tray_pdf_profile?: string | null;
   tray_video_profile?: string | null;
+  custom_pdf_profiles?: PdfCustomProfile[] | null;
 }
 
 export interface AppToast {

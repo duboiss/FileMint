@@ -119,6 +119,7 @@ export const persistConfigToDisk = () => {
         tray_image_profile: state.trayImageProfile,
         tray_pdf_profile: state.trayPdfProfile,
         tray_video_profile: state.trayVideoProfile,
+        custom_pdf_profiles: state.customPdfProfiles,
       };
       invoke('save_app_config', { config }).catch((err) => {
         console.warn('Failed to persist config to disk:', err);

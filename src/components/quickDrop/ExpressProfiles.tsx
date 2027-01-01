@@ -1,6 +1,10 @@
 import { Check, Eraser, FileText, Image as ImageIcon, Stamp } from '../icons';
-import { getProfileDisplayName, useFileMintStore } from '../../store/useFileMintStore';
-import type { PdfProfile } from '../../types';
+import {
+  getPdfProfileDisplayName,
+  getProfileDisplayName,
+  normalizeTrayPdfProfileId,
+  useFileMintStore,
+} from '../../store/useFileMintStore';
 import { DEFAULT_WATERMARK_OPTIONS } from '../../utils/watermarkRenderer';
 
 export const ImageProfiles = () => {
@@ -37,15 +41,12 @@ export const ImageProfiles = () => {
 };
 
 export const PdfActions = () => {
+  const customPdfProfiles = useFileMintStore((state) => state.customPdfProfiles);
   const quickDropPdfAction = useFileMintStore((state) => state.quickDropPdfAction);
   const setQuickDropPdfAction = useFileMintStore((state) => state.setQuickDropPdfAction);
   const watermarkText = useFileMintStore((state) => state.watermarkOptions.text.trim() || state.defaultWatermarkText);
   const t = useFileMintStore((state) => state.t);
-  const profiles: Record<PdfProfile, string> = {
-    Readable: t.profileReadable,
-    Balanced: t.profileBalanced,
-    Compact: t.profileCompact,
-  };
+  const currentNormalized = normalizeTrayPdfProfileId(quickDropPdfAction);
   const tools = [
     { id: 'metadata_strip', label: t.quickDropPdfMetadataAction, Icon: Eraser },
     { id: 'watermark', label: t.quickDropPdfWatermarkAction, Icon: Stamp },
@@ -58,16 +59,20 @@ export const PdfActions = () => {
         PDF
       </h3>
       <div className="fm-express-choices fm-express-pdf-profiles mb-2">
-        {(Object.keys(profiles) as PdfProfile[]).map((profile) => (
-          <button
-            type="button"
-            key={profile}
-            aria-pressed={quickDropPdfAction === profile}
-            onClick={() => setQuickDropPdfAction(profile)}
-          >
-            {profiles[profile]}
-          </button>
-        ))}
+        {customPdfProfiles.map((profile) => {
+          const name = getPdfProfileDisplayName(profile, t);
+          return (
+            <button
+              type="button"
+              key={profile.id}
+              aria-pressed={quickDropPdfAction === profile.id || currentNormalized === profile.id}
+              title={name}
+              onClick={() => setQuickDropPdfAction(profile.id)}
+            >
+              {name}
+            </button>
+          );
+        })}
       </div>
       {tools.map(({ id, label, Icon }) => (
         <button

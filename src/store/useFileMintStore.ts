@@ -8,6 +8,7 @@ import {
   getInitialTab,
   getInitialTheme,
   getInitialWatchFolders,
+  loadCustomPdfProfilesFromStorage,
   loadCustomProfilesFromStorage,
 } from './helpers';
 import { registerStoreGetter, persistConfigToDisk } from './runtime';
@@ -36,6 +37,7 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
     document.documentElement.lang = initialLangData.language;
   }
   const initialProfiles = loadCustomProfilesFromStorage(translations[initialLangData.language]);
+  const initialPdfProfiles = loadCustomPdfProfilesFromStorage(translations[initialLangData.language]);
   const initialPresetId = getInitialPresetId(initialProfiles);
   const initialActiveProfile =
     initialProfiles.find((p) => p.id === initialPresetId) || initialProfiles[0];
@@ -59,7 +61,7 @@ export const useFileMintStore = create<FileMintState>((set, get) => {
       initialProfiles,
       initialActiveProfile,
     }),
-    ...createPdfSlice(set, get),
+    ...createPdfSlice(set, get, initialPdfProfiles),
     ...createUpdaterSlice(set, get),
     ...createWatermarkSlice(set, get, translations[initialLangData.language].watermarkDefaultValue),
     ...createImagesToPdfSlice(set, get),

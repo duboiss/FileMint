@@ -155,4 +155,47 @@ describe('PdfConfigPanel UI flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'report.pdf ↓' }));
     expect(useFileMintStore.getState().pdfMergeOrder).toEqual(['/tmp/other.pdf', '/tmp/report.pdf']);
   });
+
+  it('creates, updates, renames, applies, and deletes a custom PDF compression profile', () => {
+    const t = translations.fr;
+    useFileMintStore.setState({
+      pdfToolMode: 'compress',
+      customPdfProfiles: useFileMintStore.getInitialState().customPdfProfiles,
+      activeCustomPdfProfileId: 'pdf_preset_balanced',
+      pdfOptions: { profile: 'Compact', optimize_structure: true, recompress_images: false, target_size_kb: null },
+      trayPdfProfile: 'pdf_preset_balanced',
+    });
+    render(<PdfConfigPanel />);
+
+    // Open profile disclosure and create custom profile
+    fireEvent.click(screen.getByRole('button', { name: t.profileBalanced }));
+    fireEvent.click(screen.getByRole('button', { name: t.createProfile }));
+    fireEvent.change(screen.getByPlaceholderText(t.profileNamePlaceholder), { target: { value: 'Client Mail' } });
+    fireEvent.click(screen.getByRole('button', { name: t.save }));
+
+    const created = useFileMintStore.getState().customPdfProfiles.find((p) => p.name === 'Client Mail');
+    expect(created).toBeDefined();
+    expect(created?.options).toMatchObject({ profile: 'Compact', recompress_images: false });
+    expect(useFileMintStore.getState().activeCustomPdfProfileId).toBe(created?.id);
+
+    // Select it for tray, then delete it and confirm fallback
+    useFileMintStore.getState().setTrayPdfProfile(created!.id);
+    fireEvent.click(screen.getByRole('button', { name: 'Client Mail' }));
+    fireEvent.click(screen.getByRole('button', { name: `${t.renameProfile} · Client Mail` }));
+    const renameInput = screen.getByPlaceholderText(t.profileNamePlaceholder);
+    fireEvent.change(renameInput, { target: { value: 'Mail HD' } });
+    fireEvent.click(screen.getByRole('button', { name: t.save }));
+    expect(useFileMintStore.getState().customPdfProfiles.some((p) => p.name === 'Mail HD')).toBe(true);
+
+    // Modify options and update profile
+    useFileMintStore.getState().setPdfOptions({ profile: 'Readable', recompress_images: true });
+    expect(useFileMintStore.getState().activeCustomPdfProfileId).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: `${t.updateProfileWithCurrent} · Mail HD` }));
+    expect(useFileMintStore.getState().customPdfProfiles.find((p) => p.name === 'Mail HD')?.options.profile).toBe('Readable');
+
+    // Delete and verify tray fallback
+    fireEvent.click(screen.getByRole('button', { name: `${t.deleteProfile} · Mail HD` }));
+    expect(useFileMintStore.getState().customPdfProfiles.some((p) => p.name === 'Mail HD')).toBe(false);
+    expect(useFileMintStore.getState().trayPdfProfile).toBe('pdf_preset_balanced');
+  });
 });

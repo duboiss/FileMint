@@ -9,11 +9,13 @@ import {
 } from '@tauri-apps/plugin-notification';
 import {
   formatFileSize,
+  getPdfProfileDisplayName,
   getProfileDisplayName,
   isTauriEnv,
+  normalizeTrayPdfProfileId,
   useFileMintStore,
 } from '../../store/useFileMintStore';
-import type { BatchSummary, PdfProfile, ProgressEventPayload, VideoProfile } from '../../types';
+import type { BatchSummary, ProgressEventPayload, VideoProfile } from '../../types';
 import { CheckCircle2, ExternalLink, FolderOpen, Loader2, StopCircle, Upload, X } from '../icons';
 import { BrandMark } from '../shell/Brand';
 import './tray.css';
@@ -38,6 +40,7 @@ export function TrayDropWindow() {
     t,
     language,
     customProfiles,
+    customPdfProfiles,
     trayAutoStart,
     trayImageProfile,
     setTrayImageProfile,
@@ -74,9 +77,13 @@ export function TrayDropWindow() {
     const resolvedImageId = validImageProfiles.some((p) => p.id === state.trayImageProfile)
       ? state.trayImageProfile
       : (validImageProfiles[0]?.id ?? 'preset_web');
+    const normalizedPdf = normalizeTrayPdfProfileId(state.trayPdfProfile);
+    const resolvedPdfId = state.customPdfProfiles.some((p) => p.id === normalizedPdf)
+      ? normalizedPdf
+      : (state.customPdfProfiles[1]?.id ?? 'pdf_preset_balanced');
     useFileMintStore.setState({
       quickDropImageProfileId: resolvedImageId,
-      quickDropPdfAction: state.trayPdfProfile,
+      quickDropPdfAction: resolvedPdfId,
       quickDropVideoProfile: state.trayVideoProfile,
     });
   }, []);
@@ -208,21 +215,23 @@ export function TrayDropWindow() {
 
   const profileOptions: Array<{ id: string; label: string; active: boolean; select: () => void }> =
     quickDropType === 'pdf'
-      ? ([
-          ['Readable', t.profileReadable],
-          ['Balanced', t.profileBalanced],
-          ['Compact', t.profileCompact],
-        ] as Array<[PdfProfile, string]>).map(([id, label]) => ({
-          id,
-          label,
-          active: (quickDropPdfAction === 'Readable' || quickDropPdfAction === 'Balanced' || quickDropPdfAction === 'Compact'
-            ? quickDropPdfAction
-            : trayPdfProfile) === id,
-          select: () => {
-            setQuickDropPdfAction(id);
-            setTrayPdfProfile(id);
-          },
-        }))
+      ? customPdfProfiles.map((profile) => {
+          const label = getPdfProfileDisplayName(profile, t);
+          const currentPdfId = normalizeTrayPdfProfileId(
+            quickDropPdfAction === 'metadata_strip' || quickDropPdfAction === 'watermark'
+              ? trayPdfProfile
+              : quickDropPdfAction,
+          );
+          return {
+            id: profile.id,
+            label,
+            active: currentPdfId === profile.id,
+            select: () => {
+              setQuickDropPdfAction(profile.id);
+              setTrayPdfProfile(profile.id);
+            },
+          };
+        })
       : quickDropType === 'video'
       ? ([
           ['high', t.videoProfileHigh],

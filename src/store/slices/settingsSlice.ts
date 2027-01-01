@@ -6,7 +6,6 @@ import type {
   ContextMenuStatus,
   CustomProfile,
   ImageConfigTab,
-  PdfProfile,
   ThemeMode,
   VideoProfile,
   WatchFolderConfig,
@@ -34,9 +33,12 @@ import {
   getInitialUpdateCheckEnabled,
   getInitialWatchFolderConfig,
   isTauriEnv,
+  normalizeTrayPdfProfileId,
+  saveCustomPdfProfilesToStorage,
   saveCustomProfilesToStorage,
   saveLifetimeStatsToStorage,
   saveWatchFoldersToStorage,
+  validateAndSanitizePdfProfiles,
 } from '../helpers';
 import { persistConfigToDisk, syncWatchFoldersToBackend } from '../runtime';
 
@@ -311,11 +313,12 @@ export const createSettingsSlice = (
       set({ trayImageProfile: profile });
       persistConfigToDisk();
     },
-    setTrayPdfProfile: (profile: PdfProfile) => {
+    setTrayPdfProfile: (profile: string) => {
+      const normalized = normalizeTrayPdfProfileId(profile);
       try {
-        localStorage.setItem('filemint_tray_pdf_profile', profile);
+        localStorage.setItem('filemint_tray_pdf_profile', normalized);
       } catch {}
-      set({ trayPdfProfile: profile });
+      set({ trayPdfProfile: normalized });
       persistConfigToDisk();
     },
     setTrayVideoProfile: (profile: VideoProfile) => {
@@ -612,14 +615,11 @@ export const createSettingsSlice = (
               localStorage.setItem('filemint_tray_image_profile', updates.trayImageProfile);
             } catch {}
           }
-          if (
-            diskConfig.tray_pdf_profile === 'Readable' ||
-            diskConfig.tray_pdf_profile === 'Balanced' ||
-            diskConfig.tray_pdf_profile === 'Compact'
-          ) {
-            updates.trayPdfProfile = diskConfig.tray_pdf_profile;
+          if (typeof diskConfig.tray_pdf_profile === 'string' && diskConfig.tray_pdf_profile.trim()) {
+            const normalizedPdf = normalizeTrayPdfProfileId(diskConfig.tray_pdf_profile);
+            updates.trayPdfProfile = normalizedPdf;
             try {
-              localStorage.setItem('filemint_tray_pdf_profile', diskConfig.tray_pdf_profile);
+              localStorage.setItem('filemint_tray_pdf_profile', normalizedPdf);
             } catch {}
           }
           if (
@@ -677,6 +677,12 @@ export const createSettingsSlice = (
               updates.customProfiles = localizedDiskProfiles;
               saveCustomProfilesToStorage(localizedDiskProfiles);
             }
+          }
+
+          if (Array.isArray(diskConfig.custom_pdf_profiles) && diskConfig.custom_pdf_profiles.length > 0) {
+            const sanitizedPdf = validateAndSanitizePdfProfiles(diskConfig.custom_pdf_profiles, get().t);
+            updates.customPdfProfiles = sanitizedPdf;
+            saveCustomPdfProfilesToStorage(sanitizedPdf);
           }
 
           // Watch folders

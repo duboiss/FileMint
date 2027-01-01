@@ -27,6 +27,7 @@ pub struct AppConfig {
     pub tray_image_profile: Option<String>,
     pub tray_pdf_profile: Option<String>,
     pub tray_video_profile: Option<String>,
+    pub custom_pdf_profiles: Option<serde_json::Value>,
 }
 
 pub fn get_config_path() -> PathBuf {
@@ -95,6 +96,7 @@ mod tests {
             tray_image_profile: Some("preset_quality".to_string()),
             tray_pdf_profile: Some("Compact".to_string()),
             tray_video_profile: Some("high".to_string()),
+            custom_pdf_profiles: Some(serde_json::json!([])),
             ..Default::default()
         };
 
@@ -116,5 +118,6 @@ mod tests {
         );
         assert_eq!(decoded.tray_pdf_profile.as_deref(), Some("Compact"));
         assert_eq!(decoded.tray_video_profile.as_deref(), Some("high"));
+        assert!(decoded.custom_pdf_profiles.is_some());
     }
 }

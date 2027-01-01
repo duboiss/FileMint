@@ -12,7 +12,7 @@ import { renderWatermarkedPdfPage } from '../../utils/watermarkRenderer';
 import { getFileMetadata } from '../fileMetadata';
 import { hasVideoEncoder } from '../videoFormats';
 import type { FileMintState, StoreGet, StoreSet } from '../types';
-import { getPresetOptions, isTauriEnv } from '../helpers';
+import { getPresetOptions, isTauriEnv, resolvePdfCompressionOptions } from '../helpers';
 
 const QUICK_DROP_AUTO_START_KEY = 'filemint_quick_drop_auto_start';
 
@@ -227,6 +227,7 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
       quickDropVideoProfile,
       videoOptions,
       customProfiles,
+      customPdfProfiles,
       destinationConfig,
       watermarkOptions,
       defaultWatermarkText,
@@ -318,16 +319,11 @@ export const createQuickDropSlice = (set: StoreSet, get: StoreGet) => ({
             destination: destinationConfig,
           },
         });
-      } else if (
-        quickDropPdfAction === 'Readable' ||
-        quickDropPdfAction === 'Balanced' ||
-        quickDropPdfAction === 'Compact'
-      ) {
-        const pdfOpts: PdfCompressionOptions = {
-          profile: quickDropPdfAction,
-          optimize_structure: true,
-          recompress_images: true,
-        };
+      } else if (quickDropPdfAction !== 'metadata_strip' && quickDropPdfAction !== 'watermark') {
+        const pdfOpts: PdfCompressionOptions = resolvePdfCompressionOptions(
+          quickDropPdfAction,
+          customPdfProfiles,
+        );
         summary = await invoke<BatchSummary>('start_batch_processing', {
           request: {
             items: batchFiles.map((file) => ({

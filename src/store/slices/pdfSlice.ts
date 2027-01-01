@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type {
   BatchSummary,
   PdfCompressionOptions,
+  PdfCustomProfile,
   PdfPageImageResult,
   PdfSplitAction,
   PdfToImageOptions,
@@ -14,22 +15,37 @@ import {
   renderPdfPageToImageBytes,
 } from '../../utils/pdfPreviewRenderer';
 import type { StoreGet, StoreSet } from '../types';
-import { isTauriEnv, resolveDestinationDir } from '../helpers';
+import {
+  getDefaultPdfProfiles,
+  isBuiltinPdfProfile,
+  isTauriEnv,
+  MAX_CUSTOM_PROFILES,
+  resolveDestinationDir,
+  saveCustomPdfProfilesToStorage,
+} from '../helpers';
 import {
   isPdfToImageCancelled,
+  persistConfigToDisk,
   schedulePreview,
   setPdfToImageCancelled,
 } from '../runtime';
 
 export const createPdfSlice = (
   set: StoreSet,
-  get: StoreGet
+  get: StoreGet,
+  initialPdfProfiles?: PdfCustomProfile[],
 ) => ({
     pdfOptions: {
       profile: 'Balanced',
       optimize_structure: true,
       recompress_images: true,
     } as PdfCompressionOptions,
+    customPdfProfiles: initialPdfProfiles ?? getDefaultPdfProfiles({
+      profileReadable: 'Lisible',
+      profileBalanced: 'Équilibré',
+      profileCompact: 'Compact',
+    } as never),
+    activeCustomPdfProfileId: 'pdf_preset_balanced' as string | null,
 
     pdfToolMode: 'compress' as PdfToolMode,
     pdfMergeOrder: [] as string[],
@@ -149,12 +165,120 @@ export const createPdfSlice = (
     setPdfOptions: (options: Partial<PdfCompressionOptions>) => {
       set((state) => ({
         pdfOptions: { ...state.pdfOptions, ...options },
+        activeCustomPdfProfileId: null,
       }));
 
       // Debounce preview update to keep slider and profile switches silky smooth
       schedulePreview(() => {
         get().refreshPreview();
       }, 100);
+    },
+
+    saveCustomPdfProfile: (name: string) => {
+      const trimmed = name.trim().slice(0, 40);
+      if (!trimmed) return false;
+      const current = get().customPdfProfiles;
+      const customOnly = current.filter((p) => !isBuiltinPdfProfile(p.id));
+      if (customOnly.length >= MAX_CUSTOM_PROFILES) return false;
+      const newProfile: PdfCustomProfile = {
+        id: `pdf_profile_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        name: trimmed,
+        options: structuredClone(get().pdfOptions),
+        createdAt: Date.now(),
+      };
+      const updated = [...current, newProfile];
+      saveCustomPdfProfilesToStorage(updated);
+      set({
+        customPdfProfiles: updated,
+        activeCustomPdfProfileId: newProfile.id,
+      });
+      persistConfigToDisk();
+      return true;
+    },
+
+    applyCustomPdfProfile: (id: string) => {
+      const profile = get().customPdfProfiles.find((p) => p.id === id);
+      if (!profile) return;
+      set({
+        pdfOptions: structuredClone(profile.options),
+        activeCustomPdfProfileId: id,
+      });
+      schedulePreview(() => {
+        get().refreshPreview();
+      }, 50);
+    },
+
+    deleteCustomPdfProfile: (id: string) => {
+      if (isBuiltinPdfProfile(id)) return;
+      const updated = get().customPdfProfiles.filter((p) => p.id !== id);
+      saveCustomPdfProfilesToStorage(updated);
+      set((state) => {
+        const nextTrayPdfProfile =
+          state.trayPdfProfile === id ? 'pdf_preset_balanced' : state.trayPdfProfile;
+        if (state.trayPdfProfile === id) {
+          try {
+            localStorage.setItem('filemint_tray_pdf_profile', nextTrayPdfProfile);
+          } catch {}
+        }
+        return {
+          customPdfProfiles: updated,
+          activeCustomPdfProfileId:
+            state.activeCustomPdfProfileId === id ? null : state.activeCustomPdfProfileId,
+          trayPdfProfile: nextTrayPdfProfile,
+        };
+      });
+      persistConfigToDisk();
+    },
+
+    renameCustomPdfProfile: (id: string, newName: string) => {
+      if (isBuiltinPdfProfile(id)) return false;
+      const trimmed = newName.trim().slice(0, 40);
+      if (!trimmed) return false;
+      const updated = get().customPdfProfiles.map((p) =>
+        p.id === id ? { ...p, name: trimmed } : p,
+      );
+      saveCustomPdfProfilesToStorage(updated);
+      set({ customPdfProfiles: updated });
+      persistConfigToDisk();
+      return true;
+    },
+
+    updateCustomPdfProfileOptions: (id: string) => {
+      if (isBuiltinPdfProfile(id)) return false;
+      const current = get().customPdfProfiles;
+      if (!current.some((p) => p.id === id)) return false;
+      const currentOptions = structuredClone(get().pdfOptions);
+      const updated = current.map((p) =>
+        p.id === id ? { ...p, options: currentOptions } : p,
+      );
+      saveCustomPdfProfilesToStorage(updated);
+      set({
+        customPdfProfiles: updated,
+        activeCustomPdfProfileId: id,
+      });
+      persistConfigToDisk();
+      return true;
+    },
+
+    restoreDefaultPdfProfiles: () => {
+      const defaults = getDefaultPdfProfiles(get().t);
+      saveCustomPdfProfilesToStorage(defaults);
+      const nextTrayPdfProfile = defaults.some((p) => p.id === get().trayPdfProfile)
+        ? get().trayPdfProfile
+        : 'pdf_preset_balanced';
+      try {
+        localStorage.setItem('filemint_tray_pdf_profile', nextTrayPdfProfile);
+      } catch {}
+      set({
+        customPdfProfiles: defaults,
+        activeCustomPdfProfileId: 'pdf_preset_balanced',
+        pdfOptions: structuredClone(defaults[1].options),
+        trayPdfProfile: nextTrayPdfProfile,
+      });
+      persistConfigToDisk();
+      schedulePreview(() => {
+        get().refreshPreview();
+      }, 50);
     },
 
     executePdfMerge: async (): Promise<boolean> => {

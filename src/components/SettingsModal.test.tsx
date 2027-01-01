@@ -249,7 +249,7 @@ describe('SettingsModal UI flows', () => {
     const pdfGroup = screen.getByRole('group', { name: translations.fr.trayPdfProfileLabel });
     const compactPdfBtn = pdfGroup.querySelectorAll('button')[2];
     fireEvent.click(compactPdfBtn);
-    expect(useFileMintStore.getState().trayPdfProfile).toBe('Compact');
+    expect(useFileMintStore.getState().trayPdfProfile).toBe('pdf_preset_compact');
 
     const imgGroup = screen.getByRole('group', { name: translations.fr.trayImageProfileLabel });
     fireEvent.click(imgGroup.querySelectorAll('button')[1]);

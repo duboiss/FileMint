@@ -339,18 +339,20 @@ export function TrayDropWindow() {
         )}
       </div>
 
-      <div className="fm-tray-profiles" role="group" aria-label={t.tabPresets}>
-        {profileOptions.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={option.active}
-            onClick={option.select}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      {quickDropType && !quickDropRunning && !quickDropLastSummary && (
+        <div className="fm-tray-profiles" role="group" aria-label={t.tabPresets}>
+          {profileOptions.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={option.active}
+              onClick={option.select}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

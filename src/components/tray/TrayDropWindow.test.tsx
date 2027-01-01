@@ -60,15 +60,11 @@ describe('TrayDropWindow mini dropzone', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders drop prompt, switches image profiles, and hides on Escape', async () => {
+  it('hides profile selector before files are dropped and hides popover on Escape', async () => {
     render(<TrayDropWindow />);
 
     expect(screen.getByText(translations.fr.trayDropTitle)).toBeInTheDocument();
-
-    const qualityBtn = screen.getByRole('button', { name: translations.fr.presetQuality });
-    fireEvent.click(qualityBtn);
-    expect(useFileMintStore.getState().quickDropImageProfileId).toBe('preset_quality');
-    expect(qualityBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('group', { name: translations.fr.tabPresets })).toBeNull();
 
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => {
@@ -76,7 +72,7 @@ describe('TrayDropWindow mini dropzone', () => {
     });
   });
 
-  it('shows manual Optimize button when trayAutoStart is disabled', () => {
+  it('shows matching profiles and manual Optimize button when files are queued without auto-start', () => {
     useFileMintStore.setState({
       trayAutoStart: false,
       quickDropType: 'image',
@@ -93,6 +89,11 @@ describe('TrayDropWindow mini dropzone', () => {
 
     render(<TrayDropWindow />);
     expect(screen.getByRole('button', { name: translations.fr.trayLaunchButton })).toBeVisible();
+
+    const qualityBtn = screen.getByRole('button', { name: translations.fr.presetQuality });
+    fireEvent.click(qualityBtn);
+    expect(useFileMintStore.getState().quickDropImageProfileId).toBe('preset_quality');
+    expect(qualityBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('shows savings summary when a batch completes', () => {

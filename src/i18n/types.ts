@@ -209,6 +209,7 @@ export interface TranslationDictionary {
   qualityBalanced: string;
   qualityMax: string;
   lossless: string;
+  losslessShort: string;
   losslessDesc: string;
   metadataPrivacyTitle: string;
   metadataPrivacyDesc: string;

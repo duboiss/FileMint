@@ -26,9 +26,16 @@ export function CompressTab() {
           aria-checked={enabled}
           className="inline-flex h-6 w-10 shrink-0 items-center rounded-full bg-(--fm-hover) p-1 aria-checked:bg-(--fm-accent)"
           onClick={() => {
-            // Re-enabling preset_none at 100 would inflate JPEGs above the default cap.
+            // Re-enabling from preset_none at 100 would inflate JPEGs above the default cap
+            // and keep WebP stuck in lossless mode if lossless was carried over.
             if (enabled) setImageOptions({ compress: false });
-            else setImageOptions({ compress: true, quality: quality >= 100 ? 82 : quality });
+            else {
+              setImageOptions({
+                compress: true,
+                quality: quality >= 100 ? 82 : quality,
+                ...(lossless && quality >= 100 ? { lossless: false } : {}),
+              });
+            }
           }}
         >
           <span className={`size-4 rounded-full transition-transform ${enabled ? 'translate-x-4 bg-(--fm-ink)' : 'bg-(--fm-sub)'}`} />

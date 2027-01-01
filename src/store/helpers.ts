@@ -72,7 +72,7 @@ export const getPresetOptions = (
       do_not_upscale: true,
       format: 'Original',
       quality: 100,
-      lossless: true,
+      lossless: false,
       rotation: 0,
       flip_horizontal: false,
       flip_vertical: false,

@@ -123,10 +123,12 @@
 .fm-config .fm-value {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   gap: 4px;
   font-size: 13px;
-  height: 27px;
-  padding: 0 8px;
+  min-height: 27px;
+  padding: 2px 8px;
   color: var(--fm-text);
   background-color: color-mix(in srgb, var(--fm-hover) 85%, var(--fm-bg));
   border: 1px solid color-mix(in srgb, var(--fm-text) 5%, transparent);

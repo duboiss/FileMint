@@ -203,6 +203,7 @@ export const fr: TranslationDictionary = {
   qualityBalanced: 'Équilibré',
   qualityMax: 'Max',
   lossless: 'Compression sans perte (Lossless)',
+  losslessShort: 'Sans perte',
   losslessDesc: 'Optimise les chunks PNG et WebP sans modifier un seul pixel.',
   metadataPrivacyTitle: 'Protection de la vie privée & Métadonnées',
   metadataPrivacyDesc: 'Gérez les données sensibles enregistrées dans vos photos (localisation GPS, appareil, date).',

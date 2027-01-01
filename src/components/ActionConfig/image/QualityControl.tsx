@@ -35,17 +35,17 @@ export function QualityControl({ expanded, onToggle }: QualityControlProps) {
         {target ? t.compressionModeTargetSize : t.tabCompress}
         <ChevronDown className="fm-chevron" size={13} aria-hidden="true" />
         <span className="fm-value ml-auto">
-          {targetLabel || (!enabled ? t.noCompression : isLosslessFormat ? t.lossless : (
+          {targetLabel || (!enabled ? t.noCompression : isLosslessFormat ? t.losslessShort : (
             <>{imageOptions.quality}<span className="text-(--fm-sub)">%</span></>
           ))}
         </span>
       </button>
-      {!target && !isLosslessFormat && (
+      {!target && !(enabled && isLosslessFormat) && (
         <div className={enabled ? undefined : 'opacity-50'} title={!enabled ? t.enableCompression : undefined}>
           <Range
             label={t.tabCompress}
             value={imageOptions.quality}
-            onChange={(quality) => setImageOptions({ quality, compress: true, target_size_kb: null })}
+            onChange={(quality) => setImageOptions({ quality, compress: true, lossless: false, target_size_kb: null })}
             showTicks
           />
         </div>

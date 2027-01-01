@@ -74,6 +74,7 @@
   display: flex;
   width: 100%;
   align-items: center;
+  white-space: nowrap;
   gap: 5px;
   line-height: 17px;
   font-weight: 570;

@@ -59,6 +59,26 @@ describe('CompressTab toggle quality coherence', () => {
     const opts = useFileMintStore.getState().imageOptions;
     expect(opts.compress).toBe(true);
     expect(opts.quality).toBe(82);
+    expect(opts.lossless).toBe(false);
+  });
+
+  it('clears carried-over lossless flag when enabling compression from a legacy Q=100 preset', () => {
+    useFileMintStore.setState({
+      imageOptions: {
+        ...getPresetOptions('none'),
+        format: 'Webp',
+        compress: false,
+        quality: 100,
+        lossless: true,
+      },
+    });
+    render(<CompressTab />);
+    fireEvent.click(screen.getByRole('switch'));
+
+    const opts = useFileMintStore.getState().imageOptions;
+    expect(opts.compress).toBe(true);
+    expect(opts.quality).toBe(82);
+    expect(opts.lossless).toBe(false);
   });
 
   it('preserves explicit custom quality when re-enabling compression', () => {

@@ -748,6 +748,9 @@ export interface TranslationDictionary {
   trayShortcutDisabled: string;
   trayShortcutClear: string;
   trayShortcutError: string;
+  trayImageProfileLabel: string;
+  trayPdfProfileLabel: string;
+  trayVideoProfileLabel: string;
   trayDropTitle: string;
   trayDropHint: string;
   trayOpenApp: string;

@@ -233,4 +233,30 @@ describe('SettingsModal UI flows', () => {
     expect(useFileMintStore.getState().trayShortcut).toBe('');
     expect(recorder).toHaveTextContent(translations.fr.trayShortcutDisabled);
   });
+
+  it('selects default image, PDF, and video profiles for the mini dropzone', () => {
+    useFileMintStore.setState({
+      settingsOpen: true,
+      language: 'fr',
+      t: translations.fr,
+      trayEnabled: true,
+      trayImageProfile: 'preset_web',
+      trayPdfProfile: 'Balanced',
+      trayVideoProfile: 'balanced',
+    });
+    render(<SettingsModal />);
+
+    const pdfGroup = screen.getByRole('group', { name: translations.fr.trayPdfProfileLabel });
+    const compactPdfBtn = pdfGroup.querySelectorAll('button')[2];
+    fireEvent.click(compactPdfBtn);
+    expect(useFileMintStore.getState().trayPdfProfile).toBe('Compact');
+
+    const imgGroup = screen.getByRole('group', { name: translations.fr.trayImageProfileLabel });
+    fireEvent.click(imgGroup.querySelectorAll('button')[1]);
+    expect(useFileMintStore.getState().trayImageProfile).toBe('preset_quality');
+
+    const videoGroup = screen.getByRole('group', { name: translations.fr.trayVideoProfileLabel });
+    fireEvent.click(videoGroup.querySelectorAll('button')[0]);
+    expect(useFileMintStore.getState().trayVideoProfile).toBe('high');
+  });
 });

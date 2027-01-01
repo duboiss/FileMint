@@ -24,6 +24,9 @@ pub struct AppConfig {
     pub tray_auto_start: Option<bool>,
     pub minimize_to_tray_on_close: Option<bool>,
     pub tray_shortcut: Option<String>,
+    pub tray_image_profile: Option<String>,
+    pub tray_pdf_profile: Option<String>,
+    pub tray_video_profile: Option<String>,
 }
 
 pub fn get_config_path() -> PathBuf {
@@ -89,6 +92,9 @@ mod tests {
             tray_auto_start: Some(false),
             minimize_to_tray_on_close: Some(true),
             tray_shortcut: Some("CommandOrControl+Alt+M".to_string()),
+            tray_image_profile: Some("preset_quality".to_string()),
+            tray_pdf_profile: Some("Compact".to_string()),
+            tray_video_profile: Some("high".to_string()),
             ..Default::default()
         };
 
@@ -104,5 +110,11 @@ mod tests {
             decoded.tray_shortcut.as_deref(),
             Some("CommandOrControl+Alt+M")
         );
+        assert_eq!(
+            decoded.tray_image_profile.as_deref(),
+            Some("preset_quality")
+        );
+        assert_eq!(decoded.tray_pdf_profile.as_deref(), Some("Compact"));
+        assert_eq!(decoded.tray_video_profile.as_deref(), Some("high"));
     }
 }

@@ -6,7 +6,9 @@ import type {
   ContextMenuStatus,
   CustomProfile,
   ImageConfigTab,
+  PdfProfile,
   ThemeMode,
+  VideoProfile,
   WatchFolderConfig,
   WatchFolderRule,
   WatchProcessedEvent,
@@ -25,8 +27,12 @@ import {
   getInitialMinimizeToTrayOnClose,
   getInitialTrayAutoStart,
   getInitialTrayEnabled,
+  getInitialTrayImageProfile,
+  getInitialTrayPdfProfile,
   getInitialTrayShortcut,
+  getInitialTrayVideoProfile,
   getInitialUpdateCheckEnabled,
+  type TrayImageProfileId,
   getInitialWatchFolderConfig,
   isTauriEnv,
   saveCustomProfilesToStorage,
@@ -196,6 +202,9 @@ export const createSettingsSlice = (
     trayAutoStart: getInitialTrayAutoStart(),
     minimizeToTrayOnClose: getInitialMinimizeToTrayOnClose(),
     trayShortcut: getInitialTrayShortcut(),
+    trayImageProfile: getInitialTrayImageProfile(),
+    trayPdfProfile: getInitialTrayPdfProfile(),
+    trayVideoProfile: getInitialTrayVideoProfile(),
 
     contextMenuEnabled: false,
     contextMenuMode: getInitialContextMenuMode(),
@@ -294,6 +303,27 @@ export const createSettingsSlice = (
         localStorage.setItem('filemint_tray_auto_start', String(enabled));
       } catch {}
       set({ trayAutoStart: enabled });
+      persistConfigToDisk();
+    },
+    setTrayImageProfile: (profile: TrayImageProfileId) => {
+      try {
+        localStorage.setItem('filemint_tray_image_profile', profile);
+      } catch {}
+      set({ trayImageProfile: profile });
+      persistConfigToDisk();
+    },
+    setTrayPdfProfile: (profile: PdfProfile) => {
+      try {
+        localStorage.setItem('filemint_tray_pdf_profile', profile);
+      } catch {}
+      set({ trayPdfProfile: profile });
+      persistConfigToDisk();
+    },
+    setTrayVideoProfile: (profile: VideoProfile) => {
+      try {
+        localStorage.setItem('filemint_tray_video_profile', profile);
+      } catch {}
+      set({ trayVideoProfile: profile });
       persistConfigToDisk();
     },
     setMinimizeToTrayOnClose: (enabled: boolean) => {
@@ -575,6 +605,36 @@ export const createSettingsSlice = (
             updates.trayShortcut = diskConfig.tray_shortcut;
             try {
               localStorage.setItem('filemint_tray_shortcut', diskConfig.tray_shortcut);
+            } catch {}
+          }
+          if (
+            diskConfig.tray_image_profile === 'preset_web' ||
+            diskConfig.tray_image_profile === 'preset_quality' ||
+            diskConfig.tray_image_profile === 'preset_light'
+          ) {
+            updates.trayImageProfile = diskConfig.tray_image_profile;
+            try {
+              localStorage.setItem('filemint_tray_image_profile', diskConfig.tray_image_profile);
+            } catch {}
+          }
+          if (
+            diskConfig.tray_pdf_profile === 'Readable' ||
+            diskConfig.tray_pdf_profile === 'Balanced' ||
+            diskConfig.tray_pdf_profile === 'Compact'
+          ) {
+            updates.trayPdfProfile = diskConfig.tray_pdf_profile;
+            try {
+              localStorage.setItem('filemint_tray_pdf_profile', diskConfig.tray_pdf_profile);
+            } catch {}
+          }
+          if (
+            diskConfig.tray_video_profile === 'high' ||
+            diskConfig.tray_video_profile === 'balanced' ||
+            diskConfig.tray_video_profile === 'compact'
+          ) {
+            updates.trayVideoProfile = diskConfig.tray_video_profile;
+            try {
+              localStorage.setItem('filemint_tray_video_profile', diskConfig.tray_video_profile);
             } catch {}
           }
           if (isTauriEnv()) {

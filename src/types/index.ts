@@ -369,6 +369,9 @@ export interface AppConfig {
   tray_auto_start?: boolean | null;
   minimize_to_tray_on_close?: boolean | null;
   tray_shortcut?: string | null;
+  tray_image_profile?: string | null;
+  tray_pdf_profile?: string | null;
+  tray_video_profile?: string | null;
 }
 
 export interface AppToast {

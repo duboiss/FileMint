@@ -5,8 +5,10 @@ import {
   ImageTransformOptions,
   CustomProfile,
   DestinationConfig,
+  PdfProfile,
   ProgressEventPayload,
   ThemeMode,
+  VideoProfile,
   ContextMenuMode,
   WatchFolderConfig,
   WatchFolderRule,
@@ -520,6 +522,38 @@ export const getInitialMinimizeToTrayOnClose = (): boolean => {
     }
   } catch {}
   return false;
+};
+
+export type TrayImageProfileId = 'preset_web' | 'preset_quality' | 'preset_light';
+
+export const getInitialTrayImageProfile = (): TrayImageProfileId => {
+  try {
+    const saved = localStorage.getItem('filemint_tray_image_profile');
+    if (saved === 'preset_web' || saved === 'preset_quality' || saved === 'preset_light') {
+      return saved;
+    }
+  } catch {}
+  return 'preset_web';
+};
+
+export const getInitialTrayPdfProfile = (): PdfProfile => {
+  try {
+    const saved = localStorage.getItem('filemint_tray_pdf_profile');
+    if (saved === 'Readable' || saved === 'Balanced' || saved === 'Compact') {
+      return saved;
+    }
+  } catch {}
+  return 'Balanced';
+};
+
+export const getInitialTrayVideoProfile = (): VideoProfile => {
+  try {
+    const saved = localStorage.getItem('filemint_tray_video_profile');
+    if (saved === 'high' || saved === 'balanced' || saved === 'compact') {
+      return saved;
+    }
+  } catch {}
+  return 'balanced';
 };
 
 export const getInitialLanguageData = (): { language: Language; showWelcome: boolean } => {

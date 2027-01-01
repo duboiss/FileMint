@@ -6,6 +6,7 @@ import {
   ImageTransformOptions,
   CustomProfile,
   PdfCompressionOptions,
+  PdfProfile,
   DestinationConfig,
   PreviewResult,
   ProgressEventPayload,
@@ -93,6 +94,9 @@ export interface FileMintState {
   trayAutoStart: boolean;
   minimizeToTrayOnClose: boolean;
   trayShortcut: string;
+  trayImageProfile: 'preset_web' | 'preset_quality' | 'preset_light';
+  trayPdfProfile: PdfProfile;
+  trayVideoProfile: VideoProfile;
   updateInfo: UpdateInfo | null;
   updateDownloading: boolean;
   updateDownloaded: boolean;
@@ -113,6 +117,9 @@ export interface FileMintState {
   setTrayEnabled: (enabled: boolean) => void;
   setTrayAutoStart: (enabled: boolean) => void;
   setMinimizeToTrayOnClose: (enabled: boolean) => void;
+  setTrayImageProfile: (profile: 'preset_web' | 'preset_quality' | 'preset_light') => void;
+  setTrayPdfProfile: (profile: PdfProfile) => void;
+  setTrayVideoProfile: (profile: VideoProfile) => void;
   setTrayShortcut: (shortcut: string) => Promise<string | null>;
   setTheme: (theme: ThemeMode) => void;
   setDefaultImageTab: (tab: ImageConfigTab) => void;

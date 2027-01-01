@@ -8,6 +8,7 @@ import {
   sendNotification,
 } from '@tauri-apps/plugin-notification';
 import { formatFileSize, isTauriEnv, useFileMintStore } from '../../store/useFileMintStore';
+import type { TrayImageProfileId } from '../../store/helpers';
 import type { BatchSummary, PdfProfile, ProgressEventPayload, VideoProfile } from '../../types';
 import { CheckCircle2, ExternalLink, FolderOpen, Loader2, StopCircle, Upload, X } from '../icons';
 import { BrandMark } from '../shell/Brand';
@@ -33,6 +34,12 @@ export function TrayDropWindow() {
     t,
     language,
     trayAutoStart,
+    trayImageProfile,
+    setTrayImageProfile,
+    trayPdfProfile,
+    setTrayPdfProfile,
+    trayVideoProfile,
+    setTrayVideoProfile,
     quickDropFiles,
     quickDropType,
     quickDropRunning,
@@ -41,8 +48,8 @@ export function TrayDropWindow() {
     setQuickDropImageProfileId,
     quickDropPdfAction,
     setQuickDropPdfAction,
-    videoOptions,
-    setVideoOptions,
+    quickDropVideoProfile,
+    setQuickDropVideoProfile,
     batchProgress,
     addQuickDropFiles,
     executeQuickDrop,
@@ -55,21 +62,32 @@ export function TrayDropWindow() {
   const [dragging, setDragging] = useState(false);
   const lastNotifiedRef = useRef<BatchSummary | null>(null);
 
+  const syncTrayProfiles = useCallback(() => {
+    const state = useFileMintStore.getState();
+    if (state.quickDropRunning) return;
+    useFileMintStore.setState({
+      quickDropImageProfileId: state.trayImageProfile,
+      quickDropPdfAction: state.trayPdfProfile,
+      quickDropVideoProfile: state.trayVideoProfile,
+    });
+  }, []);
+
   const handleIncomingPaths = useCallback(
     async (paths: string[]) => {
       if (!paths.length || useFileMintStore.getState().quickDropRunning) return;
+      syncTrayProfiles();
       await addQuickDropFiles(paths);
       const state = useFileMintStore.getState();
       if (state.trayAutoStart && state.quickDropFiles.length > 0 && !state.quickDropRunning) {
         void state.executeQuickDrop();
       }
     },
-    [addQuickDropFiles]
+    [addQuickDropFiles, syncTrayProfiles]
   );
 
   // Sync settings, theme, language, and FFmpeg status on mount & live updates.
   useEffect(() => {
-    void initSettings();
+    void initSettings().then(syncTrayProfiles);
     void checkFfmpegAvailability();
 
     if (!isTauriEnv()) return;
@@ -79,10 +97,10 @@ export function TrayDropWindow() {
         useFileMintStore.setState({ batchProgress: payload });
       }),
       listen('filemint://config-updated', () => {
-        void useFileMintStore.getState().initSettings();
+        void useFileMintStore.getState().initSettings().then(syncTrayProfiles);
       }),
       listen('filemint://tray-shown', () => {
-        void useFileMintStore.getState().initSettings();
+        void useFileMintStore.getState().initSettings().then(syncTrayProfiles);
       }),
       listen('tauri://drag-enter', () => setDragging(true)),
       listen('tauri://drag-leave', () => setDragging(false)),
@@ -97,7 +115,7 @@ export function TrayDropWindow() {
         void promise.then((stop) => stop());
       }
     };
-  }, [initSettings, checkFfmpegAvailability, handleIncomingPaths]);
+  }, [initSettings, checkFfmpegAvailability, handleIncomingPaths, syncTrayProfiles]);
 
   // Escape hides the popover quickly.
   useEffect(() => {
@@ -188,8 +206,13 @@ export function TrayDropWindow() {
         ] as Array<[PdfProfile, string]>).map(([id, label]) => ({
           id,
           label,
-          active: quickDropPdfAction === id,
-          select: () => setQuickDropPdfAction(id),
+          active: (quickDropPdfAction === 'Readable' || quickDropPdfAction === 'Balanced' || quickDropPdfAction === 'Compact'
+            ? quickDropPdfAction
+            : trayPdfProfile) === id,
+          select: () => {
+            setQuickDropPdfAction(id);
+            setTrayPdfProfile(id);
+          },
         }))
       : quickDropType === 'video'
       ? ([
@@ -199,29 +222,25 @@ export function TrayDropWindow() {
         ] as Array<[VideoProfile, string]>).map(([id, label]) => ({
           id,
           label,
-          active: videoOptions.profile === id,
-          select: () => setVideoOptions({ profile: id }),
+          active: (quickDropVideoProfile || trayVideoProfile) === id,
+          select: () => {
+            setQuickDropVideoProfile(id);
+            setTrayVideoProfile(id);
+          },
         }))
-      : [
-          {
-            id: 'preset_web',
-            label: t.presetWeb,
-            active: quickDropImageProfileId === 'preset_web',
-            select: () => setQuickDropImageProfileId('preset_web'),
+      : ([
+          ['preset_web', t.presetWeb],
+          ['preset_quality', t.presetQuality],
+          ['preset_light', t.presetLight],
+        ] as Array<[TrayImageProfileId, string]>).map(([id, label]) => ({
+          id,
+          label,
+          active: (quickDropImageProfileId || trayImageProfile) === id,
+          select: () => {
+            setQuickDropImageProfileId(id);
+            setTrayImageProfile(id);
           },
-          {
-            id: 'preset_quality',
-            label: t.presetQuality,
-            active: quickDropImageProfileId === 'preset_quality',
-            select: () => setQuickDropImageProfileId('preset_quality'),
-          },
-          {
-            id: 'preset_light',
-            label: t.presetLight,
-            active: quickDropImageProfileId === 'preset_light',
-            select: () => setQuickDropImageProfileId('preset_light'),
-          },
-        ];
+        }));
 
   return (
     <div className="fm-tray">

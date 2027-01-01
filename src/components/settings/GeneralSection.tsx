@@ -4,6 +4,7 @@ import { Check, Languages, MousePointer, Tray } from '../icons';
 import { ThemePicker } from './ThemePicker';
 import { PlatformSettings } from './PlatformSettings';
 import { TrayShortcutPicker } from './TrayShortcutPicker';
+import { TrayProfilesPicker } from './TrayProfilesPicker';
 
 const languages = [['fr', 'french'], ['en', 'english'], ['es', 'spanish'], ['de', 'german']] as const;
 
@@ -64,6 +65,7 @@ export function GeneralSection() {
           onChange={(event) => setMinimizeToTrayOnClose(event.target.checked)} />
       </label>
       <TrayShortcutPicker />
+      <TrayProfilesPicker />
       {isTauriEnv() && <PlatformSettings />}
     </>
   );

@@ -544,9 +544,17 @@ pub fn compress_pdf(
         )?
     };
 
-    std::fs::write(output_path, &final_bytes)?;
-
-    let compressed_bytes = final_bytes.len() as u64;
+    let (compressed_bytes, image_count_optimized) = if (final_bytes.len() as u64) >= original_bytes
+    {
+        // Never emit a PDF larger than the input (matches generate_pdf_preview clamping).
+        if input_path != output_path {
+            std::fs::copy(input_path, output_path)?;
+        }
+        (original_bytes, 0)
+    } else {
+        std::fs::write(output_path, &final_bytes)?;
+        (final_bytes.len() as u64, image_count_optimized)
+    };
     let saved_percentage = if original_bytes > 0 {
         let diff = (original_bytes as f64) - (compressed_bytes as f64);
         ((diff / (original_bytes as f64)) * 100.0).max(0.0) as f32

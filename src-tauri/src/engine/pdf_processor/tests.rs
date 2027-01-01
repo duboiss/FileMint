@@ -1449,3 +1449,83 @@ fn test_pdf_compression_profiles_monotonicity() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn test_compress_pdf_never_returns_larger_file() {
+    let mut doc = Document::with_version("1.5");
+    let pages_id = doc.new_object_id();
+    let content_id = doc.add_object(Stream::new(dictionary! {}, b"BT /F1 12 Tf ET".to_vec()));
+    let font_id = doc.add_object(dictionary! {
+        "Type" => "Font",
+        "Subtype" => "Type1",
+        "BaseFont" => "Helvetica",
+    });
+    let page_id = doc.add_object(dictionary! {
+        "Type" => "Page",
+        "Parent" => pages_id,
+        "MediaBox" => vec![0.into(), 0.into(), 595.into(), 842.into()],
+        "Contents" => content_id,
+        "Resources" => dictionary! { "Font" => dictionary! { "F1" => font_id } },
+    });
+    let pages = dictionary! {
+        "Type" => "Pages",
+        "Kids" => vec![page_id.into()],
+        "Count" => 1,
+    };
+    doc.objects.insert(pages_id, Object::Dictionary(pages));
+    let catalog_id = doc.add_object(dictionary! {
+        "Type" => "Catalog",
+        "Pages" => pages_id,
+    });
+    doc.trailer.set("Root", catalog_id);
+    doc.compress();
+
+    let dir = std::env::temp_dir().join(format!(
+        "filemint_pdf_no_bloat_{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let temp_in = dir.join("already_compact.pdf");
+    let temp_out = dir.join("out.pdf");
+    doc.save(&temp_in).unwrap();
+
+    // Force a tie/bloat case where re-saving with lopdf cannot beat the already-compact input.
+    let res = compress_pdf(
+        &temp_in,
+        &temp_out,
+        &PdfCompressionOptions {
+            profile: PdfCompressionProfile::Readable,
+            optimize_structure: false,
+            recompress_images: false,
+            target_size_kb: None,
+        },
+    )
+    .unwrap();
+    let tight_orig = std::fs::read(&temp_in).unwrap();
+    assert_eq!(res.compressed_bytes, tight_orig.len() as u64);
+    assert_eq!(res.saved_percentage, 0.0);
+    assert_eq!(res.image_count_optimized, 0);
+    assert_eq!(std::fs::read(&temp_out).unwrap(), tight_orig);
+
+    // Same guarantee when optimize_structure saves with uncompressed classic xref that ties/grows.
+    let temp_in2 = dir.join("tight_obj.pdf");
+    let temp_out2 = dir.join("tight_obj_out.pdf");
+    std::fs::write(&temp_in2, &tight_orig).unwrap();
+    let res2 = compress_pdf(
+        &temp_in2,
+        &temp_out2,
+        &PdfCompressionOptions {
+            profile: PdfCompressionProfile::Balanced,
+            optimize_structure: true,
+            recompress_images: true,
+            target_size_kb: None,
+        },
+    )
+    .unwrap();
+    assert_eq!(res2.compressed_bytes, tight_orig.len() as u64);
+    assert_eq!(res2.saved_percentage, 0.0);
+    let _ = std::fs::remove_dir_all(&dir);
+}

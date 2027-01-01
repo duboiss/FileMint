@@ -4,6 +4,34 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.9.0](https://github.com/duboiss/FileMint/compare/v1.8.0...v1.9.0) - 2027-01-01
+
+### Added
+
+- [feat(ui): show spinner, exporting label, and progress on submit button](https://github.com/duboiss/FileMint/commit/d3b6fcd6fe109d328d21db4b589a7532f3850690)
+- [feat(ui): explain significant JPEG re-encoding size changes without compression](https://github.com/duboiss/FileMint/commit/a3a5b26532aedc2bc08bd61a5b65f6a377cbdd0d)
+- [feat(tray): add configurable global keyboard shortcut for mini dropzone](https://github.com/duboiss/FileMint/commit/d29565369ff7c47f7fc37c69f564d94e90e9feff)
+- [feat(tray): add cross-platform system tray with mini dropzone popover](https://github.com/duboiss/FileMint/commit/4eccd30e23d1705b0d5dca3b6e23794ecad407ad)
+
+### Fixed
+
+- [fix(ui): hide frozen 0% during export and explain larger outputs inline](https://github.com/duboiss/FileMint/commit/68f3f31f28d55f6324e9098b9eb5eb0b42711767)
+- [fix(image): eliminate preview resampling errors and sample AVIF with 4x4 grid](https://github.com/duboiss/FileMint/commit/719de57aed44d9c84746d5af74f675581d746afa)
+- [fix(image): always enable quality on lossy formats and remove Source badge](https://github.com/duboiss/FileMint/commit/bdba7832485cbd989719697e894df95f23d447a7)
+- [fix(image): include EXIF overhead in preview estimate and avoid label flash](https://github.com/duboiss/FileMint/commit/28ca17c64aadf63d6eb938392d9dcf0bc39845f1)
+- [fix(ui): hide misleading 100% slider and show matched source quality](https://github.com/duboiss/FileMint/commit/1dbdacfd52f33aa9195ac259446e2a57677ea2ae)
+- [fix(tray): show profile selector only after file type is detected](https://github.com/duboiss/FileMint/commit/b26d38b523a5b1a7d33a4b664a29d142cea1722d)
+- [fix(image): clear carried-over lossless flag on preset_none and fix quality badge layout](https://github.com/duboiss/FileMint/commit/2283dbf79922697267f1e986bfde442e27419570)
+- [fix(image): align PNG/WebP/AVIF/metadata compression and size estimates](https://github.com/duboiss/FileMint/commit/96952cf40426c41db1c321d583db85b28ca44324)
+- [fix(image): encode lossy WebP with quality via image-webp](https://github.com/duboiss/FileMint/commit/a3dbd602c7da34302966b3bd6590d457950f0d14)
+- [fix(image): match source JPEG quality on rotation and warn when output grows](https://github.com/duboiss/FileMint/commit/d0423e32e23663d36ab3adf00ecada5b59b2dace)
+- [fix(watermark): localize default text and allow clearing input cleanly](https://github.com/duboiss/FileMint/commit/d01c2ba4bf33a4c8d4dc5eb68efb9ae6202e7736)
+
+### Changed
+
+- [style: rustfmt image_processor](https://github.com/duboiss/FileMint/commit/d51a2d683d1c1178ee7ea1834294dc0395b4b8b3)
+- [ci: remove dependabot configuration](https://github.com/duboiss/FileMint/commit/7c9bcd0703459b2576366d4b97a3b39e62fb9f6d)
+
 ## [1.8.0](https://github.com/duboiss/FileMint/compare/v1.7.77...v1.8.0) - 2027-01-01
 
 ### Added

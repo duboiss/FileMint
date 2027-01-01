@@ -370,5 +370,5 @@ export interface AppToast {
   id: string;
   title: string;
   description?: string;
-  type?: 'success' | 'info' | 'error';
+  type?: 'success' | 'info' | 'warning' | 'error';
 }

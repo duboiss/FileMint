@@ -1,9 +1,16 @@
 import { useFileMintStore } from '../../store/useFileMintStore';
-import { AlertCircle, Info, Sparkles, X, CheckCircle2 } from '../icons';
+import { AlertCircle, AlertTriangle, Info, Sparkles, X, CheckCircle2 } from '../icons';
 
 export function Notifications() {
   const { watchToastVisible, lastWatchEvent, dismissWatchToast, appToast, dismissAppToast, t, screen } = useFileMintStore();
-  const ToastIcon = appToast?.type === 'error' ? AlertCircle : appToast?.type === 'info' ? Info : CheckCircle2;
+  const ToastIcon =
+    appToast?.type === 'error'
+      ? AlertCircle
+      : appToast?.type === 'warning'
+      ? AlertTriangle
+      : appToast?.type === 'info'
+      ? Info
+      : CheckCircle2;
   if (!appToast && !watchToastVisible) return null;
 
   return (

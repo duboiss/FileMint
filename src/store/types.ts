@@ -79,7 +79,7 @@ export interface FileMintState {
   dismissWatchToast: () => void;
 
   appToast: AppToast | null;
-  showAppToast: (title: string, description?: string, type?: 'success' | 'info' | 'error') => void;
+  showAppToast: (title: string, description?: string, type?: 'success' | 'info' | 'warning' | 'error') => void;
   dismissAppToast: () => void;
 
   language: Language;

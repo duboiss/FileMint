@@ -130,6 +130,16 @@
   background: color-mix(in srgb, var(--fm-accent) 10%, transparent);
 }
 
+.fm-preview-estimate strong.is-larger {
+  color: #b45309;
+  background: color-mix(in srgb, #d97706 14%, transparent);
+}
+
+.dark .fm-preview-estimate strong.is-larger {
+  color: #fbbf24;
+  background: color-mix(in srgb, #fbbf24 14%, transparent);
+}
+
 @container preview (max-width: 700px) or (max-height: 500px) {
   .fm-preview-toolbar { height: 53px; padding-inline: 18px; }
   .fm-preview-status { height: 42px; padding-inline: 18px; }

@@ -164,7 +164,7 @@ export const createSettingsSlice = (
 
     appToast: null,
 
-    showAppToast: (title: string, description?: string, type: 'success' | 'info' | 'error' = 'success') => {
+    showAppToast: (title: string, description?: string, type: 'success' | 'info' | 'warning' | 'error' = 'success') => {
       if (appToastTimer) {
         clearTimeout(appToastTimer);
         appToastTimer = null;

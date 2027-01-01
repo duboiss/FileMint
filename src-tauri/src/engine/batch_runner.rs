@@ -302,9 +302,20 @@ impl BatchRunner {
                 }
 
                 let (img, orig_format) = image_processor::load_dynamic_image(input_path)?;
+                let source_jpeg_quality =
+                    if orig_format == image::ImageFormat::Jpeg && !options.compress {
+                        image_processor::estimate_jpeg_quality_from_path(input_path)
+                    } else {
+                        None
+                    };
 
                 let (encoded_bytes, _, new_w, new_h, _) =
-                    image_processor::process_image_to_memory(&img, orig_format, options)?;
+                    image_processor::process_image_to_memory_with_source_quality(
+                        &img,
+                        orig_format,
+                        options,
+                        source_jpeg_quality,
+                    )?;
 
                 let naming_ctx = file_manager::NamingContext {
                     width: Some(new_w),

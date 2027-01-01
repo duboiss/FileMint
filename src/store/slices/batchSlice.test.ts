@@ -141,6 +141,21 @@ describe('Studio batches', () => {
       screen: 'config', batchSummary: null, batchRunning: true,
       appToast: { type: 'success', title: t.batchCompleted, description: expect.stringContaining('40%') },
     });
+
+    vi.mocked(invoke).mockResolvedValueOnce({
+      total_items: 1, success_count: 1, failure_count: 0, cancelled: false,
+      total_original_bytes: 10000, total_final_bytes: 12000, total_saved_bytes: 0,
+      items: [{
+        file_name: demoPhotos[0].name, original_size: 10000, final_size: 12000,
+        output_path: '/out/' + demoPhotos[0].name, success: true, error: null,
+      }],
+    });
+    await startBatch();
+    expect(store.getState()).toMatchObject({
+      screen: 'config', batchSummary: null, batchRunning: true,
+      appToast: { type: 'warning', title: t.batchCompleted, description: expect.stringContaining('+20%') },
+    });
+
     finishVideo(summary(video));
     await background;
     expect(store.getState().screen).toBe('config');

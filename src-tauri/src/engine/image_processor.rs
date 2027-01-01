@@ -6,7 +6,7 @@ use image::{
 };
 use serde::{Deserialize, Serialize};
 use std::fs::File;
-use std::io::Cursor;
+use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
@@ -472,12 +472,131 @@ pub fn encode_avif(img: &DynamicImage, speed: u8, effective_quality: u8) -> Resu
     Ok(output_bytes)
 }
 
+const STD_LUMA_QUANT_ROW: [u8; 64] = [
+    16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56,
+    14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113,
+    92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99,
+];
+
+const JPEG_ZIGZAG: [usize; 64] = [
+    0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20,
+    13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59,
+    52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63,
+];
+
+/// Estimates the IJG quality factor (1..=100) from the JPEG's 8-bit luminance DQT table (id 0).
+pub fn estimate_jpeg_quality(bytes: &[u8]) -> Option<u8> {
+    if bytes.len() < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8 {
+        return None;
+    }
+    let mut i = 2usize;
+    while i + 1 < bytes.len() {
+        while i < bytes.len() && bytes[i] == 0xFF {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            break;
+        }
+        let marker = bytes[i];
+        i += 1;
+        // Stop at Start of Scan (entropy data follows) or End of Image
+        if marker == 0xDA || marker == 0xD9 {
+            break;
+        }
+        // Standalone markers with no payload length
+        if marker == 0x00 || marker == 0x01 || (0xD0..=0xD8).contains(&marker) {
+            continue;
+        }
+        if i + 2 > bytes.len() {
+            break;
+        }
+        let seg_len = u16::from_be_bytes([bytes[i], bytes[i + 1]]) as usize;
+        if seg_len < 2 || i + seg_len > bytes.len() {
+            break;
+        }
+        let seg_end = i + seg_len;
+        let mut p = i + 2;
+        if marker == 0xDB {
+            while p < seg_end {
+                let pq_tq = bytes[p];
+                p += 1;
+                let precision = pq_tq >> 4;
+                let table_id = pq_tq & 0x0F;
+                let entry_size = if precision == 0 { 1 } else { 2 };
+                let table_bytes = 64 * entry_size;
+                if p + table_bytes > seg_end {
+                    break;
+                }
+                if precision == 0 && table_id == 0 {
+                    let table = &bytes[p..p + 64];
+                    let mut best_q = 92u8;
+                    let mut best_err = u32::MAX;
+                    for q in 1u32..=100 {
+                        let scale = if q < 50 { 5000 / q } else { 200 - q * 2 };
+                        let mut err = 0u32;
+                        for (z, &actual) in table.iter().enumerate() {
+                            let base = STD_LUMA_QUANT_ROW[JPEG_ZIGZAG[z]] as u32;
+                            let expected = ((base * scale + 50) / 100).clamp(1, 255);
+                            err += (actual as u32).abs_diff(expected);
+                        }
+                        if err < best_err {
+                            best_err = err;
+                            best_q = q as u8;
+                        }
+                    }
+                    return Some(best_q);
+                }
+                p += table_bytes;
+            }
+        }
+        i = seg_end;
+    }
+    None
+}
+
+pub fn estimate_jpeg_quality_from_path(path: &Path) -> Option<u8> {
+    let file = File::open(path).ok()?;
+    let mut header = Vec::with_capacity(64 * 1024);
+    file.take(256 * 1024).read_to_end(&mut header).ok()?;
+    estimate_jpeg_quality(&header)
+}
+
+fn effective_encode_quality(
+    target_format: ImageFormat,
+    quality: u8,
+    compress: bool,
+    source_jpeg_quality: Option<u8>,
+) -> u8 {
+    if !compress {
+        match target_format {
+            // Standard JPEG has no true lossless mode: Q=100 inflates file sizes 2.5-4x,
+            // and re-encoding an already compressed Q=80 photo at Q=92 also bloats it.
+            // Match the source JPEG's quality (floored at 50, capped at 92) when known.
+            ImageFormat::Jpeg => source_jpeg_quality.unwrap_or(92).clamp(50, 92),
+            _ => 100,
+        }
+    } else {
+        quality.clamp(1, 100)
+    }
+}
+
 pub(crate) fn encode_single_image(
     img: &DynamicImage,
     target_format: ImageFormat,
     quality: u8,
     lossless: bool,
     compress: bool,
+) -> Result<(Vec<u8>, bool)> {
+    encode_single_image_with_source_quality(img, target_format, quality, lossless, compress, None)
+}
+
+fn encode_single_image_with_source_quality(
+    img: &DynamicImage,
+    target_format: ImageFormat,
+    quality: u8,
+    lossless: bool,
+    compress: bool,
+    source_jpeg_quality: Option<u8>,
 ) -> Result<(Vec<u8>, bool)> {
     let (w, h) = img.dimensions();
     let mut transparency_warning = false;
@@ -506,16 +625,8 @@ pub(crate) fn encode_single_image(
     let mut output_bytes = Vec::new();
     let mut cursor = Cursor::new(&mut output_bytes);
 
-    let effective_quality = if !compress {
-        match target_format {
-            // Standard JPEG has no true lossless mode: Q=100 inflates file sizes 2.5-4x
-            // even when downscaling (e.g. 75%). Q=92 preserves visual fidelity without bloat.
-            ImageFormat::Jpeg => 92,
-            _ => 100,
-        }
-    } else {
-        quality.clamp(1, 100)
-    };
+    let effective_quality =
+        effective_encode_quality(target_format, quality, compress, source_jpeg_quality);
 
     match target_format {
         ImageFormat::Jpeg => {
@@ -552,6 +663,15 @@ pub fn process_image_to_memory(
     img: &DynamicImage,
     orig_format: ImageFormat,
     options: &ImageTransformOptions,
+) -> Result<(Vec<u8>, ImageFormat, u32, u32, bool)> {
+    process_image_to_memory_with_source_quality(img, orig_format, options, None)
+}
+
+pub fn process_image_to_memory_with_source_quality(
+    img: &DynamicImage,
+    orig_format: ImageFormat,
+    options: &ImageTransformOptions,
+    source_jpeg_quality: Option<u8>,
 ) -> Result<(Vec<u8>, ImageFormat, u32, u32, bool)> {
     let transformed = apply_transformations(img.clone(), options);
     let (t_w, t_h) = transformed.dimensions();
@@ -687,12 +807,17 @@ pub fn process_image_to_memory(
     }
 
     // Standard encoding path
-    let (output_bytes, transparency_warning) = encode_single_image(
+    let (output_bytes, transparency_warning) = encode_single_image_with_source_quality(
         &processed_img,
         target_format,
         options.quality,
         options.lossless,
         options.compress,
+        if orig_format == ImageFormat::Jpeg {
+            source_jpeg_quality
+        } else {
+            None
+        },
     )?;
 
     Ok((
@@ -711,6 +836,7 @@ struct PreviewCacheEntry {
     orig_h: u32,
     original_bytes: u64,
     orig_format: ImageFormat,
+    source_jpeg_quality: Option<u8>,
     base_preview: DynamicImage,
     original_data_url: String,
 }
@@ -731,6 +857,7 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
                     c.orig_h,
                     c.original_bytes,
                     c.orig_format,
+                    c.source_jpeg_quality,
                     c.base_preview.clone(),
                     c.original_data_url.clone(),
                 ))
@@ -740,53 +867,74 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
         })
     };
 
-    let (orig_w, orig_h, original_bytes, orig_format, base_preview, original_data_url) =
-        match cached {
-            Some(data) => data,
-            None => {
-                let (img, orig_format) = load_dynamic_image(path)?;
-                let (ow, oh) = img.dimensions();
+    let (
+        orig_w,
+        orig_h,
+        original_bytes,
+        orig_format,
+        source_jpeg_quality,
+        base_preview,
+        original_data_url,
+    ) = match cached {
+        Some(data) => data,
+        None => {
+            let (img, orig_format) = load_dynamic_image(path)?;
+            let source_jpeg_quality = if orig_format == ImageFormat::Jpeg {
+                estimate_jpeg_quality_from_path(path)
+            } else {
+                None
+            };
+            let (ow, oh) = img.dimensions();
 
-                // Downscale to max 900px for instant responsive UI interactions
-                let max_dim = 900u32;
-                let base_preview = if ow > max_dim || oh > max_dim {
-                    img.thumbnail(max_dim, max_dim)
+            // Downscale to max 900px for instant responsive UI interactions
+            let max_dim = 900u32;
+            let base_preview = if ow > max_dim || oh > max_dim {
+                img.thumbnail(max_dim, max_dim)
+            } else {
+                img
+            };
+
+            let orig_data_url = {
+                let mut cursor = std::io::Cursor::new(Vec::new());
+                let (enc_format, mime) = if base_preview.color().has_alpha() {
+                    (ImageFormat::Png, "image/png")
                 } else {
-                    img
+                    (ImageFormat::Jpeg, "image/jpeg")
                 };
+                let _ = base_preview.write_to(&mut cursor, enc_format);
+                let b64 = BASE64.encode(cursor.into_inner());
+                format!("data:{};base64,{}", mime, b64)
+            };
 
-                let orig_data_url = {
-                    let mut cursor = std::io::Cursor::new(Vec::new());
-                    let (enc_format, mime) = if base_preview.color().has_alpha() {
-                        (ImageFormat::Png, "image/png")
-                    } else {
-                        (ImageFormat::Jpeg, "image/jpeg")
-                    };
-                    let _ = base_preview.write_to(&mut cursor, enc_format);
-                    let b64 = BASE64.encode(cursor.into_inner());
-                    format!("data:{};base64,{}", mime, b64)
-                };
+            // [CORR-03] Reset state if lock was poisoned
+            let mut guard = PREVIEW_CACHE.write().unwrap_or_else(|e| {
+                let mut g = e.into_inner();
+                *g = None;
+                g
+            });
+            *guard = Some(PreviewCacheEntry {
+                path: path.to_path_buf(),
+                modified,
+                orig_w: ow,
+                orig_h: oh,
+                original_bytes: file_bytes,
+                orig_format,
+                source_jpeg_quality,
+                base_preview: base_preview.clone(),
+                original_data_url: orig_data_url.clone(),
+            });
 
-                // [CORR-03] Reset state if lock was poisoned
-                let mut guard = PREVIEW_CACHE.write().unwrap_or_else(|e| {
-                    let mut g = e.into_inner();
-                    *g = None;
-                    g
-                });
-                *guard = Some(PreviewCacheEntry {
-                    path: path.to_path_buf(),
-                    modified,
-                    orig_w: ow,
-                    orig_h: oh,
-                    original_bytes: file_bytes,
-                    orig_format,
-                    base_preview: base_preview.clone(),
-                    original_data_url: orig_data_url.clone(),
-                });
-
-                (ow, oh, file_bytes, orig_format, base_preview, orig_data_url)
-            }
-        };
+            (
+                ow,
+                oh,
+                file_bytes,
+                orig_format,
+                source_jpeg_quality,
+                base_preview,
+                orig_data_url,
+            )
+        }
+    };
 
     let transformed_preview = apply_transformations(base_preview, options);
     let (eff_orig_w, eff_orig_h) = if !options.rotation.is_multiple_of(180) {
@@ -824,14 +972,16 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
 
     let has_alpha = render_img.color().has_alpha();
 
-    let effective_quality = if !options.compress {
-        match target_format {
-            ImageFormat::Jpeg => 92,
-            _ => 100,
-        }
-    } else {
-        options.quality.clamp(1, 100)
-    };
+    let effective_quality = effective_encode_quality(
+        target_format,
+        options.quality,
+        options.compress,
+        if orig_format == ImageFormat::Jpeg {
+            source_jpeg_quality
+        } else {
+            None
+        },
+    );
 
     let (rw, rh) = render_img.dimensions();
     let sample_pixels = ((rw as f64) * (rh as f64)).max(1.0);
@@ -875,12 +1025,17 @@ pub fn generate_preview(path: &Path, options: &ImageTransformOptions) -> Result<
     } else {
         match target_format {
             ImageFormat::Jpeg => {
-                let (bytes, warn) = encode_single_image(
+                let (bytes, warn) = encode_single_image_with_source_quality(
                     &render_img,
                     ImageFormat::Jpeg,
                     options.quality,
                     options.lossless,
                     options.compress,
+                    if orig_format == ImageFormat::Jpeg {
+                        source_jpeg_quality
+                    } else {
+                        None
+                    },
                 )?;
                 let density = (bytes.len() as f64) / sample_pixels;
                 (density, warn, bytes, "image/jpeg")
@@ -1464,6 +1619,53 @@ mod tests {
         assert_eq!(
             s_off, s92,
             "Expected compress=false JPEG to match Q=92 master cap"
+        );
+    }
+
+    #[test]
+    fn test_estimate_jpeg_quality_and_rotation_avoids_bloat() {
+        let img = make_photo_like_rgb(480, 360);
+        assert_eq!(estimate_jpeg_quality(b"not a jpeg"), None);
+
+        for target_q in [60u8, 75, 82, 88, 95] {
+            let mut encoded = Vec::new();
+            image::codecs::jpeg::JpegEncoder::new_with_quality(
+                &mut Cursor::new(&mut encoded),
+                target_q,
+            )
+            .encode_image(&img)
+            .unwrap();
+            let estimated = estimate_jpeg_quality(&encoded).expect("expected DQT quality");
+            assert!(
+                estimated.abs_diff(target_q) <= 1,
+                "Expected estimated Q ({estimated}) within ±1 of {target_q}"
+            );
+        }
+
+        let mut q75_bytes = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut Cursor::new(&mut q75_bytes), 75)
+            .encode_image(&img)
+            .unwrap();
+        let src_q = estimate_jpeg_quality(&q75_bytes);
+        let decoded = image::load_from_memory(&q75_bytes).unwrap();
+        let opts = ImageTransformOptions {
+            rotation: 180,
+            compress: false,
+            format: OutputFormat::Original,
+            ..Default::default()
+        };
+        let forced_92 = process_image_to_memory(&decoded, ImageFormat::Jpeg, &opts)
+            .unwrap()
+            .0
+            .len();
+        let matched =
+            process_image_to_memory_with_source_quality(&decoded, ImageFormat::Jpeg, &opts, src_q)
+                .unwrap()
+                .0
+                .len();
+        assert!(
+            matched < forced_92,
+            "Expected source-matched Q75 rotation ({matched}) to be smaller than forced Q92 ({forced_92})"
         );
     }
 

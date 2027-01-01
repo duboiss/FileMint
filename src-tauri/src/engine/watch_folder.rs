@@ -238,8 +238,18 @@ fn process_watched_file(path: &Path, rule: &WatchFolderRule) -> Result<(PathBuf,
     } else {
         let img_opts = rule.image_options.clone().unwrap_or_default();
         let (img, orig_format) = image_processor::load_dynamic_image(path)?;
+        let source_jpeg_quality = if orig_format == image::ImageFormat::Jpeg && !img_opts.compress {
+            image_processor::estimate_jpeg_quality_from_path(path)
+        } else {
+            None
+        };
         let (bytes, target_format, _, _, _) =
-            image_processor::process_image_to_memory(&img, orig_format, &img_opts)?;
+            image_processor::process_image_to_memory_with_source_quality(
+                &img,
+                orig_format,
+                &img_opts,
+                source_jpeg_quality,
+            )?;
 
         let target_ext = match target_format {
             image::ImageFormat::Jpeg => "jpg",

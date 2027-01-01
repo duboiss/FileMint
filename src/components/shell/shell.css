@@ -131,6 +131,8 @@
   box-shadow: 0 18px 40px -12px rgb(0 0 0 / .28);
 }
 
+.fm-toast[data-tone='warning'] { --toast-tone: #b45309; }
+.dark .fm-toast[data-tone='warning'] { --toast-tone: #fbbf24; }
 .fm-toast[data-tone='error'] { --toast-tone: #b93638; }
 .dark .fm-toast[data-tone='error'] { --toast-tone: #ff998d; }
 

@@ -66,6 +66,7 @@ export function previewDetails(
     resultSize: resultBytes !== null ? sizeLabel(resultBytes, language) : null,
     change,
     smaller: delta !== null && delta < 0,
+    larger: delta !== null && delta > 0,
     targetSize: targetBytes ? sizeLabel(targetBytes, language).replace(/[.,]0+ /, ' ') : null,
     sourceDimensions: isPdf ? '' : dimensions(
       file.width ?? preview?.original_width, file.height ?? preview?.original_height, language,

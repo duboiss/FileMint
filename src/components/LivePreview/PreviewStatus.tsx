@@ -12,7 +12,7 @@ export function PreviewStatus({ details, controls }: PreviewStatusProps) {
   const t = useFileMintStore((state) => state.t);
   const loading = useFileMintStore((state) => state.previewLoading);
   const { mode, zoom, loupe } = controls;
-  const { sourceSize, resultSize, change, smaller, canCompare } = details;
+  const { sourceSize, resultSize, change, smaller, larger, canCompare } = details;
 
   const modeLabel = {
     split: t.previewComparison,
@@ -40,7 +40,11 @@ export function PreviewStatus({ details, controls }: PreviewStatusProps) {
           <>
             <ArrowRight aria-hidden="true" />
             <b>{resultSize}</b>
-            {change && <strong key={change} className={smaller ? 'is-smaller' : undefined}>{change}</strong>}
+            {change && (
+              <strong key={change} className={smaller ? 'is-smaller' : larger ? 'is-larger' : undefined}>
+                {change}
+              </strong>
+            )}
           </>
         )}
       </div>

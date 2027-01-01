@@ -45,13 +45,19 @@ function completeBatch(
 
   if (type === 'image' && files.length === 1 && summary.failure_count === 0) {
     const item = summary.items[0];
-    const percentage = summary.total_original_bytes > 0 && summary.total_saved_bytes > 0
-      ? ` (-${Math.round(100 * summary.total_saved_bytes / summary.total_original_bytes)}%)` : '';
+    const grew = Boolean(item && item.original_size > 0 && item.final_size > item.original_size);
+    const percentage = item && item.original_size > 0
+      ? grew
+        ? ` (+${Math.round(100 * (item.final_size - item.original_size) / item.original_size)}%)`
+        : summary.total_saved_bytes > 0
+        ? ` (-${Math.round(100 * summary.total_saved_bytes / summary.total_original_bytes)}%)`
+        : ''
+      : '';
     const detail = item
       ? `${formatFileSize(item.original_size, language)} → ${formatFileSize(item.final_size, language)}${percentage}`
       : undefined;
     set(finished);
-    showAppToast(t.batchCompleted, detail, 'success');
+    showAppToast(t.batchCompleted, detail, grew ? 'warning' : 'success');
     return;
   }
 

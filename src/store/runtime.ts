@@ -4,10 +4,13 @@ import type {
   CustomProfile,
   ImageTransformOptions,
   PdfCompressionOptions,
+  PdfCustomProfile,
+  VideoCompressionOptions,
+  VideoProfile,
   WatchFolderRule,
 } from '../types';
 import type { FileMintState } from './types';
-import { isTauriEnv } from './helpers';
+import { isTauriEnv, resolvePdfCompressionOptions } from './helpers';
 
 let stateGetter: (() => FileMintState) | null = null;
 export const registerStoreGetter = (getter: () => FileMintState) => {
@@ -47,8 +50,10 @@ export const syncWatchFoldersToBackend = async (
   store: {
     defaultImagePreset: string;
     customProfiles: CustomProfile[];
+    customPdfProfiles: PdfCustomProfile[];
     imageOptions: ImageTransformOptions;
     pdfOptions: PdfCompressionOptions;
+    ffmpegPath: string;
   }
 ) => {
   if (!isTauriEnv()) return;
@@ -59,10 +64,35 @@ export const syncWatchFoldersToBackend = async (
       store.customProfiles[0];
     const imageOptions =
       r.image_options || (profile ? profile.options : store.imageOptions);
+
+    const pdfProfileId = r.pdf_profile_id || null;
+    const pdfOptions =
+      pdfProfileId === 'off'
+        ? null
+        : pdfProfileId
+          ? resolvePdfCompressionOptions(pdfProfileId, store.customPdfProfiles)
+          : store.pdfOptions;
+
+    const videoProfileId = r.video_profile_id || null;
+    const videoOptions: VideoCompressionOptions | null =
+      videoProfileId && videoProfileId !== 'off'
+        ? r.video_options ?? {
+            output_format: 'mp4_h264',
+            profile: videoProfileId as VideoProfile,
+            max_resolution: 'original',
+            strip_audio: false,
+            strip_metadata: true,
+          }
+        : null;
+
     return {
       ...r,
       image_options: imageOptions,
-      pdf_options: store.pdfOptions,
+      pdf_profile_id: pdfProfileId,
+      pdf_options: pdfOptions,
+      video_profile_id: videoProfileId,
+      video_options: videoOptions,
+      ffmpeg_path: store.ffmpegPath || null,
     };
   });
   try {

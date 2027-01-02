@@ -485,6 +485,10 @@ export interface TranslationDictionary {
   watchFolderProcessedToast: string;
   watchFolderProfileLabel: string;
   watchFolderProfileDefault: string;
+  watchFolderPdfProfileLabel: string;
+  watchFolderVideoProfileLabel: string;
+  watchFolderMediaOff: string;
+  watchFolderVideoFfmpegRequired: string;
   updatesSection: string;
   updateCheckLabel: string;
   updateCheckDesc: string;

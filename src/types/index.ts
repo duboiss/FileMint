@@ -333,7 +333,11 @@ export interface WatchFolderRule {
   delete_source: boolean;
   profile_id?: string | null;
   image_options?: ImageTransformOptions | null;
+  pdf_profile_id?: string | null;
   pdf_options?: PdfCompressionOptions | null;
+  video_profile_id?: string | null;
+  video_options?: VideoCompressionOptions | null;
+  ffmpeg_path?: string | null;
 }
 
 export interface WatchFolderConfig {
@@ -343,7 +347,11 @@ export interface WatchFolderConfig {
   output_path: string | null;
   delete_source: boolean;
   image_options?: ImageTransformOptions | null;
+  pdf_profile_id?: string | null;
   pdf_options?: PdfCompressionOptions | null;
+  video_profile_id?: string | null;
+  video_options?: VideoCompressionOptions | null;
+  ffmpeg_path?: string | null;
   profile_id?: string | null;
 }
 

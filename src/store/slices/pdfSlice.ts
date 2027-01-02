@@ -22,12 +22,14 @@ import {
   MAX_CUSTOM_PROFILES,
   resolveDestinationDir,
   saveCustomPdfProfilesToStorage,
+  saveWatchFoldersToStorage,
 } from '../helpers';
 import {
   isPdfToImageCancelled,
   persistConfigToDisk,
   schedulePreview,
   setPdfToImageCancelled,
+  syncWatchFoldersToBackend,
 } from '../runtime';
 
 export const createPdfSlice = (
@@ -220,14 +222,27 @@ export const createPdfSlice = (
             localStorage.setItem('filemint_tray_pdf_profile', nextTrayPdfProfile);
           } catch {}
         }
+        const hadWatchRef = state.watchFolders.some((r) => r.pdf_profile_id === id);
+        const nextWatchFolders = hadWatchRef
+          ? state.watchFolders.map((r) =>
+              r.pdf_profile_id === id ? { ...r, pdf_profile_id: null } : r,
+            )
+          : state.watchFolders;
+        if (hadWatchRef) {
+          saveWatchFoldersToStorage(nextWatchFolders);
+        }
         return {
           customPdfProfiles: updated,
           activeCustomPdfProfileId:
             state.activeCustomPdfProfileId === id ? null : state.activeCustomPdfProfileId,
           trayPdfProfile: nextTrayPdfProfile,
+          watchFolders: nextWatchFolders,
         };
       });
       persistConfigToDisk();
+      if (isTauriEnv() && get().watchFolders.length > 0) {
+        void syncWatchFoldersToBackend(get().watchFolders, get());
+      }
     },
 
     renameCustomPdfProfile: (id: string, newName: string) => {

@@ -1,6 +1,11 @@
 import { useId } from 'react';
-import { formatResizeSummary, getProfileDisplayName, useFileMintStore } from '../../../store/useFileMintStore';
-import type { WatchFolderRule } from '../../../types';
+import {
+  formatResizeSummary,
+  getPdfProfileDisplayName,
+  getProfileDisplayName,
+  useFileMintStore,
+} from '../../../store/useFileMintStore';
+import type { VideoProfile, WatchFolderRule } from '../../../types';
 import { ChevronDown, FolderOpen, FolderWatch, Trash2, X } from '../../icons';
 
 interface PathFieldProps {
@@ -44,7 +49,9 @@ interface WatchRuleProps {
 export function WatchRule({ rule, index, onBrowse, onRemove }: WatchRuleProps) {
   const t = useFileMintStore((state) => state.t);
   const profiles = useFileMintStore((state) => state.customProfiles);
+  const pdfProfiles = useFileMintStore((state) => state.customPdfProfiles);
   const defaultId = useFileMintStore((state) => state.defaultImagePreset);
+  const ffmpegStatus = useFileMintStore((state) => state.ffmpegStatus);
   const update = (patch: Partial<WatchFolderRule>) => useFileMintStore.getState().updateWatchFolder(rule.id, patch);
   const profileFor = (id?: string | null) => profiles.find((p) => p.id === (id || defaultId)) || profiles[0];
   const fallback = profileFor();
@@ -52,6 +59,10 @@ export function WatchRule({ rule, index, onBrowse, onRemove }: WatchRuleProps) {
   const placeholder = rule.watch_path.split(/[\\/]/).filter(Boolean).pop() || `${t.watchFolderDefaultName} ${index + 1}`;
   const toggleTitle = rule.enabled ? t.watchFolderDisableTooltip : t.watchFolderEnableTooltip;
   const profileId = useId();
+  const pdfProfileId = useId();
+  const videoProfileId = useId();
+  const ffmpegMissing = ffmpegStatus?.available === false;
+  const videoValue = rule.video_profile_id || '';
 
   return (
     <fieldset className="fm-watch-rule">
@@ -95,6 +106,63 @@ export function WatchRule({ rule, index, onBrowse, onRemove }: WatchRuleProps) {
             {profiles.map((p) => <option key={p.id} value={p.id}>{getProfileDisplayName(p, t)}</option>)}
           </select>
           <ChevronDown size={16} className="pointer-events-none absolute right-3 text-(--fm-sub)" />
+        </div>
+      </div>
+      <div className="fm-watch-paths">
+        <div className="min-w-0">
+          <label htmlFor={pdfProfileId}>{t.watchFolderPdfProfileLabel}</label>
+          <div className="fm-watch-field">
+            <select id={pdfProfileId} value={rule.pdf_profile_id || ''} onChange={(event) => {
+              const id = event.target.value || null;
+              update({ pdf_profile_id: id });
+            }}>
+              <option value="">{t.watchFolderProfileDefault}</option>
+              {pdfProfiles.map((p) => (
+                <option key={p.id} value={p.id}>{getPdfProfileDisplayName(p, t)}</option>
+              ))}
+              <option value="off">{t.watchFolderMediaOff}</option>
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 text-(--fm-sub)" />
+          </div>
+        </div>
+        <div className="min-w-0">
+          <label htmlFor={videoProfileId}>{t.watchFolderVideoProfileLabel}</label>
+          <div className={`fm-watch-field ${ffmpegMissing && !videoValue ? 'opacity-60' : ''}`}>
+            <select
+              id={videoProfileId}
+              disabled={ffmpegMissing && !videoValue}
+              value={videoValue}
+              onChange={(event) => {
+                const raw = event.target.value;
+                if (!raw) {
+                  update({ video_profile_id: null, video_options: null });
+                  return;
+                }
+                const profile = raw as VideoProfile;
+                update({
+                  video_profile_id: profile,
+                  video_options: {
+                    output_format: 'mp4_h264',
+                    profile,
+                    max_resolution: 'original',
+                    strip_audio: false,
+                    strip_metadata: true,
+                  },
+                });
+              }}
+            >
+              <option value="">{t.watchFolderMediaOff}</option>
+              <option value="high">{t.videoProfileHigh}</option>
+              <option value="balanced">{t.videoProfileBalanced}</option>
+              <option value="compact">{t.videoProfileCompact}</option>
+            </select>
+            <ChevronDown size={16} className="pointer-events-none absolute right-3 text-(--fm-sub)" />
+          </div>
+          {ffmpegMissing && (
+            <p className="mt-1 text-[11px] font-normal text-amber-700 dark:text-amber-300">
+              {t.watchFolderVideoFfmpegRequired}
+            </p>
+          )}
         </div>
       </div>
       <label className="fm-watch-delete" title={t.watchFolderDeleteSourceDesc}>

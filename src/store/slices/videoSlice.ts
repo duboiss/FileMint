@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { FfmpegStatus, VideoCompressionOptions } from '../../types';
 import type { StoreGet, StoreSet } from '../types';
 import { isTauriEnv } from '../helpers';
-import { persistConfigToDisk } from '../runtime';
+import { persistConfigToDisk, syncWatchFoldersToBackend } from '../runtime';
 
 const FFMPEG_PATH_STORAGE_KEY = 'filemint_ffmpeg_path';
 
@@ -48,6 +48,9 @@ export const createVideoSlice = (set: StoreSet, get: StoreGet) => ({
     set({ ffmpegPath: trimmed });
     persistConfigToDisk();
     await get().checkFfmpegAvailability(trimmed || undefined);
+    if (get().watchFolders.length > 0 && isTauriEnv()) {
+      await syncWatchFoldersToBackend(get().watchFolders, get());
+    }
   },
 
   checkFfmpegAvailability: async (customPath?: string) => {

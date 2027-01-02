@@ -121,6 +121,64 @@ describe('SettingsModal UI flows', () => {
     expect(screen.getByText(t.watchFolderEmpty)).not.toBeVisible();
   });
 
+  it('configures PDF and video profiles per watched folder rule and disables video when FFmpeg is missing', () => {
+    const t = translations.fr;
+    const rule = {
+      id: 'watch_1',
+      name: 'Exports',
+      enabled: true,
+      watch_path: 'C:\\Drop',
+      output_path: null,
+      delete_source: false,
+      profile_id: null,
+      pdf_profile_id: null,
+      video_profile_id: null,
+    };
+    useFileMintStore.setState({
+      settingsOpen: true,
+      watchFolders: [rule],
+      ffmpegStatus: {
+        available: false,
+        ffmpeg_path: null,
+        ffprobe_path: null,
+        version: null,
+        source: null,
+        encoders: [],
+      },
+    });
+    const { rerender } = render(<SettingsModal initialSection="watch" />);
+
+    const videoSelect = screen.getByLabelText(t.watchFolderVideoProfileLabel);
+    expect(videoSelect).toBeDisabled();
+    expect(screen.getByText(t.watchFolderVideoFfmpegRequired)).toBeVisible();
+
+    const pdfSelect = screen.getByLabelText(t.watchFolderPdfProfileLabel);
+    fireEvent.change(pdfSelect, { target: { value: 'off' } });
+    expect(useFileMintStore.getState().watchFolders[0]?.pdf_profile_id).toBe('off');
+
+    useFileMintStore.setState({
+      ffmpegStatus: {
+        available: true,
+        ffmpeg_path: '/usr/bin/ffmpeg',
+        ffprobe_path: '/usr/bin/ffprobe',
+        version: '7.0',
+        source: 'path',
+        encoders: ['libx264'],
+      },
+    });
+    rerender(<SettingsModal initialSection="watch" />);
+    expect(screen.getByLabelText(t.watchFolderVideoProfileLabel)).not.toBeDisabled();
+    fireEvent.change(screen.getByLabelText(t.watchFolderVideoProfileLabel), {
+      target: { value: 'balanced' },
+    });
+    const updated = useFileMintStore.getState().watchFolders[0];
+    expect(updated?.video_profile_id).toBe('balanced');
+    expect(updated?.video_options).toMatchObject({
+      output_format: 'mp4_h264',
+      profile: 'balanced',
+    });
+  });
+
   it('updates default watermark text and allows clearing it without snapping back', () => {
     localStorage.removeItem('filemint_default_watermark_text');
     useFileMintStore.setState({

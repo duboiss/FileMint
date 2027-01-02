@@ -10,13 +10,13 @@ interface ExportAction {
 }
 
 export function isPdfCompressionImpossible(
-  state: Pick<FileMintState, 'files' | 'activePreviewIndex' | 'pdfToolMode' | 'pdfOptions' | 'preview' | 'previewLoading'>,
+  state: Pick<FileMintState, 'files' | 'activePreviewIndex' | 'pdfToolMode' | 'pdfOptions' | 'preview'>,
 ): boolean {
   const active = state.files[state.activePreviewIndex];
   if (!active || active.fileType !== 'pdf' || state.pdfToolMode !== 'compress') return false;
   if (!state.pdfOptions.optimize_structure && !state.pdfOptions.recompress_images) return true;
   const pdfCount = state.files.filter((file) => file.fileType === 'pdf').length;
-  if (pdfCount !== 1 || state.previewLoading || !state.preview) return false;
+  if (pdfCount !== 1 || !state.preview) return false;
   return (
     state.preview.original_bytes === active.sizeBytes &&
     state.preview.estimated_bytes >= state.preview.original_bytes

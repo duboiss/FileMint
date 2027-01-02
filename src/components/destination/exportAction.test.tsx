@@ -200,6 +200,11 @@ describe('Studio export', () => {
       },
     };
     expect(exportAction(state)).toMatchObject({ enabled: false, disabledReason: t.pdfAlreadyOptimal });
+    // Stay disabled while re-checking the same already-optimal PDF to prevent an enabled flash.
+    expect(exportAction({ ...state, previewLoading: true })).toMatchObject({
+      enabled: false,
+      disabledReason: t.pdfAlreadyOptimal,
+    });
     // Multi-PDF batches remain enabled because other PDFs may still compress.
     expect(exportAction({ ...state, files: [demoPdf, { ...demoPdf, path: '/other.pdf', name: 'other.pdf' }] }).enabled).toBe(true);
     // Single PDF remains enabled when preview indicates savings.

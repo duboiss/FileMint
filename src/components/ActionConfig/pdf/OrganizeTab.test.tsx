@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
+import { invoke } from '@tauri-apps/api/core';
 
 vi.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: { workerSrc: '' },
@@ -14,6 +15,10 @@ vi.mock('pdfjs-dist/build/pdf.worker.mjs?url', () => ({
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(),
+}));
+
+vi.mock('@tauri-apps/plugin-dialog', () => ({
+  open: vi.fn(),
 }));
 
 import { OrganizeTab } from './OrganizeTab';
@@ -44,6 +49,8 @@ describe('OrganizeTab UI & store flows', () => {
 
   afterEach(() => {
     cleanup();
+    delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+    vi.mocked(invoke).mockReset();
   });
 
   it('tracks kept/deleted counters and resets page operations', () => {
@@ -87,5 +94,60 @@ describe('OrganizeTab UI & store flows', () => {
     expect(useFileMintStore.getState().batchSummary?.items[0]?.file_name).toBe(
       'dossier_organise.pdf'
     );
+  });
+
+  it('inserts external PDF pages, forwards source_path on save, and clears them on reset', async () => {
+    const store = useFileMintStore.getState();
+    store.insertPdfOrganizePages('/tmp/annexe.pdf', 'annexe.pdf', 2);
+    // Move inserted page 1 of annexe.pdf (index 3) between page 1 and page 2 of dossier.pdf
+    store.movePdfOrganizePage(3, 1);
+
+    const pages = useFileMintStore.getState().pdfOrganizePages;
+    expect(pages).toHaveLength(5);
+    expect(pages[1]).toMatchObject({
+      page_number: 1,
+      source_path: '/tmp/annexe.pdf',
+      source_name: 'annexe.pdf',
+    });
+
+    (window as { __TAURI_INTERNALS__?: { ipc: () => void } }).__TAURI_INTERNALS__ = {
+      ipc: () => {},
+    };
+    vi.mocked(invoke).mockResolvedValueOnce({
+      output_path: '/tmp/dossier_organise.pdf',
+      file_name: 'dossier_organise.pdf',
+      size_bytes: 350_000,
+    });
+
+    const ok = await useFileMintStore.getState().executePdfOrganize();
+    expect(ok).toBe(true);
+    expect(invoke).toHaveBeenCalledWith(
+      'organize_pdf_pages',
+      expect.objectContaining({
+        inputPath: '/tmp/dossier.pdf',
+        operations: [
+          { page_number: 1, rotation_delta: 0 },
+          { page_number: 1, rotation_delta: 0, source_path: '/tmp/annexe.pdf' },
+          { page_number: 2, rotation_delta: 0 },
+          { page_number: 3, rotation_delta: 0 },
+          { page_number: 2, rotation_delta: 0, source_path: '/tmp/annexe.pdf' },
+        ],
+      })
+    );
+
+    render(<OrganizeTab />);
+    expect(screen.getByRole('button', { name: new RegExp(translations.fr.pdfOrganizeInsertPdf) })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(translations.fr.pdfOrganizeReset) }));
+    const reset = useFileMintStore.getState().pdfOrganizePages;
+    expect(reset).toHaveLength(3);
+    expect(reset.every((p) => !p.source_path)).toBe(true);
+  });
+
+  it('inserts demo pages when clicking Insert PDF outside Tauri', () => {
+    render(<OrganizeTab />);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(translations.fr.pdfOrganizeInsertPdf) }));
+    const pages = useFileMintStore.getState().pdfOrganizePages;
+    expect(pages).toHaveLength(5);
+    expect(pages[3]).toMatchObject({ source_name: 'annexe.pdf', page_number: 1 });
   });
 });

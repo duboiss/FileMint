@@ -73,7 +73,7 @@ export function usePdfThumbnails(file: FileItem, mode: 'select' | 'organize') {
         const state = useFileMintStore.getState();
         const total = document?.numPages ?? Math.max(1, state.activePdfTotalPages || 3);
         state.setActivePdfTotalPages(total);
-        if (organize && state.pdfOrganizePages.length !== total) {
+        if (organize && state.pdfOrganizePages.length === 0) {
           state.initPdfOrganizePages(total);
         } else if (!organize && document && state.activePdfTotalPages === 0) {
           state.selectAllPdfPages();

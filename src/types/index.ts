@@ -192,6 +192,10 @@ export interface PdfOrganizePageItem {
   rotation_delta: number;
   /** Soft-deleted flag so users can undo deletions before saving. */
   deleted: boolean;
+  /** Optional path of an inserted external PDF; undefined means the active PDF. */
+  source_path?: string;
+  /** Short filename displayed for pages inserted from another PDF. */
+  source_name?: string;
 }
 
 export interface PdfMetadataField {

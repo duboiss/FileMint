@@ -1,13 +1,14 @@
-import { RotateCcw } from '../../icons';
+import { FilePlus2, RotateCcw } from '../../icons';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { SafetyNote, ToolIntro } from '../Controls';
+import { insertPdfIntoOrganize } from './insertOrganizePdf';
 
 export function OrganizeTab() {
   const { pdfOrganizePages, resetPdfOrganizePages, t } = useFileMintStore();
   const kept = pdfOrganizePages.filter((page) => !page.deleted).length;
   const deleted = pdfOrganizePages.length - kept;
   const changed = deleted > 0 || pdfOrganizePages.some((page, index) =>
-    page.page_number !== index + 1 || page.rotation_delta !== 0
+    page.page_number !== index + 1 || page.rotation_delta !== 0 || Boolean(page.source_path)
   );
 
   return (
@@ -25,6 +26,10 @@ export function OrganizeTab() {
           </dd>
         </div>
       </dl>
+      <button type="button" onClick={() => void insertPdfIntoOrganize()} className="fm-option flex w-full items-center justify-center gap-2">
+        <FilePlus2 size={15} aria-hidden="true" />
+        {t.pdfOrganizeInsertPdf}
+      </button>
       <p className="fm-note">{t.pdfOrganizeHelpText}</p>
       {changed && (
         <button type="button" onClick={resetPdfOrganizePages} className="fm-option flex w-full items-center justify-center gap-2">

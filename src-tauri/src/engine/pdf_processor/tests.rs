@@ -1079,10 +1079,12 @@ fn test_organize_pdf_pages_reorder_rotate_and_delete() {
         PdfPageOperation {
             page_number: 3,
             rotation_delta: 90,
+            source_path: None,
         },
         PdfPageOperation {
             page_number: 1,
             rotation_delta: -90,
+            source_path: None,
         },
     ];
     let res = organize_pdf_pages(&src_pdf, &ops, &dest).unwrap();
@@ -1379,10 +1381,12 @@ fn test_organize_pdf_pages_full_rotation_wraps_and_duplicates() {
         PdfPageOperation {
             page_number: 1,
             rotation_delta: 360,
+            source_path: None,
         },
         PdfPageOperation {
             page_number: 1,
             rotation_delta: 180,
+            source_path: None,
         },
     ];
     let res = organize_pdf_pages(&src_pdf, &ops, &dest).unwrap();
@@ -1396,6 +1400,118 @@ fn test_organize_pdf_pages_full_rotation_wraps_and_duplicates() {
         "360° rotation should normalize to omitted /Rotate"
     );
     assert_eq!(p2.get(b"Rotate").unwrap().as_i64().unwrap(), 180);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_organize_pdf_pages_inserts_external_pdf_pages() {
+    let unique_id = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!("filemint_pdf_org_ext_{}", unique_id));
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let make_pdf = |name: &str, labels: &[&str]| {
+        let mut doc = Document::with_version("1.5");
+        let pages_id = doc.new_object_id();
+        let mut kids = Vec::new();
+        for label in labels {
+            let content_id = doc.add_object(Stream::new(
+                dictionary! {},
+                format!("BT /F1 12 Tf ({}) Tj ET", label).into_bytes(),
+            ));
+            let page_id = doc.add_object(dictionary! {
+                "Type" => "Page",
+                "Parent" => pages_id,
+                "MediaBox" => vec![0.into(), 0.into(), 595.into(), 842.into()],
+                "Contents" => content_id,
+            });
+            kids.push(page_id.into());
+        }
+        let pages_dict = dictionary! {
+            "Type" => "Pages",
+            "Kids" => kids,
+            "Count" => labels.len() as i64,
+        };
+        doc.objects.insert(pages_id, Object::Dictionary(pages_dict));
+        let catalog_id = doc.add_object(dictionary! {
+            "Type" => "Catalog",
+            "Pages" => pages_id,
+        });
+        doc.trailer.set("Root", catalog_id);
+        let path = dir.join(name);
+        doc.save(&path).unwrap();
+        path
+    };
+
+    let primary_pdf = make_pdf("contrat.pdf", &["MAIN_1", "MAIN_2"]);
+    let annex_pdf = make_pdf("annexe.pdf", &["ANNEX_1", "ANNEX_2"]);
+
+    let dest = crate::engine::file_manager::DestinationConfig {
+        mode: crate::engine::file_manager::DestinationMode::Custom(
+            dir.to_string_lossy().to_string(),
+        ),
+        custom_suffix: None,
+        naming_pattern: None,
+        overwrite_existing: false,
+        subfolder_name: None,
+    };
+
+    let annex_str = annex_pdf.to_string_lossy().to_string();
+    let ops = vec![
+        PdfPageOperation {
+            page_number: 1,
+            rotation_delta: 0,
+            source_path: None,
+        },
+        PdfPageOperation {
+            page_number: 2,
+            rotation_delta: 90,
+            source_path: Some(annex_str.clone()),
+        },
+        PdfPageOperation {
+            page_number: 2,
+            rotation_delta: 0,
+            source_path: None,
+        },
+    ];
+
+    let res = organize_pdf_pages(&primary_pdf, &ops, &dest).unwrap();
+    assert_eq!(res.file_name, "contrat_organise.pdf");
+
+    let out_doc = Document::load(&res.output_path).unwrap();
+    let pages = out_doc.get_pages();
+    assert_eq!(pages.len(), 3);
+    assert!(
+        String::from_utf8_lossy(&out_doc.get_page_content(*pages.get(&1).unwrap()))
+            .contains("MAIN_1")
+    );
+    let p2_id = *pages.get(&2).unwrap();
+    assert!(String::from_utf8_lossy(&out_doc.get_page_content(p2_id)).contains("ANNEX_2"));
+    assert_eq!(
+        out_doc
+            .get_dictionary(p2_id)
+            .unwrap()
+            .get(b"Rotate")
+            .unwrap()
+            .as_i64()
+            .unwrap(),
+        90
+    );
+    assert!(
+        String::from_utf8_lossy(&out_doc.get_page_content(*pages.get(&3).unwrap()))
+            .contains("MAIN_2")
+    );
+
+    // Invalid page number on external PDF must fail cleanly
+    let bad_ops = vec![PdfPageOperation {
+        page_number: 99,
+        rotation_delta: 0,
+        source_path: Some(annex_str),
+    }];
+    assert!(organize_pdf_pages(&primary_pdf, &bad_ops, &dest).is_err());
 
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -27,7 +27,7 @@ export function PdfConfigPanel() {
       !pdfOptions.optimize_structure || !pdfOptions.recompress_images,
     split: pdfSplitAction === 'separate_pdfs' || partialPages,
     organize: pdfOrganizePages.some((page, index) =>
-      page.deleted || page.rotation_delta !== 0 || page.page_number !== index + 1
+      page.deleted || page.rotation_delta !== 0 || page.page_number !== index + 1 || Boolean(page.source_path)
     ),
     to_image: partialPages,
     watermark: !!watermarkOptions.text.trim() && watermarkOptions.text.trim() !== defaultWatermarkText.trim(),

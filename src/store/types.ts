@@ -207,6 +207,7 @@ export interface FileMintState {
   executePdfMetadataStrip: () => Promise<boolean>;
   pdfOrganizePages: PdfOrganizePageItem[];
   initPdfOrganizePages: (totalPages: number) => void;
+  insertPdfOrganizePages: (sourcePath: string, sourceName: string, pageCount: number) => void;
   resetPdfOrganizePages: () => void;
   rotatePdfOrganizePage: (id: string, deltaDeg: number) => void;
   toggleDeletePdfOrganizePage: (id: string) => void;

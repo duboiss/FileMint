@@ -2,7 +2,7 @@ use anyhow::{anyhow, Result};
 use lopdf::{dictionary, Document, Object, ObjectId};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::{load_pdf_document, resolve_pdf_image_target_dir, PdfPageImageResult};
 
@@ -12,6 +12,15 @@ pub struct PdfPageOperation {
     pub page_number: u32,
     /// Relative rotation to apply in degrees (multiples of 90, e.g. 0, 90, 180, 270, -90).
     pub rotation_delta: i32,
+    /// Optional external source PDF path; `None` uses the primary `input_path`.
+    #[serde(default)]
+    pub source_path: Option<String>,
+}
+
+struct LoadedSource {
+    doc: Document,
+    pages: BTreeMap<u32, ObjectId>,
+    id_map: HashMap<ObjectId, ObjectId>,
 }
 
 fn normalize_rotation(deg: i32) -> i32 {
@@ -131,9 +140,34 @@ fn clone_object_graph(
     Some(placeholder_id)
 }
 
+fn load_source_document(path: &Path) -> Result<LoadedSource> {
+    let mut doc = load_pdf_document(path)?;
+    if doc.is_encrypted() {
+        doc.decrypt("").map_err(|_| {
+            anyhow!(
+                "Ce document PDF est protégé par mot de passe : {}",
+                path.file_name().and_then(|n| n.to_str()).unwrap_or("PDF")
+            )
+        })?;
+    }
+    let pages: BTreeMap<u32, ObjectId> = doc.get_pages();
+    if pages.is_empty() {
+        return Err(anyhow!(
+            "Ce document PDF ne contient aucune page : {}",
+            path.file_name().and_then(|n| n.to_str()).unwrap_or("PDF")
+        ));
+    }
+    Ok(LoadedSource {
+        doc,
+        pages,
+        id_map: HashMap::new(),
+    })
+}
+
 /// Builds a new PDF containing the requested pages in the requested order with
 /// each page's rotation adjusted by `rotation_delta` (degrees). Supports
-/// reordering, deleting (omission), duplicating, and rotating pages 100% locally.
+/// reordering, deleting (omission), duplicating, rotating, and inserting pages
+/// from external PDFs 100% locally.
 pub fn organize_pdf_pages(
     input_path: &Path,
     operations: &[PdfPageOperation],
@@ -145,39 +179,40 @@ pub fn organize_pdf_pages(
         ));
     }
 
-    let mut src_doc = load_pdf_document(input_path)?;
-    if src_doc.is_encrypted() {
-        src_doc
-            .decrypt("")
-            .map_err(|_| anyhow!("Ce document PDF est protégé par mot de passe"))?;
-    }
-
-    let src_pages: BTreeMap<u32, ObjectId> = src_doc.get_pages();
-    if src_pages.is_empty() {
-        return Err(anyhow!("Ce document PDF ne contient aucune page"));
-    }
-
-    for op in operations {
-        if !src_pages.contains_key(&op.page_number) {
-            return Err(anyhow!(
-                "Numéro de page invalide : {} (le document contient {} page(s))",
-                op.page_number,
-                src_pages.len()
-            ));
-        }
-    }
-
+    let primary_key =
+        std::fs::canonicalize(input_path).unwrap_or_else(|_| input_path.to_path_buf());
+    let mut sources: HashMap<PathBuf, LoadedSource> = HashMap::new();
     let mut out_doc = Document::with_version("1.5");
     let pages_id = out_doc.new_object_id();
-    let mut id_map: HashMap<ObjectId, ObjectId> = HashMap::new();
     let mut kids: Vec<Object> = Vec::with_capacity(operations.len());
 
     for op in operations {
-        let orig_page_id = *src_pages
-            .get(&op.page_number)
-            .ok_or_else(|| anyhow!("Page {} introuvable", op.page_number))?;
+        let src_path = match op.source_path.as_deref() {
+            Some(p) if !p.is_empty() => PathBuf::from(p),
+            _ => input_path.to_path_buf(),
+        };
+        let src_key = if op.source_path.as_deref().is_none_or(str::is_empty) {
+            primary_key.clone()
+        } else {
+            std::fs::canonicalize(&src_path).unwrap_or_else(|_| src_path.clone())
+        };
 
-        let mut page_dict = src_doc.get_dictionary(orig_page_id)?.clone();
+        if !sources.contains_key(&src_key) {
+            sources.insert(src_key.clone(), load_source_document(&src_path)?);
+        }
+        let source = sources
+            .get_mut(&src_key)
+            .ok_or_else(|| anyhow!("Impossible de charger le document source"))?;
+
+        let orig_page_id = *source.pages.get(&op.page_number).ok_or_else(|| {
+            anyhow!(
+                "Numéro de page invalide : {} (le document contient {} page(s))",
+                op.page_number,
+                source.pages.len()
+            )
+        })?;
+
+        let mut page_dict = source.doc.get_dictionary(orig_page_id)?.clone();
 
         // Preserve inherited attributes from parent /Pages nodes before detaching from source tree
         for key in [
@@ -187,7 +222,7 @@ pub fn organize_pdf_pages(
             b"Rotate".as_slice(),
         ] {
             if page_dict.get(key).is_err() {
-                if let Some(inherited) = get_inherited_attr(&src_doc, orig_page_id, key) {
+                if let Some(inherited) = get_inherited_attr(&source.doc, orig_page_id, key) {
                     page_dict.set(key.to_vec(), inherited);
                 }
             }
@@ -206,8 +241,8 @@ pub fn organize_pdf_pages(
             page_dict.set("Rotate", Object::Integer(new_rotate as i64));
         }
 
-        // Clone all referenced objects (contents, fonts, images, annotations, etc.)
-        // Note: duplicating the same source page creates a fresh page dict pointing to shared cloned resources.
+        // Clone all referenced objects using a per-source id_map so colliding ObjectIds
+        // from different PDFs never overwrite each other while resources within one PDF stay shared.
         let mut refs = Vec::new();
         for (k, v) in page_dict.iter() {
             if k != b"Parent" {
@@ -215,11 +250,11 @@ pub fn organize_pdf_pages(
             }
         }
         for r in refs {
-            clone_object_graph(&src_doc, &mut out_doc, r, &mut id_map);
+            clone_object_graph(&source.doc, &mut out_doc, r, &mut source.id_map);
         }
         for (k, v) in page_dict.iter_mut() {
             if k != b"Parent" {
-                remap_refs(v, &id_map);
+                remap_refs(v, &source.id_map);
             }
         }
         page_dict.set("Parent", Object::Reference(pages_id));

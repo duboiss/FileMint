@@ -10,6 +10,8 @@ import type {
 import type { StoreGet, StoreSet } from '../types';
 import { isTauriEnv } from '../helpers';
 
+let insertedOrganizeSeq = 0;
+
 export const createInitialOrganizePages = (totalPages: number): PdfOrganizePageItem[] =>
   Array.from({ length: Math.max(0, totalPages) }, (_, idx) => ({
     id: `page-${idx + 1}`,
@@ -53,6 +55,21 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
   pdfOrganizePages: [] as PdfOrganizePageItem[],
   initPdfOrganizePages: (totalPages: number) => {
     set({ pdfOrganizePages: createInitialOrganizePages(totalPages) });
+  },
+  insertPdfOrganizePages: (sourcePath: string, sourceName: string, pageCount: number) => {
+    if (pageCount <= 0) return;
+    set((state) => {
+      const batch = ++insertedOrganizeSeq;
+      const added: PdfOrganizePageItem[] = Array.from({ length: pageCount }, (_, idx) => ({
+        id: `ext-${batch}-${idx + 1}`,
+        page_number: idx + 1,
+        rotation_delta: 0,
+        deleted: false,
+        source_path: sourcePath,
+        source_name: sourceName,
+      }));
+      return { pdfOrganizePages: [...state.pdfOrganizePages, ...added] };
+    });
   },
   resetPdfOrganizePages: () => {
     const { activePdfTotalPages } = get();
@@ -152,6 +169,7 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
         operations: kept.map((p) => ({
           page_number: p.page_number,
           rotation_delta: p.rotation_delta,
+          ...(p.source_path ? { source_path: p.source_path } : {}),
         })),
         destination: destinationConfig,
       });

@@ -643,6 +643,8 @@ export interface TranslationDictionary {
   pdfOrganizeSafetyNote: string;
   pdfOrganizeResultSubtitle: string;
   pdfOrganizeHelpText: string;
+  pdfOrganizeInsertPdf: string;
+  pdfOrganizeEncryptedInsertError: string;
 
   // PDF Metadata Cleanup
   tabPdfMetadata: string;

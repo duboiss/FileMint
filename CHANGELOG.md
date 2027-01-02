@@ -4,6 +4,30 @@ All notable changes to FileMint are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.11.0](https://github.com/duboiss/FileMint/compare/v1.10.0...v1.11.0) - 2027-01-02
+
+### Added
+
+- [feat(pdf): add live custom output file name across all PDF tabs](https://github.com/duboiss/FileMint/commit/817cee68c0dc2d66328f3e91fbe68160c627333f)
+- [feat(watch): support video and per-rule PDF profiles with safe background encoding](https://github.com/duboiss/FileMint/commit/11c2ade59d436094b721a9a6cf470d5058e72f64)
+- [feat(pdf): add insert-PDF plus card at the end of Pages grid](https://github.com/duboiss/FileMint/commit/0dc67607be57188e51b3ec6cd34ab54efaa30043)
+- [feat(pdf): allow inserting pages from external PDFs in Pages organizer](https://github.com/duboiss/FileMint/commit/c7bd9421f83c92d453d03589b9d6830af01ef0ff)
+- [feat(watermark): add plain-language helper text for PDF DPI choices](https://github.com/duboiss/FileMint/commit/3fafb5b9e1b100bb910e32fdabde90461c26a6a7)
+- [feat(pdf): hide Protect/Unlock selector when encryption state is detected](https://github.com/duboiss/FileMint/commit/839739f4862fea41eacac0c87ebb7c3d0cc15a01)
+- [feat(tray): add bounded recent files history with open-folder actions](https://github.com/duboiss/FileMint/commit/ca6cbdd9e3f8d46b0685faa6e52ca7982a5d1ed3)
+
+### Fixed
+
+- [fix(pdf): decode PDFDocEncoding and UTF-8 BOM metadata text strings](https://github.com/duboiss/FileMint/commit/e04ab19ca081dc78afb2c52607f443e8315db8b4)
+- [fix(pdf): localize metadata field labels and prevent mid-word wrapping](https://github.com/duboiss/FileMint/commit/da828ce289adb55193f7c64d42268aa9d3f0b7d5)
+- [fix(pdf): keep export disabled while rechecking an already-optimal PDF](https://github.com/duboiss/FileMint/commit/2c774d7bbb4cf83da153e110168471b87521d3f3)
+
+### Changed
+
+- [docs: add video compression screenshot and update READMEs for v1.10.0](https://github.com/duboiss/FileMint/commit/33dd506ab595449afd626cddbdaa47a6e5b45c02)
+- [chore(pdf): remove redundant insert-PDF button from Pages sidebar](https://github.com/duboiss/FileMint/commit/18cb3f558b09b94117cc25022206a65d4bd9cb61)
+- [chore(i18n): mention adding pages in PDF Pages subtitle](https://github.com/duboiss/FileMint/commit/a30f62ebce661325ed214eaf938d61c0fd480650)
+
 ## [1.10.0](https://github.com/duboiss/FileMint/compare/v1.9.0...v1.10.0) - 2027-01-01
 
 ### Added

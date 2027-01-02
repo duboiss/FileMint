@@ -19,23 +19,30 @@ export function SecurityTab() {
   const activeFileType = activeFile?.fileType;
   const [showPassword, setShowPassword] = useState(false);
   const [detectedEncrypted, setDetectedEncrypted] = useState<boolean | null>(null);
+  const [checkingEncrypted, setCheckingEncrypted] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setDetectedEncrypted(null);
+    setCheckingEncrypted(false);
 
     if (!activeFilePath || activeFileType !== 'pdf' || !isTauriEnv()) return;
 
+    setCheckingEncrypted(true);
     invoke<boolean>('check_pdf_encrypted', { path: activeFilePath })
       .then((encrypted) => {
         if (cancelled) return;
         setDetectedEncrypted(encrypted);
+        setCheckingEncrypted(false);
         setPdfSecurityOptions({
           action: encrypted ? 'unlock' : 'protect',
         });
       })
       .catch(() => {
-        if (!cancelled) setDetectedEncrypted(null);
+        if (!cancelled) {
+          setDetectedEncrypted(null);
+          setCheckingEncrypted(false);
+        }
       });
 
     return () => {
@@ -43,7 +50,13 @@ export function SecurityTab() {
     };
   }, [activeFilePath, activeFileType, setPdfSecurityOptions]);
 
-  const isProtect = pdfSecurityOptions.action === 'protect';
+  const effectiveAction =
+    detectedEncrypted === null
+      ? pdfSecurityOptions.action
+      : detectedEncrypted
+        ? 'unlock'
+        : 'protect';
+  const isProtect = effectiveAction === 'protect';
   const passwordsMismatch =
     isProtect &&
     pdfSecurityOptions.confirmPassword.length > 0 &&
@@ -52,21 +65,22 @@ export function SecurityTab() {
   return (
     <div className="space-y-3.5">
       <ToolIntro title={t.pdfSecurityTitle} description={t.pdfSecuritySubtitle} />
-      {detectedEncrypted !== null && (
-        <p className="fm-note flex items-center gap-2">
-          {detectedEncrypted ? <Lock size={15} aria-hidden="true" /> : <Unlock size={15} aria-hidden="true" />}
-          {detectedEncrypted ? t.pdfSecurityDetectedEncrypted : t.pdfSecurityDetectedUnencrypted}
+      {detectedEncrypted !== null ? (
+        <p className="fm-note flex items-center gap-2 rounded-lg bg-(--fm-field) px-2.5 py-2">
+          {detectedEncrypted ? <Lock size={15} className="shrink-0" aria-hidden="true" /> : <Unlock size={15} className="shrink-0" aria-hidden="true" />}
+          <span>{detectedEncrypted ? t.pdfSecurityDetectedEncrypted : t.pdfSecurityDetectedUnencrypted}</span>
         </p>
+      ) : !checkingEncrypted && (
+        <Segments
+          label={t.pdfSecurityTitle}
+          value={pdfSecurityOptions.action}
+          onChange={(action) => setPdfSecurityOptions({ action })}
+          options={[
+            { value: 'protect', label: t.pdfSecurityProtectAction },
+            { value: 'unlock', label: t.pdfSecurityUnlockAction },
+          ]}
+        />
       )}
-      <Segments
-        label={t.pdfSecurityTitle}
-        value={pdfSecurityOptions.action}
-        onChange={(action) => setPdfSecurityOptions({ action })}
-        options={[
-          { value: 'protect', label: t.pdfSecurityProtectAction },
-          { value: 'unlock', label: t.pdfSecurityUnlockAction },
-        ]}
-      />
 
       <div className="space-y-1.5">
         <label htmlFor="pdf-security-password" className="fm-label">{t.pdfSecurityPasswordLabel}</label>

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
+import { invoke } from '@tauri-apps/api/core';
 
 vi.mock('pdfjs-dist', () => ({
   GlobalWorkerOptions: { workerSrc: '' },
@@ -17,6 +18,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 }));
 
 import { MetadataTab } from './MetadataTab';
+import { SecurityTab } from './SecurityTab';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { translations } from '../../../i18n/translations';
 
@@ -57,6 +59,8 @@ describe('SecurityTab (password & metadata) UI & store flows', () => {
 
   afterEach(() => {
     cleanup();
+    delete (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__;
+    vi.mocked(invoke).mockReset();
   });
 
   it('rejects empty password and mismatched confirmation in executePdfSecurity', async () => {
@@ -123,5 +127,45 @@ describe('SecurityTab (password & metadata) UI & store flows', () => {
     expect(useFileMintStore.getState().batchSummary?.items[0]?.file_name).toBe(
       'contrat_nettoye.pdf'
     );
+  });
+
+  it('hides the Protect/Unlock selector once PDF encryption state is detected', async () => {
+    (window as { __TAURI_INTERNALS__?: { ipc: () => void } }).__TAURI_INTERNALS__ = {
+      ipc: () => {},
+    };
+
+    vi.mocked(invoke).mockResolvedValueOnce(false);
+    const { unmount } = render(<SecurityTab />);
+    await waitFor(() => {
+      expect(screen.getByText(translations.fr.pdfSecurityDetectedUnencrypted)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: translations.fr.pdfSecurityProtectAction })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: translations.fr.pdfSecurityUnlockAction })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(translations.fr.pdfSecurityConfirmLabel)).toBeInTheDocument();
+    expect(useFileMintStore.getState().pdfSecurityOptions.action).toBe('protect');
+    unmount();
+
+    vi.mocked(invoke).mockResolvedValueOnce(true);
+    render(<SecurityTab />);
+    await waitFor(() => {
+      expect(screen.getByText(translations.fr.pdfSecurityDetectedEncrypted)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: translations.fr.pdfSecurityProtectAction })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: translations.fr.pdfSecurityUnlockAction })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(translations.fr.pdfSecurityConfirmLabel)).not.toBeInTheDocument();
+    expect(useFileMintStore.getState().pdfSecurityOptions.action).toBe('unlock');
+  });
+
+  it('keeps the Protect/Unlock selector visible when encryption detection fails', async () => {
+    (window as { __TAURI_INTERNALS__?: { ipc: () => void } }).__TAURI_INTERNALS__ = {
+      ipc: () => {},
+    };
+    vi.mocked(invoke).mockRejectedValueOnce(new Error('boom'));
+    render(<SecurityTab />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: translations.fr.pdfSecurityProtectAction })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: translations.fr.pdfSecurityUnlockAction })).toBeInTheDocument();
+    });
   });
 });

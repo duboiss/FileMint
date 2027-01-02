@@ -756,4 +756,9 @@ export interface TranslationDictionary {
   trayOpenApp: string;
   trayLaunchButton: string;
   trayDoneTitle: string;
+  trayHistoryTitle: string;
+  trayHistoryEmpty: string;
+  trayHistoryClear: string;
+  trayHistoryOpenFolder: string;
+  trayHistoryBack: string;
 }

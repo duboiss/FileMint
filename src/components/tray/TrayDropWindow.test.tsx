@@ -38,6 +38,7 @@ import { translations } from '../../i18n/translations';
 describe('TrayDropWindow mini dropzone', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     vi.stubGlobal('__TAURI_INTERNALS__', { ipc: vi.fn() });
     useFileMintStore.setState({
       language: 'fr',
@@ -144,5 +145,51 @@ describe('TrayDropWindow mini dropzone', () => {
     expect(screen.getByText(translations.fr.trayDoneTitle)).toBeVisible();
     expect(screen.getByText(/60%/)).toBeVisible();
     expect(screen.getByRole('button', { name: translations.fr.openDestination })).toBeVisible();
+  });
+
+  it('persists bounded recent history, opens item folder, navigates with Escape, and clears', async () => {
+    // Seed 16 items to confirm the 15-item cap.
+    const items = Array.from({ length: 16 }, (_, idx) => ({
+      file_name: `file_${idx}.jpg`,
+      original_size: 1_000_000,
+      final_size: 500_000,
+      success: true,
+      error: null,
+      output_path: `/tmp/FileMint/file_${idx}.jpg`,
+    }));
+    useFileMintStore.setState({
+      quickDropLastSummary: {
+        total_items: 16,
+        success_count: 16,
+        failure_count: 0,
+        total_original_bytes: 16_000_000,
+        total_final_bytes: 8_000_000,
+        total_saved_bytes: 8_000_000,
+        cancelled: false,
+        items,
+      },
+    });
+
+    render(<TrayDropWindow />);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: translations.fr.trayHistoryTitle })).toHaveTextContent('15');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.trayHistoryTitle }));
+    expect(screen.getByRole('region', { name: translations.fr.trayHistoryTitle })).toBeVisible();
+    expect(screen.getAllByRole('listitem')).toHaveLength(15);
+
+    fireEvent.click(screen.getByRole('button', { name: `${translations.fr.trayHistoryOpenFolder} · file_15.jpg` }));
+    expect(invoke).toHaveBeenCalledWith('open_path_in_explorer', { path: '/tmp/FileMint/file_15.jpg' });
+
+    // First Escape returns from history to dropzone without hiding the window.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: translations.fr.trayHistoryTitle })).toBeNull();
+    expect(invoke).not.toHaveBeenCalledWith('hide_tray_window');
+
+    // Reopen and clear history.
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.trayHistoryTitle }));
+    fireEvent.click(screen.getByRole('button', { name: translations.fr.trayHistoryClear }));
+    expect(screen.getByText(translations.fr.trayHistoryEmpty)).toBeVisible();
   });
 });

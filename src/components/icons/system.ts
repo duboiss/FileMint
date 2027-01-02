@@ -18,3 +18,4 @@ export const Sun = draw('M17 12A5 5 0 1 1 7 12A5 5 0 1 1 17 12M12 2V4M12 20V22M2
 export const Moon = draw('M19 16A9 9 0 0 1 8 3Q7 11 19 16Z');
 export const Languages = draw('M2 6H14M8 3V6M12 6Q9 15 3 17M5 9Q6 13 10 15M12 21L17 9L22 21M14 17H20');
 export const Tray = draw('M3 13H8L10 16H14L16 13H21M5 5H19L21 13V18Q21 20 19 20H5Q3 20 3 18V13Z');
+export const Clock = draw('M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L15.5 14');

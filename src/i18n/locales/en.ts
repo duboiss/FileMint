@@ -728,4 +728,9 @@ export const en: TranslationDictionary = {
   trayOpenApp: 'Open',
   trayLaunchButton: 'Optimize',
   trayDoneTitle: 'Optimization complete',
+  trayHistoryTitle: 'Recent',
+  trayHistoryEmpty: 'No recent files',
+  trayHistoryClear: 'Clear history',
+  trayHistoryOpenFolder: 'Open folder',
+  trayHistoryBack: 'Back to dropzone',
 };

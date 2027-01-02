@@ -16,8 +16,25 @@ import {
   useFileMintStore,
 } from '../../store/useFileMintStore';
 import type { BatchSummary, ProgressEventPayload, VideoProfile } from '../../types';
-import { CheckCircle2, ExternalLink, FolderOpen, Loader2, StopCircle, Upload, X } from '../icons';
+import {
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FolderOpen,
+  Loader2,
+  StopCircle,
+  Upload,
+  X,
+} from '../icons';
 import { BrandMark } from '../shell/Brand';
+import { TrayHistoryView } from './TrayHistoryView';
+import {
+  appendTrayHistory,
+  clearTrayHistoryStorage,
+  loadTrayHistory,
+  saveTrayHistory,
+  type TrayHistoryEntry,
+} from './trayHistory';
 import './tray.css';
 
 async function notifyDone(title: string, body: string) {
@@ -68,6 +85,8 @@ export function TrayDropWindow() {
   } = useFileMintStore();
 
   const [dragging, setDragging] = useState(false);
+  const [view, setView] = useState<'drop' | 'history'>('drop');
+  const [history, setHistory] = useState<TrayHistoryEntry[]>(() => loadTrayHistory());
   const lastNotifiedRef = useRef<BatchSummary | null>(null);
 
   const syncTrayProfiles = useCallback(() => {
@@ -116,12 +135,17 @@ export function TrayDropWindow() {
         void useFileMintStore.getState().initSettings().then(syncTrayProfiles);
       }),
       listen('filemint://tray-shown', () => {
+        setHistory(loadTrayHistory());
         void useFileMintStore.getState().initSettings().then(syncTrayProfiles);
       }),
-      listen('tauri://drag-enter', () => setDragging(true)),
+      listen('tauri://drag-enter', () => {
+        setDragging(true);
+        setView('drop');
+      }),
       listen('tauri://drag-leave', () => setDragging(false)),
       listen<{ paths: string[] }>('tauri://drag-drop', ({ payload }) => {
         setDragging(false);
+        setView('drop');
         void handleIncomingPaths(payload.paths || []);
       }),
     ];
@@ -133,22 +157,31 @@ export function TrayDropWindow() {
     };
   }, [initSettings, checkFfmpegAvailability, handleIncomingPaths, syncTrayProfiles]);
 
-  // Escape hides the popover quickly.
+  // Escape returns from history to dropzone, or hides the popover quickly.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape' && isTauriEnv()) {
+      if (event.key !== 'Escape') return;
+      if (view === 'history') {
+        setView('drop');
+      } else if (isTauriEnv()) {
         void invoke('hide_tray_window').catch(() => {});
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [view]);
 
-  // Emit native OS notification + refresh main window stats once a batch completes.
+  // Persist processed files in bounded recent history, notify OS, and refresh stats.
   useEffect(() => {
     if (!quickDropLastSummary || quickDropLastSummary === lastNotifiedRef.current) return;
     lastNotifiedRef.current = quickDropLastSummary;
     if (quickDropLastSummary.cancelled) return;
+
+    setHistory((current) => {
+      const next = appendTrayHistory(current, quickDropLastSummary);
+      saveTrayHistory(next);
+      return next;
+    });
 
     const savedPct =
       quickDropLastSummary.total_original_bytes > 0 && quickDropLastSummary.total_saved_bytes > 0
@@ -195,11 +228,20 @@ export function TrayDropWindow() {
     }
   }
 
+  function openFolderPath(path: string) {
+    if (path && isTauriEnv()) {
+      void invoke('open_path_in_explorer', { path }).catch(() => {});
+    }
+  }
+
   function openFolder() {
     const output = quickDropLastSummary?.items.find((item) => item.output_path)?.output_path;
-    if (output && isTauriEnv()) {
-      void invoke('open_path_in_explorer', { path: output }).catch(() => {});
-    }
+    if (output) openFolderPath(output);
+  }
+
+  function clearHistory() {
+    clearTrayHistoryStorage();
+    setHistory([]);
   }
 
   const pct =
@@ -270,6 +312,17 @@ export function TrayDropWindow() {
         </div>
         <button
           type="button"
+          className="fm-tray-link fm-tray-history-toggle"
+          aria-pressed={view === 'history'}
+          aria-label={t.trayHistoryTitle}
+          title={t.trayHistoryTitle}
+          onClick={() => setView((prev) => (prev === 'history' ? 'drop' : 'history'))}
+        >
+          <Clock size={13} aria-hidden="true" />
+          {history.length > 0 && <span className="fm-tray-badge">{history.length}</span>}
+        </button>
+        <button
+          type="button"
           className="fm-tray-link"
           onClick={() => isTauriEnv() && void invoke('open_main_window', { openQuickDrop: false })}
         >
@@ -286,7 +339,18 @@ export function TrayDropWindow() {
         </button>
       </header>
 
-      <div className="fm-tray-drop" data-dragging={dragging}>
+      {view === 'history' ? (
+        <TrayHistoryView
+          entries={history}
+          language={language}
+          t={t}
+          onBack={() => setView('drop')}
+          onClear={clearHistory}
+          onOpenFolder={openFolderPath}
+        />
+      ) : (
+        <>
+          <div className="fm-tray-drop" data-dragging={dragging}>
         {quickDropRunning ? (
           <div className="flex w-full flex-col items-center gap-2.5">
             <Loader2 size={24} className="animate-spin text-(--fm-accent)" aria-hidden="true" />
@@ -377,19 +441,52 @@ export function TrayDropWindow() {
         )}
       </div>
 
-      {quickDropType && !quickDropRunning && !quickDropLastSummary && (
-        <div className="fm-tray-profiles" role="group" aria-label={t.tabPresets}>
-          {profileOptions.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={option.active}
-              onClick={option.select}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+          {quickDropType && !quickDropRunning && !quickDropLastSummary && (
+            <div className="fm-tray-profiles" role="group" aria-label={t.tabPresets}>
+              {profileOptions.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={option.active}
+                  onClick={option.select}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!quickDropType && !quickDropRunning && !quickDropLastSummary && history.length > 0 && (() => {
+            const latest = history[0];
+            const latestPct =
+              latest.originalSize > 0 && latest.savedBytes > 0
+                ? Math.round((latest.savedBytes / latest.originalSize) * 100)
+                : 0;
+            return (
+              <div className="fm-tray-recent-strip">
+                <button
+                  type="button"
+                  className="fm-tray-recent-main"
+                  title={t.trayHistoryTitle}
+                  onClick={() => setView('history')}
+                >
+                  <Clock size={13} className="shrink-0 text-(--fm-muted)" aria-hidden="true" />
+                  <span className="truncate font-medium">{latest.fileName}</span>
+                  {latestPct > 0 && <strong className="fm-tray-saving">−{latestPct}%</strong>}
+                </button>
+                <button
+                  type="button"
+                  className="fm-icon-button shrink-0"
+                  aria-label={`${t.trayHistoryOpenFolder} · ${latest.fileName}`}
+                  title={t.trayHistoryOpenFolder}
+                  onClick={() => openFolderPath(latest.outputPath)}
+                >
+                  <FolderOpen size={14} aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })()}
+        </>
       )}
     </div>
   );

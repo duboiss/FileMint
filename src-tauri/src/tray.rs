@@ -15,7 +15,7 @@ pub const TRAY_ID: &str = "main-tray";
 pub const TRAY_WINDOW_LABEL: &str = "tray";
 pub const DEFAULT_TRAY_SHORTCUT: &str = "CommandOrControl+Alt+M";
 pub const POPOVER_WIDTH: f64 = 340.0;
-pub const POPOVER_HEIGHT: f64 = 300.0;
+pub const POPOVER_HEIGHT: f64 = 340.0;
 const BLUR_GRACE_MS: u64 = 180;
 
 pub struct TrayRuntimeState {

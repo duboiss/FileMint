@@ -728,4 +728,9 @@ export const de: TranslationDictionary = {
   trayOpenApp: 'Öffnen',
   trayLaunchButton: 'Optimieren',
   trayDoneTitle: 'Optimierung abgeschlossen',
+  trayHistoryTitle: 'Zuletzt',
+  trayHistoryEmpty: 'Keine letzten Dateien',
+  trayHistoryClear: 'Verlauf leeren',
+  trayHistoryOpenFolder: 'Ordner öffnen',
+  trayHistoryBack: 'Zurück zur Dropzone',
 };

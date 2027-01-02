@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, FilePlus2, GripVertical, RotateCcw, RotateCw, Trash2, Undo2 } from '../icons';
+import { ArrowLeft, ArrowRight, FilePlus2, GripVertical, Plus, RotateCcw, RotateCw, Trash2, Undo2 } from '../icons';
 import { useFileMintStore } from '../../store/useFileMintStore';
 import { readPdfBytes } from '../../utils/pdfPreview';
 import { loadPdfDocument, renderPdfPageFromDoc } from '../../utils/pdfPreviewRenderer';
@@ -175,6 +175,16 @@ export function OrganizePageGrid({ file }: { file: FileItem }) {
           <PageActions item={item} index={index} />
         </div>
       ))}
+      <button
+        type="button"
+        className="fm-pdf-add-card"
+        onClick={() => void insertPdfIntoOrganize()}
+        aria-label={t.pdfOrganizeInsertPdf}
+        title={t.pdfOrganizeInsertPdf}
+      >
+        <Plus className="size-7" aria-hidden="true" />
+        <span className="text-xs font-medium">{t.pdfOrganizeInsertPdf}</span>
+      </button>
     </PdfGridLayout>
   );
 }

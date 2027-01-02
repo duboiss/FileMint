@@ -220,6 +220,10 @@ describe('Studio preview', () => {
     expect(store.getState().pdfOrganizePages[0].rotation_delta).toBe(90);
     fireEvent.click(screen.getAllByRole('button', { name: t.pdfOrganizeMoveRight })[0]);
     expect(store.getState().pdfOrganizePages[1].page_number).toBe(1);
+    const insertButtons = screen.getAllByRole('button', { name: t.pdfOrganizeInsertPdf });
+    expect(insertButtons).toHaveLength(2);
+    fireEvent.click(insertButtons[1]);
+    expect(store.getState().pdfOrganizePages).toHaveLength(5);
     act(() => store.setState({ pdfToolMode: 'watermark', watermarkOptions: { ...store.getState().watermarkOptions, text: '' } }));
     expect(await screen.findByText(t.previewWatermarkPrompt)).toBeVisible();
   });

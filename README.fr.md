@@ -38,21 +38,23 @@
 ## 🌟 Principes Fondateurs
 
 - **🔒 100% Local & Privé :** Zéro cloud, aucun compte, aucune télémétrie. Vos fichiers ne quittent jamais votre machine.
-- **⚡ Performance Native :** Moteur d'optimisation d'images et PDF multi-threadé en Rust (`image`, `oxipng`, `lopdf`, `rayon`).
+- **⚡ Performance Native :** Moteur d'optimisation d'images et PDF multi-threadé en Rust (`image`, `image-webp`, `oxipng`, `lopdf`, `rayon`) et compression vidéo locale via FFmpeg.
 - **🛡️ Non Destructif :** Vos originaux restent intacts ; sorties vers des sous-dossiers dédiés avec gestion anti-écrasement.
-- **👁️ Comparateur Temps Réel :** Affichage côte à côte véritable et curseur avant/après interactif avec estimation en mémoire.
+- **👁️ Comparateur Temps Réel :** Affichage côte à côte véritable et curseur avant/après interactif avec estimation exacte en mémoire (métadonnées EXIF incluses).
 - **🌍 Interface Multilingue :** Disponible en **français**, **anglais**, **espagnol** et **allemand**.
-- **🪟 Intégration Système Complète :** Menu contextuel Windows (moderne & classique), mise à jour automatique `.app` sur macOS, dossiers surveillés et support Linux.
+- **🪟 Intégration Système Complète :** Icône dans la zone de notification avec mini dropzone (Windows/macOS/Linux), menu contextuel Windows (moderne & classique), mise à jour automatique `.app` sur macOS (vérifiée au démarrage puis toutes les 3 h), dossiers surveillés et support Linux.
 
 ---
 
 ## 📸 Aperçu de l'Interface
 
-| Écran d'accueil & Dépôt | Profils de compression PDF |
+| Écran d'accueil & Dépôt | Compression vidéo locale (FFmpeg) |
 |:---:|:---:|
-| <img src="docs/screenshots/dropzone.png" alt="Dépôt" width="420" /> | <img src="docs/screenshots/pdf-compression.png" alt="Profils de compression PDF" width="420" /> |
-| **Conversion PDF vers Image** | **Bilan & Économies disque** |
-| <img src="docs/screenshots/pdf-to-image.png" alt="Conversion PDF vers image" width="420" /> | <img src="docs/screenshots/results-summary.png" alt="Bilan" width="420" /> |
+| <img src="docs/screenshots/dropzone.png" alt="Dépôt" width="420" /> | <img src="docs/screenshots/video-compression.png" alt="Compression vidéo locale" width="420" /> |
+| **Profils de compression PDF** | **Conversion PDF vers Image** |
+| <img src="docs/screenshots/pdf-compression.png" alt="Profils de compression PDF" width="420" /> | <img src="docs/screenshots/pdf-to-image.png" alt="Conversion PDF vers image" width="420" /> |
+| **Bilan & Économies disque** | **Paramètres & Zone de notification** |
+| <img src="docs/screenshots/results-summary.png" alt="Bilan" width="420" /> | <img src="docs/screenshots/settings.png" alt="Paramètres et zone de notification" width="420" /> |
 
 ---
 
@@ -60,13 +62,19 @@
 
 ### 🖼️ Optimisation & Conversion d'Images
 - **Dimensions & Géométrie Intelligente :** Pixels, pourcentages, limitation maximale (*Max bounds*) avec synchronisation du ratio, rotations (90°/180°/270°), miroirs et effets de couleur (Niveaux de gris, Sépia, Négatif / Inversé, Noir & Blanc pur seuillé). La détection sémantique reconnaît intelligemment 100% et les dimensions d'origine.
-- **Estimation Empirique en Direct :** Calcul en temps réel par encodage en mémoire sous Rust fournissant une prévision fiable du poids avec infobulle explicative au survol.
+- **Estimation Empirique en Direct :** Calcul en temps réel par encodage en mémoire sous Rust (image non redimensionnée jusqu'à 1600 px pour JPEG/WebP/PNG exacts, grille 4×4 de tuiles 64×64 pour AVIF et poids EXIF inclus).
 - **Mode Taille Cible (Ko / Mo max) :** Fixez un plafond strict (200 Ko, 500 Ko, 1 Mo, 2 Mo, 5 Mo, sur-mesure). FileMint détermine la qualité optimale et le sous-échantillonnage Lanczos par dichotomie.
-- **Qualité & Sans perte :** Curseur 10–100, préréglages rapides (Aucun, Web, Qualité, Léger), mode sans perte (PNG/WebP), ou débrayage complet de la compression pour les conversions bit-à-bit.
+- **Qualité & Sans perte :** Curseur 10–100 avec vrai WebP avec perte (`image-webp`), qualité toujours active sur les formats avec perte (`WebP`, `JPEG`, `AVIF`, à 85% par défaut), mode sans perte (PNG/WebP), et *Sans compression* réservé à `Original` / `PNG`.
 - **Profils Personnalisés (Import / Export) :** Sauvegardez vos propres préréglages, exportez-les au format JSON et importez-les d'une machine à l'autre.
 - **Vie privée & Métadonnées :** Suppression sélective des coordonnées GPS ou nettoyage EXIF intégral, avec préservation EXIF sur WebP.
 - **Formats :** JPEG, PNG (avec transparence), WebP, AVIF, BMP, GIF et TIFF.
 - **Images vers PDF :** Assemblez un lot ordonné d'images en un seul PDF multi-pages localement, avec format de page (`A4`, `Letter` ou *Ajusté à l'image*), orientation (`Auto` / `Portrait` / `Paysage`), marges, qualité JPEG et aplatissement des transparences sur fond blanc.
+
+### 🎬 Compression Vidéo Locale (FFmpeg)
+- **Via votre FFmpeg installé :** Détection automatique de `ffmpeg` / `ffprobe` (`PATH`, `winget`, Homebrew), ou chemin manuel configurable dans *Paramètres → Vidéos*.
+- **Formats en entrée & sortie :** Convertit `MP4`, `MOV`, `MKV`, `WebM`, `AVI` et `M4V` vers **MP4 (H.264)**, **MP4 (H.265 / HEVC)**, **WebM (VP9)** ou **MP4 (AV1)** selon les encodeurs disponibles.
+- **Profils & options :** 3 profils calibrés en CRF (*Haute qualité*, *Équilibré*, *Compact*), résolution maximale (`Originale` / `1080p` / `720p` / `480p`), suppression de la piste audio et nettoyage des métadonnées.
+- **Progression indépendante :** Suivi en pourcentage en direct et annulation dédiée, indépendamment des lots d'images et de PDF.
 
 ### 🛡️ Filigrane pour Documents Sensibles (Images & PDF)
 - **Aplati & Non Effaçable :** Incruste le filigrane (diagonale répétée ou centré) directement dans les pixels des images et des pages PDF rastérisées, impossible à retirer dans un éditeur PDF.
@@ -75,7 +83,7 @@
 ### 📄 Suite Complète PDF (Compression, Fusion, Découpage, Filigrane, Sécurité & Conversion en Images)
 - **Mot de passe PDF (AES-256) & Nettoyage des métadonnées :** Protégez vos PDF sensibles par chiffrement standard PDF 2.0 **AES-256** (clé aléatoire 256 bits + permissions), retirez un mot de passe connu ou supprimez champs `/Info`, flux XMP, miniatures intégrées et annotations — 100% hors-ligne.
 - **Organisation des pages (Réordonner, Pivoter, Supprimer) :** Grille visuelle avec glisser-déposer, rotation ±90° et suppression/restauration des pages avant export sans perte vectorielle.
-- **3 Profils Dédiés :** *Lisible* (~200–250 DPI), *Équilibré* (~150 DPI) et *Compact* (~100 DPI).
+- **3 Profils Dédiés + Profils PDF Personnalisés :** *Lisible* (~200–250 DPI), *Équilibré* (~150 DPI) et *Compact* (~100 DPI), plus vos propres préréglages dédiés à la compression PDF (réutilisables dans le Studio, le Lot Express et le system tray). Les PDF déjà optimisés ne grossissent jamais et l'export est désactivé si aucun gain n'est possible.
 - **Compression par Taille Cible :** Respectez les limites de poids imposées par les portails administratifs et courriels.
 - **Optimisation Structurelle :** Recompression FlateDecode et nettoyage d'objets sans altérer les textes sélectionnables ni les liens vectoriels.
 - **Fusion de PDF :** Combinez plusieurs documents PDF en un fichier unique ordonné avec nommage personnalisé et décompte des pages en direct.
@@ -85,6 +93,10 @@
   - Choix de la résolution (**72 / 150 / 200 / 300 DPI**) avec aperçu des dimensions réelles en pixels.
   - Réglage de la qualité (10–100%), mode **WebP sans perte**, et option **fond transparent** (`PNG` / `WebP`).
   - Nommage automatique avec zéro initial (`{nom}_page_01.{ext}`) pour un tri naturel dans l'Explorateur.
+
+### 📥 Zone de Notification & Mini Dropzone
+- **Dépôt Rapide :** Icône multi-plateforme (`Windows`, `macOS`, `Linux`) avec mini dropzone accessible au clic ou via un raccourci global configurable (défaut `Ctrl+Alt+M` / `⌘⌥M`).
+- **Réglages Dédiés :** Lancement automatique au dépôt, réduction dans la zone de notification à la fermeture et choix des profils par défaut Image (y compris personnalisés), PDF (y compris personnalisés) et Vidéo dans *Paramètres → Général*.
 
 ### 📂 Dossiers de Surveillance Automatique
 - **Surveillance Multi-Dossiers :** Configurez autant de dossiers surveillés que vous le souhaitez, avec exécution asynchrone indépendante en arrière-plan.

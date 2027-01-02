@@ -58,6 +58,36 @@ export function initializeDemo(params: URLSearchParams) {
       activePdfTotalPages: 3, selectedPdfPages: [1, 2, 3],
       pdfPageRangeInput: '1-3', activePdfPageSizePt: { width: 595, height: 842 },
     });
+  } else if (demo === 'video') {
+    store.setState({
+      ...resetPreview(),
+      screen: 'config',
+      activePreviewIndex: 0,
+      files: [{
+        path: '/demo/Dolomites.mp4',
+        name: 'Dolomites.mp4',
+        sizeBytes: 42_600_000,
+        fileType: 'video',
+        format: 'MP4',
+        width: 1920,
+        height: 1080,
+      }],
+      ffmpegStatus: {
+        available: true,
+        ffmpeg_path: '/usr/bin/ffmpeg',
+        ffprobe_path: '/usr/bin/ffprobe',
+        version: '7.1',
+        source: 'path',
+        encoders: ['libx264', 'libx265', 'libvpx-vp9', 'libsvtav1'],
+      },
+      videoOptions: {
+        output_format: 'mp4_h264',
+        profile: 'balanced',
+        max_resolution: 'original',
+        strip_audio: false,
+        strip_metadata: true,
+      },
+    });
   } else if (demo === 'settings') {
     store.getState().setSettingsOpen(true);
   } else if (demo === 'express') {

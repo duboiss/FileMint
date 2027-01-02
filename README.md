@@ -38,21 +38,23 @@
 ## 🌟 Core Principles
 
 - **🔒 100% Local & Private:** No cloud, no account, zero telemetry. Files never leave your machine.
-- **⚡ Native Rust Engine:** Multi-threaded image & PDF optimization (`image`, `oxipng`, `lopdf`, `rayon`).
+- **⚡ Native Rust Engine:** Multi-threaded image & PDF optimization (`image`, `image-webp`, `oxipng`, `lopdf`, `rayon`) plus local FFmpeg video compression.
 - **🛡️ Non-Destructive:** Source files are untouched; outputs go to dedicated subfolders with collision detection.
-- **👁️ Live Visual Diff:** True side-by-side preview and interactive comparison slider with in-memory savings calculation.
+- **👁️ Live Visual Diff:** True side-by-side preview and interactive comparison slider with exact in-memory size estimation (including EXIF overhead).
 - **🌍 Multilingual Interface:** Available in **English**, **French**, **Spanish**, and **German**.
-- **🪟 Deep OS Integration:** Windows context menu (modern & classic), automatic macOS in-app `.app` updates, watch folders, and Linux support.
+- **🪟 Deep OS Integration:** Cross-platform system tray with mini dropzone, Windows context menu (modern & classic), automatic macOS in-app `.app` updates (checked at launch and every 3 hours), watch folders, and Linux support.
 
 ---
 
 ## 📸 Interface Overview
 
-| Drag & Drop Home | PDF Compression Profiles |
+| Drag & Drop Home | Local Video Compression (FFmpeg) |
 |:---:|:---:|
-| <img src="docs/screenshots/dropzone.png" alt="Dropzone" width="420" /> | <img src="docs/screenshots/pdf-compression.png" alt="PDF Compression Profiles" width="420" /> |
-| **PDF to Image Conversion** | **Batch Results & Savings** |
-| <img src="docs/screenshots/pdf-to-image.png" alt="PDF to Image Conversion" width="420" /> | <img src="docs/screenshots/results-summary.png" alt="Batch Results" width="420" /> |
+| <img src="docs/screenshots/dropzone.png" alt="Dropzone" width="420" /> | <img src="docs/screenshots/video-compression.png" alt="Local Video Compression" width="420" /> |
+| **PDF Compression Profiles** | **PDF to Image Conversion** |
+| <img src="docs/screenshots/pdf-compression.png" alt="PDF Compression Profiles" width="420" /> | <img src="docs/screenshots/pdf-to-image.png" alt="PDF to Image Conversion" width="420" /> |
+| **Batch Results & Savings** | **Settings & System Tray** |
+| <img src="docs/screenshots/results-summary.png" alt="Batch Results" width="420" /> | <img src="docs/screenshots/settings.png" alt="Settings & System Tray" width="420" /> |
 
 ---
 
@@ -60,13 +62,19 @@
 
 ### 🖼️ Image Optimization & Conversion
 - **Smart Sizing & Semantic Geometry:** Pixel dimensions, percentages, max bounds with aspect ratio sync, rotations (90°/180°/270°), flips, and color effects (Grayscale, Sepia, Invert, Pure B&W thresholding). Intelligent semantic detection recognizes 100% and matching original dimensions as non-resizing.
-- **Live Empirical Weight Estimation:** Real-time in-memory encoding in Rust provides responsive, empirical size forecasts with informative hover tooltips.
+- **Live Empirical Weight Estimation:** Real-time in-memory encoding in Rust (unscaled up to 1600 px for exact JPEG/WebP/PNG sizing, 4×4 AV1 superblock grid sampling for AVIF, and exact EXIF overhead).
 - **Target Size Mode (Max KB/MB):** Set a strict file ceiling (200 KB, 500 KB, 1 MB, 2 MB, 5 MB, or custom). FileMint automatically determines optimal quality and Lanczos downscaling via binary search.
-- **Quality & Lossless:** Continuous slider (10–100), quick presets (None, Web, Quality, Light), lossless PNG/WebP, or bypass compression toggle for bit-exact conversions.
+- **Quality & Lossless:** Continuous slider (10–100) with real lossy WebP (`image-webp`), always active on lossy formats (`WebP`, `JPEG`, `AVIF`, defaulting to 85%), lossless PNG/WebP, and *No compression* reserved for `Original` / `PNG`.
 - **Custom Profiles (Import / Export):** Save personal workflows, export presets to JSON, and import them across machines.
 - **Privacy Sanitization:** Selective GPS stripping (keeps camera settings) or complete EXIF scrub, including WebP EXIF preservation.
 - **Formats:** JPEG, PNG (with alpha), WebP, AVIF, BMP, GIF, and TIFF.
 - **Images to PDF:** Combine an ordered batch of images into a single multi-page PDF locally, with page size (`A4`, `Letter`, or *Fit image*), orientation (`Auto` / `Portrait` / `Landscape`), margins, JPEG quality, and automatic transparency flattening onto white.
+
+### 🎬 Local Video Compression (FFmpeg)
+- **Uses Your Installed FFmpeg:** Automatically detects `ffmpeg` / `ffprobe` via `PATH`, `winget`, or Homebrew — or set a custom binary path in *Settings → Videos*.
+- **Output & Input Formats:** Converts `MP4`, `MOV`, `MKV`, `WebM`, `AVI`, and `M4V` to **MP4 (H.264)**, **MP4 (H.265 / HEVC)**, **WebM (VP9)**, or **MP4 (AV1)** based on available encoders.
+- **Profiles & Options:** 3 CRF-tuned quality profiles (*High quality*, *Balanced*, *Compact*), max resolution cap (`Original` / `1080p` / `720p` / `480p`), optional audio removal (mute), and metadata stripping.
+- **Independent Progress:** Tracks real-time FFmpeg percentage and supports cancelling video batches independently from image and PDF jobs.
 
 ### 🛡️ Sensitive Document Watermark (Images & PDF)
 - **Flattened & Non-Removable:** Paint diagonal repeating or centered watermarks directly into image pixels and rasterized PDF pages so they cannot be stripped in a PDF editor.
@@ -75,7 +83,7 @@
 ### 📄 Comprehensive PDF Suite (Compress, Merge, Split, Watermark, Security & Convert to Images)
 - **Password Protect / Unlock (AES-256) & Metadata Cleanup:** Encrypt sensitive PDFs using standard PDF 2.0 **AES-256** (256-bit random key + print/copy/edit permissions), unlock with a known password, or strip `/Info` fields, XMP metadata, embedded thumbnails, and annotations — 100% offline.
 - **Organize Pages (Reorder, Rotate, Delete):** Visual thumbnail grid with drag-and-drop reordering, ±90° page rotation, and soft-delete/restore before exporting a clean PDF without vector loss.
-- **3 Compression Profiles:** *Readable* (~200–250 DPI), *Balanced* (~150 DPI), and *Compact* (~100 DPI).
+- **3 Compression Profiles + Custom PDF Profiles:** *Readable* (~200–250 DPI), *Balanced* (~150 DPI), and *Compact* (~100 DPI), plus custom compression-only presets reusable across Studio, Express Batch, and the system tray. Already-optimal PDFs are kept verbatim (export disabled when no reduction is possible).
 - **Target Size Optimization:** Fit PDFs under upload thresholds for government or career portals.
 - **Structural Optimization:** FlateDecode recompression and object cleanup without altering selectable text or vector typography.
 - **PDF Merge:** Merge multiple PDF files into a single ordered document with custom naming and real-time page count.
@@ -85,6 +93,10 @@
   - Select rendering resolution (**72 / 150 / 200 / 300 DPI**) with real-time pixel dimension preview.
   - Adjust encoding quality (10–100%), enable **lossless WebP**, or preserve **transparent backgrounds** (`PNG` / `WebP`).
   - Automatic zero-padded naming (`{name}_page_01.{ext}`) for clean explorer sorting.
+
+### 📥 System Tray & Mini Dropzone
+- **Quick Drop Popover:** Cross-platform tray icon (`Windows`, `macOS`, `Linux`) with a compact dropzone toggled by click or configurable global shortcut (default `Ctrl+Alt+M` / `⌘⌥M`).
+- **Configurable Defaults:** Toggle auto-start on drop, minimize-to-tray on close, and choose default Image (including custom profiles), PDF (including custom compression profiles), and Video profiles in *Settings → General*.
 
 ### 📂 Automatic Watch Folders
 - **Multi-Folder Background Monitoring:** Configure unlimited watched folders running concurrently in the background.

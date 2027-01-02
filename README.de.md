@@ -38,21 +38,23 @@
 ## 🌟 Grundprinzipien
 
 - **🔒 100% Lokal & Privat:** Keine Cloud, kein Konto, keine Telemetrie. Dateien verlassen niemals Ihren Computer.
-- **⚡ Native Rust-Performance:** Multi-Threaded Bild- und PDF-Optimierung (`image`, `oxipng`, `lopdf`, `rayon`).
+- **⚡ Native Rust-Performance:** Multi-Threaded Bild- und PDF-Optimierung (`image`, `image-webp`, `oxipng`, `lopdf`, `rayon`) sowie lokale Videokomprimierung über FFmpeg.
 - **🛡️ Nicht-destruktiv:** Quelldateien bleiben unberührt; Exporte landen in Unterordnern mit Kollisionsschutz.
-- **👁️ Live-Vergleich:** Echte Nebeneinander-Ansicht und interaktiver Vorher/Nachher-Schieberegler mit Echtzeit-Schätzung.
+- **👁️ Live-Vergleich:** Echte Nebeneinander-Ansicht und interaktiver Vorher/Nachher-Schieberegler mit exakter Echtzeit-Schätzung (inkl. EXIF-Anteil).
 - **🌍 Mehrsprachige Oberfläche:** Verfügbar auf **Englisch**, **Französisch**, **Spanisch** und **Deutsch**.
-- **🪟 Tiefe OS-Integration:** Windows-Kontextmenü (modern & klassisch), automatisches `.app`-Update unter macOS, überwachte Ordner und Linux-Support.
+- **🪟 Tiefe OS-Integration:** Plattformübergreifendes Infobereich-Symbol mit Mini-Dropzone (Windows/macOS/Linux), Windows-Kontextmenü (modern & klassisch), automatisches `.app`-Update unter macOS (Prüfung beim Start und alle 3 Std.), überwachte Ordner und Linux-Support.
 
 ---
 
 ## 📸 Überblick über die Oberfläche
 
-| Startseite & Drag & Drop | PDF-Komprimierungsprofile |
+| Startseite & Drag & Drop | Lokale Videokomprimierung (FFmpeg) |
 |:---:|:---:|
-| <img src="docs/screenshots/dropzone.png" alt="Startseite" width="420" /> | <img src="docs/screenshots/pdf-compression.png" alt="PDF-Profile" width="420" /> |
-| **PDF in Bild umwandeln** | **Ergebnisse & Ersparnis** |
-| <img src="docs/screenshots/pdf-to-image.png" alt="PDF zu Bild" width="420" /> | <img src="docs/screenshots/results-summary.png" alt="Ergebnisse" width="420" /> |
+| <img src="docs/screenshots/dropzone.png" alt="Startseite" width="420" /> | <img src="docs/screenshots/video-compression.png" alt="Lokale Videokomprimierung" width="420" /> |
+| **PDF-Komprimierungsprofile** | **PDF in Bild umwandeln** |
+| <img src="docs/screenshots/pdf-compression.png" alt="PDF-Profile" width="420" /> | <img src="docs/screenshots/pdf-to-image.png" alt="PDF zu Bild" width="420" /> |
+| **Ergebnisse & Ersparnis** | **Einstellungen & Infobereich** |
+| <img src="docs/screenshots/results-summary.png" alt="Ergebnisse" width="420" /> | <img src="docs/screenshots/settings.png" alt="Einstellungen und Infobereich" width="420" /> |
 
 ---
 
@@ -60,13 +62,19 @@
 
 ### 🖼️ Bildoptimierung & Konvertierung
 - **Intelligente Größe & Geometrie:** Pixelmaße, Prozent, Maximalgrenzen mit Seitenverhältnis-Sync, Drehungen (90°/180°/270°), Spiegelungen und Farbeffekte (Graustufen, Sepia, Negativ, reines S/W).
-- **Empirische Live-Größenschätzung:** Echtzeit-Kodierung im Speicher unter Rust liefert verlässliche Größenvorschauen mit erklärendem Tooltip.
+- **Empirische Live-Größenschätzung:** Echtzeit-Kodierung im Speicher unter Rust (unskaliert bis 1600 px für exaktes JPEG/WebP/PNG, 4×4-Superblock-Raster für AVIF inkl. EXIF-Größe).
 - **Zielgrößen-Modus (Max. KB/MB):** Festes Größenlimit (200 KB, 500 KB, 1 MB, 2 MB, 5 MB oder benutzerdefiniert). FileMint bestimmt Qualität und Lanczos-Skalierung automatisch per binärer Suche.
-- **Qualität & Verlustfrei:** Stufenloser Regler (10–100), Schnellprofile (Keine, Web, Qualität, Leicht), verlustfreies PNG/WebP oder Deaktivierung der Kompression.
+- **Qualität & Verlustfrei:** Stufenloser Regler (10–100) mit echtem verlustbehaftetem WebP (`image-webp`), Qualität immer aktiv bei verlustbehafteten Formaten (`WebP`, `JPEG`, `AVIF`, Standard 85%), verlustfreies PNG/WebP und *Ohne Kompression* nur für `Original` / `PNG`.
 - **Eigene Profile (Import / Export):** Arbeitsabläufe speichern, als JSON exportieren und auf anderen Geräten importieren.
 - **Datenschutz & Metadaten:** Selektives Entfernen von GPS-Daten (Kameradaten bleiben erhalten) oder vollständige EXIF-Bereinigung, inkl. WebP-EXIF-Erhalt.
 - **Formate:** JPEG, PNG (mit Transparenz), WebP, AVIF, BMP, GIF und TIFF.
 - **Bilder zu PDF:** Fügt eine sortierte Bildauswahl lokal zu einem mehrseitigen PDF zusammen — mit Seitenformat (`A4`, `Letter` oder *An Bild anpassen*), Ausrichtung (`Auto` / `Hochformat` / `Querformat`), Rändern, JPEG-Qualität und Abflachung transparenter Flächen auf Weiß.
+
+### 🎬 Lokale Videokomprimierung (FFmpeg)
+- **Nutzt installiertes FFmpeg:** Automatische Erkennung von `ffmpeg` / `ffprobe` (`PATH`, `winget`, Homebrew) oder manueller Pfad unter *Einstellungen → Videos*.
+- **Ein- & Ausgabeformate:** Konvertiert `MP4`, `MOV`, `MKV`, `WebM`, `AVI` und `M4V` nach **MP4 (H.264)**, **MP4 (H.265 / HEVC)**, **WebM (VP9)** oder **MP4 (AV1)** je nach verfügbaren Encodern.
+- **Profile & Optionen:** 3 CRF-Profile (*Hohe Qualität*, *Ausgewogen*, *Kompakt*), maximale Auflösung (`Original` / `1080p` / `720p` / `480p`), optionales Stummschalten (Audio entfernen) und Entfernen von Metadaten.
+- **Unabhängiger Fortschritt:** Echtzeit-Prozentanzeige und separater Abbruch unabhängig von Bild- und PDF-Stapeln.
 
 ### 🛡️ Wasserzeichen für Sensible Dokumente (Bilder & PDF)
 - **Abgeflacht & Nicht Entfernbar:** Brennt Wasserzeichen (diagonal wiederholt oder zentriert) direkt in die Pixel von Bildern und gerasterten PDF-Seiten ein — in PDF-Editoren nicht entfernbar.
@@ -75,7 +83,7 @@
 ### 📄 Umfassende PDF-Suite (Komprimieren, Fügen, Teilen, Wasserzeichen, Sicherheit & in Bilder konvertieren)
 - **PDF-Passwort (AES-256) & Metadaten-Bereinigung:** Schützt sensible PDFs mit Standard-PDF-2.0-**AES-256**-Verschlüsselung (256-Bit-Zufallsschlüssel + Rechte), entsperrt bekannte Passwörter oder entfernt `/Info`-Felder, XMP-Daten, eingebettete Vorschauen und Anmerkungen — 100% offline.
 - **Seiten organisieren (Sortieren, Drehen, Löschen):** Visuelles Vorschaubilder-Raster mit Drag & Drop, ±90°-Drehung und Löschen/Wiederherstellen vor dem verlustfreien Export.
-- **3 Komprimierungsprofile:** *Lesbar* (~200–250 DPI), *Ausgewogen* (~150 DPI) und *Kompakt* (~100 DPI).
+- **3 Komprimierungsprofile + Eigene PDF-Profile:** *Lesbar* (~200–250 DPI), *Ausgewogen* (~150 DPI) und *Kompakt* (~100 DPI) sowie eigene reine Komprimierungsprofile (wiederverwendbar in Studio, Express-Stapel und Infobereich). Bereits optimale PDFs werden unverändert übernommen (Export wird deaktiviert, wenn keine Verkleinerung möglich ist).
 - **Zielgrößen-Komprimierung:** Hält Upload-Limits für Behördenportale oder E-Mails ein.
 - **Strukturoptimierung:** FlateDecode-Neukodierung und Objektbereinigung ohne Beeinträchtigung von markierbarem Text oder Vektorgrafiken.
 - **PDFs zusammenführen:** Mehrere PDF-Dokumente in gewünschter Reihenfolge mit benutzerdefiniertem Namen kombinieren.
@@ -85,6 +93,10 @@
   - Auflösung einstellbar (**72 / 150 / 200 / 300 DPI**) mit Echtzeit-Vorschau der Pixelmaße.
   - Kodierungsqualität (10–100%), **verlustfreies WebP** und optional **transparenter Hintergrund** (`PNG` / `WebP`).
   - Automatische Benennung mit führenden Nullen (`{nom}_page_01.{ext}`) für saubere Sortierung.
+
+### 📥 Infobereich & Mini-Dropzone
+- **Schnellablage-Fenster:** Plattformübergreifendes Tray-Symbol (`Windows`, `macOS`, `Linux`) mit kompakter Dropzone per Klick oder konfigurierbarem globalem Tastenkürzel (Standard `Ctrl+Alt+M` / `⌘⌥M`).
+- **Konfigurierbare Standards:** Automatischer Start beim Ablegen, beim Schließen in den Infobereich minimieren und Standardprofile für Bild (inkl. eigener Profile), PDF (inkl. eigener Komprimierungsprofile) und Video unter *Einstellungen → Allgemein*.
 
 ### 📂 Automatisch überwachte Ordner
 - **Parallele Überwachung:** Beliebig viele überwachte Ordner gleichzeitig im Hintergrund.

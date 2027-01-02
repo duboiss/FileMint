@@ -547,6 +547,8 @@ export const es: TranslationDictionary = {
   watermarkColorLabel: 'Color',
   watermarkCustomColorLabel: 'Color personalizado',
   watermarkPdfDpiLabel: 'Nitidez del PDF aplanado',
+  watermarkPdfDpi150Help: 'Ideal para enviar en línea (correo, trámites): legible y ligero.',
+  watermarkPdfDpi200Help: 'Ideal para imprimir o letra pequeña: más nítido, pero más pesado.',
   watermarkImageFormatLabel: 'Formato de salida',
   watermarkEnableLabel: 'Activar marca de agua',
   watermarkUnifiedFormatNote: 'Combinada con Tamaño, Calidad, Ajustes y Formato (Original, JPG, PNG, WebP, AVIF) en un solo paso.',

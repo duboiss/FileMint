@@ -547,6 +547,8 @@ export const en: TranslationDictionary = {
   watermarkColorLabel: 'Color',
   watermarkCustomColorLabel: 'Custom color',
   watermarkPdfDpiLabel: 'Flattened PDF sharpness',
+  watermarkPdfDpi150Help: 'Best for online sharing (email, forms): sharp and lightweight.',
+  watermarkPdfDpi200Help: 'Best for printing or fine text: sharper detail, larger file.',
   watermarkImageFormatLabel: 'Output format',
   watermarkEnableLabel: 'Enable watermark',
   watermarkUnifiedFormatNote: 'Combined with Resize, Quality, Adjust, and Format tabs (Original, JPG, PNG, WebP, AVIF) in a single pass.',

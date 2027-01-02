@@ -547,6 +547,8 @@ export const fr: TranslationDictionary = {
   watermarkColorLabel: 'Couleur',
   watermarkCustomColorLabel: 'Couleur personnalisée',
   watermarkPdfDpiLabel: 'Netteté du PDF aplati',
+  watermarkPdfDpi150Help: 'Idéal pour envoyer en ligne (e-mail, démarches) : lisible et léger.',
+  watermarkPdfDpi200Help: 'Idéal pour imprimer ou les petits caractères : plus net, mais plus lourd.',
   watermarkImageFormatLabel: 'Format de sortie',
   watermarkEnableLabel: 'Activer le filigrane',
   watermarkUnifiedFormatNote: 'Combiné avec vos onglets Taille, Qualité, Retouche et Format (Original, JPG, PNG, WebP, AVIF) en un seul traitement.',

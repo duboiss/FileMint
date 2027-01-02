@@ -96,6 +96,9 @@ export function WatermarkPanel({ mode }: { mode: 'image' | 'pdf' }) {
             options={[{ value: 150, label: '150 DPI' }, { value: 200, label: '200 DPI' }]}
             onChange={(pdfDpi) => setWatermarkOptions({ pdfDpi })}
           />
+          <p className="fm-note" aria-live="polite">
+            {options.pdfDpi === 200 ? t.watermarkPdfDpi200Help : t.watermarkPdfDpi150Help}
+          </p>
         </div>
       ) : (
         <p className="fm-note">{t.watermarkUnifiedFormatNote}</p>

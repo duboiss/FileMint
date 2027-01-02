@@ -66,8 +66,10 @@ describe('WatermarkPanel UI & store flows', () => {
   it('allows switching PDF DPI and toggles unified image watermark pipeline', () => {
     const { rerender } = render(<WatermarkPanel mode="pdf" />);
 
+    expect(screen.getByText(translations.fr.watermarkPdfDpi150Help)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '200 DPI' }));
     expect(useFileMintStore.getState().watermarkOptions.pdfDpi).toBe(200);
+    expect(screen.getByText(translations.fr.watermarkPdfDpi200Help)).toBeInTheDocument();
 
     useFileMintStore.setState({
       imageOptions: { ...useFileMintStore.getState().imageOptions, watermark: null },

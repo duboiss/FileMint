@@ -547,6 +547,8 @@ export const de: TranslationDictionary = {
   watermarkColorLabel: 'Farbe',
   watermarkCustomColorLabel: 'Benutzerdefinierte Farbe',
   watermarkPdfDpiLabel: 'Schärfe des abgeflachten PDF',
+  watermarkPdfDpi150Help: 'Ideal für den Online-Versand (E-Mail, Anträge): gut lesbar und leicht.',
+  watermarkPdfDpi200Help: 'Ideal für Druck oder Kleingedrucktes: schärfer, aber größere Datei.',
   watermarkImageFormatLabel: 'Ausgabeformat',
   watermarkEnableLabel: 'Wasserzeichen aktivieren',
   watermarkUnifiedFormatNote: 'Kombiniert mit Größe, Qualität, Anpassen und Format (Original, JPG, PNG, WebP, AVIF) in einem Durchlauf.',

@@ -1,9 +1,35 @@
 import { useEffect, useState } from 'react';
 import { useFileMintStore, isTauriEnv } from '../../../store/useFileMintStore';
 import { invoke } from '@tauri-apps/api/core';
+import type { TranslationDictionary } from '../../../i18n/types';
 import type { PdfMetadataSummary } from '../../../types';
 import { Loader2 } from '../../icons';
 import { CheckOption, SafetyNote, ToolIntro } from '../Controls';
+
+function formatMetadataKey(key: string, t: TranslationDictionary): string {
+  switch (key) {
+    case 'Title':
+      return t.pdfMetadataFieldTitle;
+    case 'Author':
+      return t.pdfMetadataFieldAuthor;
+    case 'Subject':
+      return t.pdfMetadataFieldSubject;
+    case 'Keywords':
+      return t.pdfMetadataFieldKeywords;
+    case 'Creator':
+      return t.pdfMetadataFieldCreator;
+    case 'Producer':
+      return t.pdfMetadataFieldProducer;
+    case 'CreationDate':
+      return t.pdfMetadataFieldCreationDate;
+    case 'ModDate':
+      return t.pdfMetadataFieldModDate;
+    case 'Trapped':
+      return t.pdfMetadataFieldTrapped;
+    default:
+      return key;
+  }
+}
 
 export function MetadataTab() {
   const {
@@ -87,9 +113,9 @@ export function MetadataTab() {
           <>
             <dl className="space-y-1.5">
               {metadataSummary.info_fields.map(({ key, value }) => (
-                <div key={key} className="flex justify-between gap-2 border-b border-(--fm-line) pb-1">
-                  <dt className="max-w-1/2">{key}</dt>
-                  <dd className="min-w-0 text-right text-(--fm-text) select-text">{value}</dd>
+                <div key={key} className="flex items-baseline justify-between gap-3 border-b border-(--fm-line) pb-1">
+                  <dt className="max-w-[45%] shrink-0 break-words">{formatMetadataKey(key, t)}</dt>
+                  <dd className="min-w-0 break-words text-right text-(--fm-text) select-text">{value}</dd>
                 </div>
               ))}
             </dl>

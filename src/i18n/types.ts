@@ -658,6 +658,15 @@ export interface TranslationDictionary {
   pdfMetadataXmpDetected: string;
   pdfMetadataThumbsCount: string;
   pdfMetadataAnnotsCount: string;
+  pdfMetadataFieldTitle: string;
+  pdfMetadataFieldAuthor: string;
+  pdfMetadataFieldSubject: string;
+  pdfMetadataFieldKeywords: string;
+  pdfMetadataFieldCreator: string;
+  pdfMetadataFieldProducer: string;
+  pdfMetadataFieldCreationDate: string;
+  pdfMetadataFieldModDate: string;
+  pdfMetadataFieldTrapped: string;
   pdfMetadataStripButton: string;
   pdfMetadataSafetyNote: string;
   pdfMetadataResultSubtitle: string;

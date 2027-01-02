@@ -99,10 +99,15 @@ describe('SecurityTab (password & metadata) UI & store flows', () => {
     expect(useFileMintStore.getState().batchSummary?.operation).toBe('pdf_security');
   });
 
-  it('displays detected fields in MetadataTab and updates strip options', () => {
+  it('displays translated field labels without shrinking them in MetadataTab and updates strip options', () => {
     render(<MetadataTab />);
 
     expect(screen.getByText(translations.fr.pdfMetadataTitle)).toBeInTheDocument();
+    const authorLabel = screen.getByText(translations.fr.pdfMetadataFieldAuthor);
+    expect(authorLabel).toHaveClass('shrink-0');
+    expect(screen.getByText(translations.fr.pdfMetadataFieldCreator)).toBeInTheDocument();
+    expect(screen.queryByText('Author')).not.toBeInTheDocument();
+    expect(screen.queryByText('Creator')).not.toBeInTheDocument();
     expect(screen.getByText('Demo User')).toBeInTheDocument();
 
     const annotCheckbox = screen.getByLabelText(translations.fr.pdfMetadataStripAnnotations);

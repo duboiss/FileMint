@@ -611,7 +611,7 @@ export const fr: TranslationDictionary = {
   pdfSecurityResultUnlocked: 'PDF déverrouillé localement',
   tabPdfOrganize: 'Pages',
   pdfOrganizeTitle: 'Organiser les pages PDF',
-  pdfOrganizeSubtitle: 'Réordonnez, pivotez ou supprimez des pages visuellement — 100% hors-ligne.',
+  pdfOrganizeSubtitle: 'Ajoutez, réordonnez, pivotez ou supprimez des pages visuellement — 100% hors-ligne.',
   pdfOrganizeKeptLabel: 'Conservées',
   pdfOrganizeDeletedLabel: 'Supprimées',
   pdfOrganizeReset: 'Réinitialiser',

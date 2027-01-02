@@ -611,7 +611,7 @@ export const de: TranslationDictionary = {
   pdfSecurityResultUnlocked: 'PDF lokal entsperrt',
   tabPdfOrganize: 'Seiten',
   pdfOrganizeTitle: 'PDF-Seiten organisieren',
-  pdfOrganizeSubtitle: 'Seiten visuell sortieren, drehen oder löschen — 100% offline.',
+  pdfOrganizeSubtitle: 'Seiten visuell hinzufügen, sortieren, drehen oder löschen — 100% offline.',
   pdfOrganizeKeptLabel: 'Behalten',
   pdfOrganizeDeletedLabel: 'Gelöscht',
   pdfOrganizeReset: 'Zurücksetzen',

@@ -611,7 +611,7 @@ export const en: TranslationDictionary = {
   pdfSecurityResultUnlocked: 'PDF unlocked locally',
   tabPdfOrganize: 'Pages',
   pdfOrganizeTitle: 'Organize PDF pages',
-  pdfOrganizeSubtitle: 'Reorder, rotate, or delete pages visually — 100% offline.',
+  pdfOrganizeSubtitle: 'Insert, reorder, rotate, or delete pages visually — 100% offline.',
   pdfOrganizeKeptLabel: 'Kept',
   pdfOrganizeDeletedLabel: 'Deleted',
   pdfOrganizeReset: 'Reset',

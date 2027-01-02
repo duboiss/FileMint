@@ -54,17 +54,27 @@ const STANDARD_INFO_KEYS: &[&[u8]] = &[
 fn decode_pdf_text(obj: &Object) -> Option<String> {
     match obj {
         Object::String(bytes, _) => {
-            if bytes.len() >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF {
-                let utf16: Vec<u16> = bytes[2..]
-                    .as_chunks::<2>()
-                    .0
-                    .iter()
-                    .map(|c| u16::from_be_bytes([c[0], c[1]]))
-                    .collect();
-                Some(String::from_utf16_lossy(&utf16).trim().to_string())
+            let decoded = if bytes.starts_with(b"\xFE\xFF") {
+                lopdf::decode_text_string(obj).unwrap_or_else(|_| {
+                    let utf16: Vec<u16> = bytes[2..]
+                        .as_chunks::<2>()
+                        .0
+                        .iter()
+                        .map(|c| u16::from_be_bytes([c[0], c[1]]))
+                        .collect();
+                    String::from_utf16_lossy(&utf16)
+                })
+            } else if bytes.starts_with(b"\xEF\xBB\xBF") {
+                lopdf::decode_text_string(obj)
+                    .unwrap_or_else(|_| String::from_utf8_lossy(&bytes[3..]).into_owned())
+            } else if let Ok(utf8) = std::str::from_utf8(bytes) {
+                utf8.to_string()
             } else {
-                Some(String::from_utf8_lossy(bytes).trim().to_string())
-            }
+                // Standard PDF fallback: PDFDocEncoding (handles Latin-1 accents like 0xE9 -> 'é').
+                lopdf::decode_text_string(obj)
+                    .unwrap_or_else(|_| String::from_utf8_lossy(bytes).into_owned())
+            };
+            Some(decoded.trim().to_string())
         }
         Object::Name(name) => Some(String::from_utf8_lossy(name).trim().to_string()),
         _ => None,

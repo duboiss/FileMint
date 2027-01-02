@@ -1132,7 +1132,11 @@ fn test_pdf_metadata_inspect_and_strip() {
     let info_id = doc.add_object(dictionary! {
         "Title" => Object::string_literal("Secret Contract"),
         "Author" => Object::string_literal("Alice Example"),
-        "Creator" => Object::string_literal("InternalTool 1.0"),
+        "Subject" => Object::String(b"Parcours simplifi\xE9".to_vec(), lopdf::StringFormat::Literal),
+        "Keywords" => Object::String(b"\xFE\xFF\x00R\x00\xE9\x00s\x00u\x00m\x00\xE9".to_vec(), lopdf::StringFormat::Hexadecimal),
+        "Creator" => Object::String("\u{FEFF}Qualité".as_bytes().to_vec(), lopdf::StringFormat::Literal),
+        "Producer" => Object::String("Générateur éàç".as_bytes().to_vec(), lopdf::StringFormat::Literal),
+        "Currency" => Object::String(b"10 \xA0".to_vec(), lopdf::StringFormat::Literal),
     });
     doc.trailer.set("Info", info_id);
 
@@ -1165,6 +1169,26 @@ fn test_pdf_metadata_inspect_and_strip() {
         .info_fields
         .iter()
         .any(|f| f.key == "Author" && f.value == "Alice Example"));
+    assert!(summary
+        .info_fields
+        .iter()
+        .any(|f| f.key == "Subject" && f.value == "Parcours simplifié"));
+    assert!(summary
+        .info_fields
+        .iter()
+        .any(|f| f.key == "Keywords" && f.value == "Résumé"));
+    assert!(summary
+        .info_fields
+        .iter()
+        .any(|f| f.key == "Creator" && f.value == "Qualité"));
+    assert!(summary
+        .info_fields
+        .iter()
+        .any(|f| f.key == "Producer" && f.value == "Générateur éàç"));
+    assert!(summary
+        .info_fields
+        .iter()
+        .any(|f| f.key == "Currency" && f.value == "10 €"));
 
     let dest = crate::engine::file_manager::DestinationConfig {
         mode: crate::engine::file_manager::DestinationMode::Custom(

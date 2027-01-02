@@ -1,7 +1,6 @@
-import { FilePlus2, RotateCcw } from '../../icons';
+import { RotateCcw } from '../../icons';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { SafetyNote, ToolIntro } from '../Controls';
-import { insertPdfIntoOrganize } from './insertOrganizePdf';
 
 export function OrganizeTab() {
   const { pdfOrganizePages, resetPdfOrganizePages, t } = useFileMintStore();
@@ -26,10 +25,6 @@ export function OrganizeTab() {
           </dd>
         </div>
       </dl>
-      <button type="button" onClick={() => void insertPdfIntoOrganize()} className="fm-option flex w-full items-center justify-center gap-2">
-        <FilePlus2 size={15} aria-hidden="true" />
-        {t.pdfOrganizeInsertPdf}
-      </button>
       <p className="fm-note">{t.pdfOrganizeHelpText}</p>
       {changed && (
         <button type="button" onClick={resetPdfOrganizePages} className="fm-option flex w-full items-center justify-center gap-2">

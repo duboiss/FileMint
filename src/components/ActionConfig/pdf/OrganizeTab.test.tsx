@@ -17,10 +17,6 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn(),
 }));
 
-vi.mock('@tauri-apps/plugin-dialog', () => ({
-  open: vi.fn(),
-}));
-
 import { OrganizeTab } from './OrganizeTab';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { translations } from '../../../i18n/translations';
@@ -136,18 +132,10 @@ describe('OrganizeTab UI & store flows', () => {
     );
 
     render(<OrganizeTab />);
-    expect(screen.getByRole('button', { name: new RegExp(translations.fr.pdfOrganizeInsertPdf) })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: new RegExp(translations.fr.pdfOrganizeInsertPdf) })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: new RegExp(translations.fr.pdfOrganizeReset) }));
     const reset = useFileMintStore.getState().pdfOrganizePages;
     expect(reset).toHaveLength(3);
     expect(reset.every((p) => !p.source_path)).toBe(true);
-  });
-
-  it('inserts demo pages when clicking Insert PDF outside Tauri', () => {
-    render(<OrganizeTab />);
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(translations.fr.pdfOrganizeInsertPdf) }));
-    const pages = useFileMintStore.getState().pdfOrganizePages;
-    expect(pages).toHaveLength(5);
-    expect(pages[3]).toMatchObject({ source_name: 'annexe.pdf', page_number: 1 });
   });
 });

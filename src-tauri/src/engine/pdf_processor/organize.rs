@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
-use super::{load_pdf_document, resolve_pdf_image_target_dir, PdfPageImageResult};
+use super::{
+    load_pdf_document, resolve_pdf_image_target_dir, resolve_pdf_output_stem, PdfPageImageResult,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PdfPageOperation {
@@ -172,6 +174,7 @@ pub fn organize_pdf_pages(
     input_path: &Path,
     operations: &[PdfPageOperation],
     destination: &super::super::file_manager::DestinationConfig,
+    output_name: Option<&str>,
 ) -> Result<PdfPageImageResult> {
     if operations.is_empty() {
         return Err(anyhow!(
@@ -280,12 +283,7 @@ pub fn organize_pdf_pages(
     out_doc.compress();
 
     let target_dir = resolve_pdf_image_target_dir(input_path, destination)?;
-    let stem = input_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
-
-    let base_name = format!("{}_organise", stem);
+    let base_name = resolve_pdf_output_stem(input_path, "_organise", output_name)?;
     let mut candidate = target_dir.join(format!("{}.pdf", base_name));
     if !destination.overwrite_existing {
         let mut counter = 1;

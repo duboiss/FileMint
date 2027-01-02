@@ -1,10 +1,14 @@
 import { FileCheck, Files } from '../../icons';
 import { useFileMintStore } from '../../../store/useFileMintStore';
+import { formatPageRange } from '../../../utils/pdfPreviewRenderer';
 import { SafetyNote, ToolIntro } from '../Controls';
 import { PageRange } from './PageRange';
+import { PdfOutputNameField } from './PdfOutputNameField';
 
 export function SplitTab() {
-  const { pdfSplitAction, setPdfSplitAction, t } = useFileMintStore();
+  const { pdfSplitAction, setPdfSplitAction, selectedPdfPages, t } = useFileMintStore();
+  const rangeStr = formatPageRange(selectedPdfPages).replace(/[, ]+/g, '_');
+  const singleDefault = rangeStr ? `{nom}_pages_${rangeStr}.pdf` : '{nom}_extrait.pdf';
   const modes = [
     { id: 'single_pdf', icon: FileCheck, label: t.pdfSplitActionSingle, help: t.pdfSplitActionSingleDesc },
     { id: 'separate_pdfs', icon: Files, label: t.pdfSplitActionSeparate, help: t.pdfSplitActionSeparateDesc },
@@ -29,6 +33,11 @@ export function SplitTab() {
         ))}
       </fieldset>
       {pdfSplitAction === 'single_pdf' && <PageRange />}
+      <PdfOutputNameField
+        mode="split"
+        defaultValue={pdfSplitAction === 'separate_pdfs' ? '{nom}' : singleDefault}
+        suffixPreview={pdfSplitAction === 'separate_pdfs' ? '_page_1' : ''}
+      />
       <SafetyNote>{t.pdfSafetyNote}</SafetyNote>
     </div>
   );

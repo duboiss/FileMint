@@ -225,10 +225,12 @@ pub async fn save_watermarked_pdf(
     input_path: String,
     pages: Vec<pdf_processor::WatermarkedPdfPage>,
     destination: file_manager::DestinationConfig,
+    output_name: Option<String>,
 ) -> Result<pdf_processor::PdfPageImageResult, String> {
     tokio::task::spawn_blocking(move || {
         let input = PathBuf::from(input_path);
-        pdf_processor::save_watermarked_pdf(&input, &pages, &destination).map_err(|e| e.to_string())
+        pdf_processor::save_watermarked_pdf(&input, &pages, &destination, output_name.as_deref())
+            .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -264,11 +266,18 @@ pub async fn protect_pdf_with_password(
     password: String,
     options: pdf_processor::PdfSecurityOptions,
     destination: file_manager::DestinationConfig,
+    output_name: Option<String>,
 ) -> Result<pdf_processor::PdfPageImageResult, String> {
     tokio::task::spawn_blocking(move || {
         let input = PathBuf::from(input_path);
-        pdf_processor::protect_pdf_with_password(&input, &password, &options, &destination)
-            .map_err(|e| e.to_string())
+        pdf_processor::protect_pdf_with_password(
+            &input,
+            &password,
+            &options,
+            &destination,
+            output_name.as_deref(),
+        )
+        .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -279,11 +288,17 @@ pub async fn unlock_pdf_with_password(
     input_path: String,
     password: String,
     destination: file_manager::DestinationConfig,
+    output_name: Option<String>,
 ) -> Result<pdf_processor::PdfPageImageResult, String> {
     tokio::task::spawn_blocking(move || {
         let input = PathBuf::from(input_path);
-        pdf_processor::unlock_pdf_with_password(&input, &password, &destination)
-            .map_err(|e| e.to_string())
+        pdf_processor::unlock_pdf_with_password(
+            &input,
+            &password,
+            &destination,
+            output_name.as_deref(),
+        )
+        .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -294,10 +309,11 @@ pub async fn organize_pdf_pages(
     input_path: String,
     operations: Vec<pdf_processor::PdfPageOperation>,
     destination: file_manager::DestinationConfig,
+    output_name: Option<String>,
 ) -> Result<pdf_processor::PdfPageImageResult, String> {
     tokio::task::spawn_blocking(move || {
         let input = PathBuf::from(input_path);
-        pdf_processor::organize_pdf_pages(&input, &operations, &destination)
+        pdf_processor::organize_pdf_pages(&input, &operations, &destination, output_name.as_deref())
             .map_err(|e| e.to_string())
     })
     .await
@@ -321,10 +337,12 @@ pub async fn strip_pdf_metadata(
     input_path: String,
     options: pdf_processor::PdfMetadataStripOptions,
     destination: file_manager::DestinationConfig,
+    output_name: Option<String>,
 ) -> Result<pdf_processor::PdfPageImageResult, String> {
     tokio::task::spawn_blocking(move || {
         let input = PathBuf::from(input_path);
-        pdf_processor::strip_pdf_metadata(&input, &options, &destination).map_err(|e| e.to_string())
+        pdf_processor::strip_pdf_metadata(&input, &options, &destination, output_name.as_deref())
+            .map_err(|e| e.to_string())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -342,6 +360,7 @@ pub async fn save_pdf_page_image(
     lossless: bool,
     transparent_bg: bool,
     destination: file_manager::DestinationConfig,
+    output_name: Option<String>,
 ) -> Result<pdf_processor::PdfPageImageResult, String> {
     tokio::task::spawn_blocking(move || {
         let input = PathBuf::from(input_path);
@@ -355,6 +374,7 @@ pub async fn save_pdf_page_image(
             lossless,
             transparent_bg,
             &destination,
+            output_name.as_deref(),
         )
         .map_err(|e| e.to_string())
     })

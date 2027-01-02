@@ -65,9 +65,10 @@ export const createWatermarkSlice = (
     },
 
     executePdfWatermark: async (): Promise<boolean> => {
-      const { files, activePreviewIndex, watermarkOptions, destinationConfig, t } = get();
+      const { files, activePreviewIndex, watermarkOptions, pdfOutputNames, destinationConfig, t } = get();
       const activeFile = files[activePreviewIndex];
       if (!activeFile || activeFile.fileType !== 'pdf') return false;
+      const customOutputName = pdfOutputNames.watermark?.trim() || null;
       if (!watermarkOptions.text.trim()) {
         get().showAppToast(t.watermarkEmptyTextError, undefined, 'error');
         return false;
@@ -103,7 +104,13 @@ export const createWatermarkSlice = (
             operation: 'watermark',
             items: [
               {
-                file_name: activeFile.name.replace(/\.pdf$/i, '_filigrane.pdf'),
+                file_name: (() => {
+                  const stem = activeFile.name.replace(/\.pdf$/i, '');
+                  const base = (customOutputName || '{nom}_filigrane.pdf')
+                    .replace(/\{nom\}/gi, stem)
+                    .replace(/\{name\}/gi, stem);
+                  return base.toLowerCase().endsWith('.pdf') ? base : `${base}.pdf`;
+                })(),
                 original_size: activeFile.sizeBytes,
                 final_size: Math.round(activeFile.sizeBytes * 1.05),
                 success: true,
@@ -166,6 +173,7 @@ export const createWatermarkSlice = (
           inputPath: activeFile.path,
           pages: renderedPages,
           destination: destinationConfig,
+          outputName: customOutputName,
         });
 
         const summary: BatchSummary = {

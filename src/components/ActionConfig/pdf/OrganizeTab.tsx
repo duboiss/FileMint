@@ -1,6 +1,7 @@
 import { RotateCcw } from '../../icons';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { SafetyNote, ToolIntro } from '../Controls';
+import { PdfOutputNameField } from './PdfOutputNameField';
 
 export function OrganizeTab() {
   const { pdfOrganizePages, resetPdfOrganizePages, t } = useFileMintStore();
@@ -32,6 +33,7 @@ export function OrganizeTab() {
           {t.pdfOrganizeReset}
         </button>
       )}
+      <PdfOutputNameField mode="organize" defaultValue="{nom}_organise.pdf" />
       <SafetyNote>{t.pdfOrganizeSafetyNote}</SafetyNote>
     </div>
   );

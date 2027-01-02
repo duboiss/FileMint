@@ -3,7 +3,7 @@ use lopdf::{dictionary, Document, Object, Stream};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-use super::{resolve_pdf_image_target_dir, PdfPageImageResult};
+use super::{resolve_pdf_image_target_dir, resolve_pdf_output_stem, PdfPageImageResult};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WatermarkedPdfPage {
@@ -20,18 +20,14 @@ pub fn save_watermarked_pdf(
     input_path: &Path,
     pages: &[WatermarkedPdfPage],
     destination: &super::super::file_manager::DestinationConfig,
+    output_name: Option<&str>,
 ) -> Result<PdfPageImageResult> {
     if pages.is_empty() {
         return Err(anyhow!("Aucune page à enregistrer dans le PDF filigrané"));
     }
 
     let target_dir = resolve_pdf_image_target_dir(input_path, destination)?;
-    let stem = input_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
-
-    let base_name = format!("{}_filigrane", stem);
+    let base_name = resolve_pdf_output_stem(input_path, "_filigrane", output_name)?;
     let mut candidate = target_dir.join(format!("{}.pdf", base_name));
     if !destination.overwrite_existing {
         let mut counter = 1;

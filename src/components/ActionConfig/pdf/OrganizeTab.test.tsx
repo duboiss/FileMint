@@ -121,6 +121,7 @@ describe('OrganizeTab UI & store flows', () => {
       'organize_pdf_pages',
       expect.objectContaining({
         inputPath: '/tmp/dossier.pdf',
+        outputName: null,
         operations: [
           { page_number: 1, rotation_delta: 0 },
           { page_number: 1, rotation_delta: 0, source_path: '/tmp/annexe.pdf' },
@@ -133,9 +134,36 @@ describe('OrganizeTab UI & store flows', () => {
 
     render(<OrganizeTab />);
     expect(screen.queryByRole('button', { name: new RegExp(translations.fr.pdfOrganizeInsertPdf) })).not.toBeInTheDocument();
+    const outputInput = screen.getByLabelText(translations.fr.pdfOutputNameLabel);
+    expect(outputInput).toHaveValue('{nom}_organise.pdf');
+    expect(screen.getByText('dossier_organise.pdf')).toBeInTheDocument();
+    fireEvent.change(outputInput, { target: { value: '{nom}_final' } });
+    expect(screen.getByText('dossier_final.pdf')).toBeInTheDocument();
+    fireEvent.change(outputInput, { target: { value: '' } });
+    expect(outputInput).toHaveValue('');
+    expect(screen.getByText('dossier_organise.pdf')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: new RegExp(translations.fr.pdfOrganizeReset) }));
     const reset = useFileMintStore.getState().pdfOrganizePages;
     expect(reset).toHaveLength(3);
     expect(reset.every((p) => !p.source_path)).toBe(true);
+  });
+
+  it('forwards custom output name when saving organized PDF', async () => {
+    (window as { __TAURI_INTERNALS__?: { ipc: () => void } }).__TAURI_INTERNALS__ = {
+      ipc: () => {},
+    };
+    useFileMintStore.getState().setPdfOutputName('organize', '{nom}_final');
+    vi.mocked(invoke).mockResolvedValueOnce({
+      output_path: '/tmp/dossier_final.pdf',
+      file_name: 'dossier_final.pdf',
+      size_bytes: 280_000,
+    });
+    const ok = await useFileMintStore.getState().executePdfOrganize();
+    expect(ok).toBe(true);
+    expect(invoke).toHaveBeenCalledWith(
+      'organize_pdf_pages',
+      expect.objectContaining({ outputName: '{nom}_final' })
+    );
+    useFileMintStore.getState().setPdfOutputName('organize', undefined);
   });
 });

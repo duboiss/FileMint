@@ -18,6 +18,51 @@ pub use compress::{
     PdfPreviewResponse, PdfResultInfo,
 };
 pub(crate) use convert::resolve_pdf_image_target_dir;
+
+/// Resolves a custom PDF tool output name (supporting `{nom}` / `{name}` placeholders),
+/// stripping any trailing `.pdf` extension and sanitizing OS-forbidden characters.
+/// Falls back to `{input_stem}{default_suffix}` when `custom_name` is missing or empty.
+pub(crate) fn resolve_pdf_output_stem(
+    input_path: &Path,
+    default_suffix: &str,
+    custom_name: Option<&str>,
+) -> Result<String> {
+    let input_stem = input_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
+
+    if let Some(raw) = custom_name {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            let expanded = trimmed
+                .replace("{nom}", input_stem)
+                .replace("{NOM}", input_stem)
+                .replace("{name}", input_stem)
+                .replace("{NAME}", input_stem);
+            let without_ext = expanded
+                .strip_suffix(".pdf")
+                .or_else(|| expanded.strip_suffix(".PDF"))
+                .unwrap_or(&expanded);
+            let cleaned: String = without_ext
+                .chars()
+                .map(|c| {
+                    if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+                        '_'
+                    } else {
+                        c
+                    }
+                })
+                .collect();
+            let final_stem = cleaned.trim().trim_matches('.');
+            if !final_stem.is_empty() {
+                return Ok(final_stem.to_string());
+            }
+        }
+    }
+
+    Ok(format!("{}{}", input_stem, default_suffix))
+}
 pub use convert::{
     save_images_as_pdf, save_pdf_page_image, ImagesToPdfOptions, ImagesToPdfOrientation,
     ImagesToPdfPageSize, PdfPageImageResult,

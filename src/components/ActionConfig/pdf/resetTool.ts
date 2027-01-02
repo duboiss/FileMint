@@ -3,6 +3,7 @@ import { useFileMintStore } from '../../../store/useFileMintStore';
 export function resetPdfTool() {
   const state = useFileMintStore.getState();
   const defaults = useFileMintStore.getInitialState();
+  state.setPdfOutputName(state.pdfToolMode, undefined);
   switch (state.pdfToolMode) {
     case 'compress':
       state.setPdfOptions({ ...defaults.pdfOptions, target_size_kb: null });

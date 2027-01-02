@@ -3,6 +3,7 @@ import type { PdfImageFormat } from '../../../types';
 import { CheckOption, SafetyNote, Segments, ToolIntro } from '../Controls';
 import { RangeControl } from '../RangeControl';
 import { PageRange } from './PageRange';
+import { PdfOutputNameField } from './PdfOutputNameField';
 
 function EstimatedDimensions({ width, height, dpi }: { width: number; height: number; dpi: number }) {
   const t = useFileMintStore((state) => state.t);
@@ -82,6 +83,12 @@ export function ToImageTab() {
         />
       ) : <p className="fm-note">{t.pdfToImageWhiteBgNote}</p>}
       <PageRange />
+      <PdfOutputNameField
+        mode="to_image"
+        defaultValue="{nom}"
+        extension={options.format}
+        suffixPreview="_page_01"
+      />
       <SafetyNote>{t.pdfSafetyNote}</SafetyNote>
     </div>
   );

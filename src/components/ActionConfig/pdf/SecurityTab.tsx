@@ -3,6 +3,7 @@ import { useFileMintStore, isTauriEnv } from '../../../store/useFileMintStore';
 import { invoke } from '@tauri-apps/api/core';
 import { Lock, Unlock, Eye, EyeOff } from '../../icons';
 import { CheckOption, SafetyNote, Segments, ToolIntro } from '../Controls';
+import { PdfOutputNameField } from './PdfOutputNameField';
 
 
 export function SecurityTab() {
@@ -147,6 +148,10 @@ export function SecurityTab() {
           </fieldset>
         </>
       )}
+      <PdfOutputNameField
+        mode="security"
+        defaultValue={isProtect ? '{nom}_protege.pdf' : '{nom}_deverrouille.pdf'}
+      />
       <SafetyNote>{t.pdfSecuritySafetyNote}</SafetyNote>
     </div>
   );

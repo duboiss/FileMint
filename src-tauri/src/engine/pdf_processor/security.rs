@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use super::{
     load_pdf_document, load_pdf_document_with_password, resolve_pdf_image_target_dir,
-    PdfPageImageResult,
+    resolve_pdf_output_stem, PdfPageImageResult,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -46,6 +46,7 @@ pub fn protect_pdf_with_password(
     password: &str,
     options: &PdfSecurityOptions,
     destination: &super::super::file_manager::DestinationConfig,
+    output_name: Option<&str>,
 ) -> Result<PdfPageImageResult> {
     let trimmed = password;
     if trimmed.is_empty() {
@@ -58,12 +59,7 @@ pub fn protect_pdf_with_password(
     }
 
     let target_dir = resolve_pdf_image_target_dir(input_path, destination)?;
-    let stem = input_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
-
-    let base_name = format!("{}_protege", stem);
+    let base_name = resolve_pdf_output_stem(input_path, "_protege", output_name)?;
     let mut candidate = target_dir.join(format!("{}.pdf", base_name));
     if !destination.overwrite_existing {
         let mut counter = 1;
@@ -147,6 +143,7 @@ pub fn unlock_pdf_with_password(
     input_path: &Path,
     password: &str,
     destination: &super::super::file_manager::DestinationConfig,
+    output_name: Option<&str>,
 ) -> Result<PdfPageImageResult> {
     let check_doc = load_pdf_document(input_path)?;
     if !check_doc.is_encrypted() {
@@ -165,12 +162,7 @@ pub fn unlock_pdf_with_password(
     }
 
     let target_dir = resolve_pdf_image_target_dir(input_path, destination)?;
-    let stem = input_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
-
-    let base_name = format!("{}_deverrouille", stem);
+    let base_name = resolve_pdf_output_stem(input_path, "_deverrouille", output_name)?;
     let mut candidate = target_dir.join(format!("{}.pdf", base_name));
     if !destination.overwrite_existing {
         let mut counter = 1;

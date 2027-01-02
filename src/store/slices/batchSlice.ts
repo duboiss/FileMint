@@ -24,10 +24,18 @@ function finishType(state: FileMintState, type: BatchType) {
 function runNativeBatch(state: FileMintState, files: FileItem[], type: BatchType, overwrite: boolean) {
   const action = type === 'image' ? { Image: state.imageOptions }
     : type === 'video' ? { Video: state.videoOptions } : { Pdf: state.pdfOptions };
+  const customPdfPattern = type === 'pdf' ? state.pdfOutputNames.compress?.trim() : '';
+  const destination = customPdfPattern
+    ? {
+        ...state.destinationConfig,
+        naming_pattern: customPdfPattern.replace(/\.pdf$/i, ''),
+        overwrite_existing: overwrite,
+      }
+    : { ...state.destinationConfig, overwrite_existing: overwrite };
   return invoke<BatchSummary>('start_batch_processing', {
     request: {
       items: files.map((file) => ({ input_path: file.path, action })),
-      destination: { ...state.destinationConfig, overwrite_existing: overwrite },
+      destination,
     },
   });
 }

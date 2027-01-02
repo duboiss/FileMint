@@ -297,6 +297,7 @@ export const de: TranslationDictionary = {
   pdfMergeTotalPages: 'Gesamtseitenzahl:',
   pdfMergeOutputNameLabel: 'Name der Zieldatei:',
   pdfMergeOutputNamePlaceholder: '{nom}_zusammengefuehrt.pdf',
+  pdfOutputNameLabel: 'Name der Ausgabedatei',
   pdfMergeButton: 'PDFs verbinden',
   pdfSplitTitle: 'Teilen & Extrahieren',
   pdfSplitDesc: 'Extrahieren Sie einzelne Seiten oder teilen Sie jede Seite als eigene Datei.',

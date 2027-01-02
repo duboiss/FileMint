@@ -5,6 +5,7 @@ import type { TranslationDictionary } from '../../../i18n/types';
 import type { PdfMetadataSummary } from '../../../types';
 import { Loader2 } from '../../icons';
 import { CheckOption, SafetyNote, ToolIntro } from '../Controls';
+import { PdfOutputNameField } from './PdfOutputNameField';
 
 function formatMetadataKey(key: string, t: TranslationDictionary): string {
   switch (key) {
@@ -154,6 +155,7 @@ export function MetadataTab() {
           onChange={(strip_annotations) => setPdfMetadataStripOptions({ strip_annotations })}
         />
       </div>
+      <PdfOutputNameField mode="metadata" defaultValue="{nom}_nettoye.pdf" />
       <SafetyNote>{t.pdfMetadataSafetyNote}</SafetyNote>
     </div>
   );

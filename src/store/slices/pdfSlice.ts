@@ -440,6 +440,7 @@ export const createPdfSlice = (
         pdfSplitAction,
         selectedPdfPages,
         pdfPageRangeInput,
+        pdfOutputNames,
         destinationConfig,
         activePdfTotalPages,
       } = get();
@@ -450,6 +451,7 @@ export const createPdfSlice = (
       const destDir = resolveDestinationDir(activeFile.path, destinationConfig);
       const baseNameWithoutExt = activeFile.name.replace(/\.[^/.]+$/, '');
       const sep = activeFile.path.includes('\\') ? '\\' : '/';
+      const customSplitPattern = pdfOutputNames.split?.trim() || '';
 
       if (pdfSplitAction === 'single_pdf') {
         const pagesToExtract =
@@ -460,7 +462,14 @@ export const createPdfSlice = (
         if (pagesToExtract.length === 0) return false;
 
         const rangeStr = formatPageRange(pagesToExtract).replace(/[, ]+/g, '_');
-        const resolvedFileName = `${baseNameWithoutExt}_pages_${rangeStr}.pdf`;
+        const resolvedBase = customSplitPattern
+          ? customSplitPattern
+              .replace(/\{nom\}/gi, baseNameWithoutExt)
+              .replace(/\{name\}/gi, baseNameWithoutExt)
+          : `${baseNameWithoutExt}_pages_${rangeStr}`;
+        const resolvedFileName = resolvedBase.toLowerCase().endsWith('.pdf')
+          ? resolvedBase
+          : `${resolvedBase}.pdf`;
         const finalOutputPath = `${destDir}${sep}${resolvedFileName}`;
 
         set({
@@ -563,16 +572,23 @@ export const createPdfSlice = (
           screen: 'results',
         });
 
+        const splitBaseName = customSplitPattern
+          ? customSplitPattern
+              .replace(/\{nom\}/gi, baseNameWithoutExt)
+              .replace(/\{name\}/gi, baseNameWithoutExt)
+              .replace(/\.pdf$/i, '')
+          : baseNameWithoutExt;
+
         if (__FILEMINT_DEMO__ && !isTauriEnv()) {
           await new Promise((r) => setTimeout(r, 600));
           const total = activePdfTotalPages || 2;
           const mockItems = Array.from({ length: total }, (_, i) => ({
-            file_name: `${baseNameWithoutExt}_page_${i + 1}.pdf`,
+            file_name: `${splitBaseName}_page_${i + 1}.pdf`,
             original_size: Math.round(activeFile.sizeBytes / total),
             final_size: Math.round(activeFile.sizeBytes / total),
             success: true,
             error: null,
-            output_path: `${destDir}${sep}${baseNameWithoutExt}_page_${i + 1}.pdf`,
+            output_path: `${destDir}${sep}${splitBaseName}_page_${i + 1}.pdf`,
           }));
           const mockSummary: BatchSummary = {
             total_items: total,
@@ -593,7 +609,7 @@ export const createPdfSlice = (
           const generatedPaths = await invoke<string[]>('split_pdf_all', {
             inputPath: activeFile.path,
             outputDir: destDir,
-            baseName: baseNameWithoutExt,
+            baseName: splitBaseName,
           });
 
           const items = generatedPaths.map((p) => {
@@ -637,6 +653,7 @@ export const createPdfSlice = (
         pdfToImageOptions,
         selectedPdfPages,
         pdfPageRangeInput,
+        pdfOutputNames,
         activePdfTotalPages,
         destinationConfig,
         t,
@@ -655,6 +672,13 @@ export const createPdfSlice = (
       setPdfToImageCancelled(false);
       const destDir = resolveDestinationDir(activeFile.path, destinationConfig);
       const baseNameWithoutExt = activeFile.name.replace(/\.[^/.]+$/, '');
+      const customImagePrefix = pdfOutputNames.to_image?.trim() || null;
+      const resolvedPrefix = customImagePrefix
+        ? customImagePrefix
+            .replace(/\{nom\}/gi, baseNameWithoutExt)
+            .replace(/\{name\}/gi, baseNameWithoutExt)
+            .replace(/\.pdf$/i, '')
+        : baseNameWithoutExt;
       const sep = activeFile.path.includes('\\') ? '\\' : '/';
       const ext = pdfToImageOptions.format;
       const total = pagesToExport.length;
@@ -681,7 +705,7 @@ export const createPdfSlice = (
           await new Promise((r) => setTimeout(r, 150));
           const pageNum = pagesToExport[i];
           const padded = String(pageNum).padStart(padWidth, '0');
-          const fileName = `${baseNameWithoutExt}_page_${padded}.${ext}`;
+          const fileName = `${resolvedPrefix}_page_${padded}.${ext}`;
           mockItems.push({
             file_name: fileName,
             original_size: 0,
@@ -743,7 +767,7 @@ export const createPdfSlice = (
 
           const pageNum = validPages[i];
           const padded = String(pageNum).padStart(effectivePad, '0');
-          const expectedName = `${baseNameWithoutExt}_page_${padded}.${ext}`;
+          const expectedName = `${resolvedPrefix}_page_${padded}.${ext}`;
 
           set({
             batchProgress: {
@@ -775,6 +799,7 @@ export const createPdfSlice = (
               lossless: pdfToImageOptions.lossless,
               transparentBg: allowTransparent,
               destination: destinationConfig,
+              outputName: customImagePrefix,
             });
 
             totalFinalBytes += saved.size_bytes;

@@ -1,3 +1,4 @@
+use super::resolve_pdf_output_stem;
 use anyhow::{anyhow, Result};
 use lopdf::{dictionary, Document, Object, Stream};
 use serde::{Deserialize, Serialize};
@@ -74,6 +75,7 @@ pub fn save_pdf_page_image(
     lossless: bool,
     transparent_bg: bool,
     destination: &super::super::file_manager::DestinationConfig,
+    output_name: Option<&str>,
 ) -> Result<PdfPageImageResult> {
     let normalized_ext = match format.trim().to_ascii_lowercase().as_str() {
         "jpg" => "jpg",
@@ -93,13 +95,10 @@ pub fn save_pdf_page_image(
     }
 
     let target_dir = resolve_pdf_image_target_dir(input_path, destination)?;
-    let stem = input_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
+    let prefix = resolve_pdf_output_stem(input_path, "", output_name)?;
 
     let pad_width = total_pages.max(page_num).max(10).to_string().len().max(2);
-    let base_name = format!("{}_page_{:0width$}", stem, page_num, width = pad_width);
+    let base_name = format!("{}_page_{:0width$}", prefix, page_num, width = pad_width);
 
     let mut candidate = target_dir.join(format!("{}.{}", base_name, normalized_ext));
     if !destination.overwrite_existing {

@@ -306,6 +306,7 @@ export interface TranslationDictionary {
   pdfMergeTotalPages: string;
   pdfMergeOutputNameLabel: string;
   pdfMergeOutputNamePlaceholder: string;
+  pdfOutputNameLabel: string;
   pdfMergeButton: string;
   pdfSplitTitle: string;
   pdfSplitDesc: string;

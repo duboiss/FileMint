@@ -297,6 +297,7 @@ export const es: TranslationDictionary = {
   pdfMergeTotalPages: 'Total de páginas a unir:',
   pdfMergeOutputNameLabel: 'Nombre del archivo unido:',
   pdfMergeOutputNamePlaceholder: '{nom}_fusion.pdf',
+  pdfOutputNameLabel: 'Nombre del archivo de salida',
   pdfMergeButton: 'Unir PDFs',
   pdfSplitTitle: 'Dividir y extraer',
   pdfSplitDesc: 'Extrae páginas específicas o divide el documento página por página.',

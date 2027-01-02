@@ -774,6 +774,7 @@ fn test_save_pdf_page_image_all_formats_and_padding() {
             false,
             fmt == "png" || fmt == "webp",
             &dest,
+            None,
         )
         .unwrap();
         assert_eq!(res.file_name, format!("rapport_page_01.{}", fmt));
@@ -793,20 +794,26 @@ fn test_save_pdf_page_image_all_formats_and_padding() {
     assert!(white_px[0] > 240 && white_px[1] > 240 && white_px[2] > 240);
 
     // Verify PNG flattened to white when transparent_bg = false
-    let res_flat =
-        save_pdf_page_image(&fake_pdf, 2, 120, &png_bytes, "png", 90, true, false, &dest).unwrap();
+    let res_flat = save_pdf_page_image(
+        &fake_pdf, 2, 120, &png_bytes, "png", 90, true, false, &dest, None,
+    )
+    .unwrap();
     assert_eq!(res_flat.file_name, "rapport_page_002.png");
     let saved_flat = image::open(&res_flat.output_path).unwrap().to_rgba8();
     assert_eq!(saved_flat.get_pixel(3, 0)[3], 255);
     assert_eq!(saved_flat.get_pixel(3, 0)[0], 255);
 
     // Verify collision avoidance (" (1)")
-    let res_dup =
-        save_pdf_page_image(&fake_pdf, 1, 5, &png_bytes, "jpg", 85, false, false, &dest).unwrap();
+    let res_dup = save_pdf_page_image(
+        &fake_pdf, 1, 5, &png_bytes, "jpg", 85, false, false, &dest, None,
+    )
+    .unwrap();
     assert_eq!(res_dup.file_name, "rapport_page_01 (1).jpg");
 
     // Verify invalid format is rejected
-    let err = save_pdf_page_image(&fake_pdf, 1, 5, &png_bytes, "bmp", 85, false, false, &dest);
+    let err = save_pdf_page_image(
+        &fake_pdf, 1, 5, &png_bytes, "bmp", 85, false, false, &dest, None,
+    );
     assert!(err.is_err());
 
     // Cleanup
@@ -837,8 +844,10 @@ fn test_save_pdf_page_image_webp_passthrough() {
         subfolder_name: None,
     };
 
-    let res =
-        save_pdf_page_image(&fake_pdf, 3, 12, fake_webp, "webp", 75, false, false, &dest).unwrap();
+    let res = save_pdf_page_image(
+        &fake_pdf, 3, 12, fake_webp, "webp", 75, false, false, &dest, None,
+    )
+    .unwrap();
     assert_eq!(res.file_name, "doc_page_03.webp");
     let saved = std::fs::read(&res.output_path).unwrap();
     assert_eq!(saved, fake_webp);
@@ -889,12 +898,12 @@ fn test_save_watermarked_pdf_flattens_pages() {
         subfolder_name: None,
     };
 
-    let res1 = save_watermarked_pdf(&fake_pdf, &pages, &dest).unwrap();
+    let res1 = save_watermarked_pdf(&fake_pdf, &pages, &dest, None).unwrap();
     assert_eq!(res1.file_name, "justificatif_filigrane.pdf");
     let reopened = Document::load(&res1.output_path).unwrap();
     assert_eq!(reopened.get_pages().len(), 2);
 
-    let res2 = save_watermarked_pdf(&fake_pdf, &pages, &dest).unwrap();
+    let res2 = save_watermarked_pdf(&fake_pdf, &pages, &dest, None).unwrap();
     assert_eq!(res2.file_name, "justificatif_filigrane (1).pdf");
 
     let _ = std::fs::remove_dir_all(&dir);
@@ -971,13 +980,14 @@ fn test_protect_and_unlock_pdf_round_trip() {
     };
 
     // Unlocking an unencrypted PDF must fail
-    assert!(unlock_pdf_with_password(&src_pdf, "S3cret!2026", &dest).is_err());
+    assert!(unlock_pdf_with_password(&src_pdf, "S3cret!2026", &dest, None).is_err());
 
     let protected = protect_pdf_with_password(
         &src_pdf,
         "S3cret!2026",
         &PdfSecurityOptions::default(),
         &dest,
+        None,
     )
     .unwrap();
     assert_eq!(protected.file_name, "contrat_protege.pdf");
@@ -990,14 +1000,15 @@ fn test_protect_and_unlock_pdf_round_trip() {
         "Other!2026",
         &PdfSecurityOptions::default(),
         &dest,
+        None,
     )
     .is_err());
 
     // Wrong password must fail
-    assert!(unlock_pdf_with_password(&protected_path, "wrong", &dest).is_err());
+    assert!(unlock_pdf_with_password(&protected_path, "wrong", &dest, None).is_err());
 
     // Right password unlocks cleanly and preserves all pages & stream content
-    let unlocked = unlock_pdf_with_password(&protected_path, "S3cret!2026", &dest).unwrap();
+    let unlocked = unlock_pdf_with_password(&protected_path, "S3cret!2026", &dest, None).unwrap();
     assert_eq!(unlocked.file_name, "contrat_protege_deverrouille.pdf");
     let unlocked_path = PathBuf::from(&unlocked.output_path);
     assert!(!is_pdf_encrypted(&unlocked_path).unwrap());
@@ -1087,7 +1098,7 @@ fn test_organize_pdf_pages_reorder_rotate_and_delete() {
             source_path: None,
         },
     ];
-    let res = organize_pdf_pages(&src_pdf, &ops, &dest).unwrap();
+    let res = organize_pdf_pages(&src_pdf, &ops, &dest, None).unwrap();
     assert_eq!(res.file_name, "dossier_organise.pdf");
 
     let out_doc = Document::load(&res.output_path).unwrap();
@@ -1116,7 +1127,7 @@ fn test_organize_pdf_pages_reorder_rotate_and_delete() {
     assert!(String::from_utf8_lossy(&out_doc.get_page_content(p2_id)).contains("PAGE_ONE"));
 
     // Empty operations must fail
-    assert!(organize_pdf_pages(&src_pdf, &[], &dest).is_err());
+    assert!(organize_pdf_pages(&src_pdf, &[], &dest, None).is_err());
 
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1202,7 +1213,8 @@ fn test_pdf_metadata_inspect_and_strip() {
         subfolder_name: None,
     };
 
-    let res = strip_pdf_metadata(&src_pdf, &PdfMetadataStripOptions::default(), &dest).unwrap();
+    let res =
+        strip_pdf_metadata(&src_pdf, &PdfMetadataStripOptions::default(), &dest, None).unwrap();
     assert_eq!(res.file_name, "rapport_nettoye.pdf");
 
     let cleaned = get_pdf_metadata_summary(&PathBuf::from(&res.output_path)).unwrap();
@@ -1264,6 +1276,7 @@ fn test_pdf_metadata_strip_options_honored_individually() {
             strip_annotations: false,
         },
         &dest,
+        None,
     )
     .unwrap();
     let s1 = get_pdf_metadata_summary(&PathBuf::from(&xmp_only.output_path)).unwrap();
@@ -1281,6 +1294,7 @@ fn test_pdf_metadata_strip_options_honored_individually() {
             strip_annotations: false,
         },
         &dest,
+        None,
     )
     .unwrap();
     let s2 = get_pdf_metadata_summary(&PathBuf::from(&info_only.output_path)).unwrap();
@@ -1321,6 +1335,7 @@ fn test_pdf_security_permissions_reflect_selected_flags() {
             allow_modify: false,
         },
         &dest,
+        None,
     )
     .unwrap();
     let permissive = protect_pdf_with_password(
@@ -1332,6 +1347,7 @@ fn test_pdf_security_permissions_reflect_selected_flags() {
             allow_modify: true,
         },
         &dest,
+        None,
     )
     .unwrap();
 
@@ -1389,7 +1405,7 @@ fn test_organize_pdf_pages_full_rotation_wraps_and_duplicates() {
             source_path: None,
         },
     ];
-    let res = organize_pdf_pages(&src_pdf, &ops, &dest).unwrap();
+    let res = organize_pdf_pages(&src_pdf, &ops, &dest, None).unwrap();
     let out_doc = Document::load(&res.output_path).unwrap();
     let pages = out_doc.get_pages();
     assert_eq!(pages.len(), 2);
@@ -1478,7 +1494,7 @@ fn test_organize_pdf_pages_inserts_external_pdf_pages() {
         },
     ];
 
-    let res = organize_pdf_pages(&primary_pdf, &ops, &dest).unwrap();
+    let res = organize_pdf_pages(&primary_pdf, &ops, &dest, None).unwrap();
     assert_eq!(res.file_name, "contrat_organise.pdf");
 
     let out_doc = Document::load(&res.output_path).unwrap();
@@ -1511,9 +1527,30 @@ fn test_organize_pdf_pages_inserts_external_pdf_pages() {
         rotation_delta: 0,
         source_path: Some(annex_str),
     }];
-    assert!(organize_pdf_pages(&primary_pdf, &bad_ops, &dest).is_err());
+    assert!(organize_pdf_pages(&primary_pdf, &bad_ops, &dest, None).is_err());
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_resolve_pdf_output_stem_sanitizes_and_expands_placeholders() {
+    let p = Path::new("/tmp/contrat.pdf");
+    assert_eq!(
+        resolve_pdf_output_stem(p, "_organise", None).unwrap(),
+        "contrat_organise"
+    );
+    assert_eq!(
+        resolve_pdf_output_stem(p, "_organise", Some("   ")).unwrap(),
+        "contrat_organise"
+    );
+    assert_eq!(
+        resolve_pdf_output_stem(p, "_organise", Some("{nom}_final.pdf")).unwrap(),
+        "contrat_final"
+    );
+    assert_eq!(
+        resolve_pdf_output_stem(p, "_nettoye", Some("dossier:2027/export?.PDF")).unwrap(),
+        "dossier_2027_export_"
+    );
 }
 
 #[test]

@@ -5,6 +5,7 @@ import type { ImageWatermarkOptions, WatermarkMode, WatermarkOptions } from '../
 import { CheckOption, SafetyNote, Segments, ToolIntro } from './Controls';
 import { RangeControl } from './RangeControl';
 import { WatermarkColor } from './WatermarkColor';
+import { PdfOutputNameField } from './pdf/PdfOutputNameField';
 
 function imageWatermark({ text, mode, opacity, fontSize, angle, spacing, color }: WatermarkOptions): ImageWatermarkOptions {
   return { text, mode, opacity, font_size: fontSize, angle, spacing, color };
@@ -88,18 +89,21 @@ export function WatermarkPanel({ mode }: { mode: 'image' | 'pdf' }) {
         <WatermarkColor value={options.color} onChange={(color) => update({ color })} />
       </fieldset>
       {mode === 'pdf' ? (
-        <div className="fm-section space-y-1.5">
-          <h3 className="fm-label">{t.watermarkPdfDpiLabel}</h3>
-          <Segments
-            label={t.watermarkPdfDpiLabel}
-            value={options.pdfDpi}
-            options={[{ value: 150, label: '150 DPI' }, { value: 200, label: '200 DPI' }]}
-            onChange={(pdfDpi) => setWatermarkOptions({ pdfDpi })}
-          />
-          <p className="fm-note" aria-live="polite">
-            {options.pdfDpi === 200 ? t.watermarkPdfDpi200Help : t.watermarkPdfDpi150Help}
-          </p>
-        </div>
+        <>
+          <div className="fm-section space-y-1.5">
+            <h3 className="fm-label">{t.watermarkPdfDpiLabel}</h3>
+            <Segments
+              label={t.watermarkPdfDpiLabel}
+              value={options.pdfDpi}
+              options={[{ value: 150, label: '150 DPI' }, { value: 200, label: '200 DPI' }]}
+              onChange={(pdfDpi) => setWatermarkOptions({ pdfDpi })}
+            />
+            <p className="fm-note" aria-live="polite">
+              {options.pdfDpi === 200 ? t.watermarkPdfDpi200Help : t.watermarkPdfDpi150Help}
+            </p>
+          </div>
+          <PdfOutputNameField mode="watermark" defaultValue="{nom}_filigrane.pdf" />
+        </>
       ) : (
         <p className="fm-note">{t.watermarkUnifiedFormatNote}</p>
       )}

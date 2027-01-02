@@ -6,6 +6,7 @@ import { PdfPresetsTab } from './PdfPresetsTab';
 import { getPdfProfileDisplayName, useFileMintStore } from '../../../store/useFileMintStore';
 import { CheckOption, SafetyNote, Segments } from '../Controls';
 import { TargetSize } from '../TargetSize';
+import { PdfOutputNameField } from './PdfOutputNameField';
 
 export function CompressTab() {
   const state = useFileMintStore();
@@ -87,6 +88,7 @@ export function CompressTab() {
           />
         </div>
       </details>
+      <PdfOutputNameField mode="compress" defaultValue="{nom}" />
       <SafetyNote>{t.pdfSafetyNote}</SafetyNote>
     </div>
   );

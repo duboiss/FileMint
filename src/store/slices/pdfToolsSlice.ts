@@ -6,9 +6,18 @@ import type {
   PdfPageImageResult,
   PdfSecurityOptions,
   PdfSecurityTabMode,
+  PdfToolMode,
 } from '../../types';
 import type { StoreGet, StoreSet } from '../types';
 import { isTauriEnv } from '../helpers';
+
+const expandDemoPdfName = (raw: string | undefined, fallback: string, fileName: string): string => {
+  const stem = fileName.replace(/\.pdf$/i, '');
+  const base = (raw?.trim() || fallback)
+    .replace(/\{nom\}/gi, stem)
+    .replace(/\{name\}/gi, stem);
+  return base.toLowerCase().endsWith('.pdf') ? base : `${base}.pdf`;
+};
 
 let insertedOrganizeSeq = 0;
 
@@ -53,6 +62,18 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
   },
 
   pdfOrganizePages: [] as PdfOrganizePageItem[],
+  pdfOutputNames: {} as Partial<Record<PdfToolMode, string>>,
+  setPdfOutputName: (mode: PdfToolMode, name: string | undefined) => {
+    set((state) => {
+      const next = { ...state.pdfOutputNames };
+      if (name === undefined) {
+        delete next[mode];
+      } else {
+        next[mode] = name;
+      }
+      return { pdfOutputNames: next };
+    });
+  },
   initPdfOrganizePages: (totalPages: number) => {
     set({ pdfOrganizePages: createInitialOrganizePages(totalPages) });
   },
@@ -111,9 +132,10 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
   },
 
   executePdfOrganize: async (): Promise<boolean> => {
-    const { files, activePreviewIndex, pdfOrganizePages, destinationConfig, t } = get();
+    const { files, activePreviewIndex, pdfOrganizePages, pdfOutputNames, destinationConfig, t } = get();
     const activeFile = files[activePreviewIndex];
     if (!activeFile || activeFile.fileType !== 'pdf') return false;
+    const customOutputName = pdfOutputNames.organize?.trim() || null;
 
     const kept = pdfOrganizePages.filter((p) => !p.deleted);
     if (kept.length === 0) {
@@ -150,7 +172,7 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
           operation: 'pdf_organize',
           items: [
             {
-              file_name: activeFile.name.replace(/\.pdf$/i, '_organise.pdf'),
+              file_name: expandDemoPdfName(customOutputName ?? undefined, '{nom}_organise.pdf', activeFile.name),
               original_size: activeFile.sizeBytes,
               final_size: activeFile.sizeBytes,
               success: true,
@@ -172,6 +194,7 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
           ...(p.source_path ? { source_path: p.source_path } : {}),
         })),
         destination: destinationConfig,
+        outputName: customOutputName,
       });
 
       const summary: BatchSummary = {
@@ -227,9 +250,10 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
   },
 
   executePdfMetadataStrip: async (): Promise<boolean> => {
-    const { files, activePreviewIndex, pdfMetadataStripOptions, destinationConfig } = get();
+    const { files, activePreviewIndex, pdfMetadataStripOptions, pdfOutputNames, destinationConfig } = get();
     const activeFile = files[activePreviewIndex];
     if (!activeFile || activeFile.fileType !== 'pdf') return false;
+    const customOutputName = pdfOutputNames.metadata?.trim() || null;
 
     set({
       batchRunning: true,
@@ -260,7 +284,7 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
           operation: 'pdf_metadata',
           items: [
             {
-              file_name: activeFile.name.replace(/\.pdf$/i, '_nettoye.pdf'),
+              file_name: expandDemoPdfName(customOutputName ?? undefined, '{nom}_nettoye.pdf', activeFile.name),
               original_size: activeFile.sizeBytes,
               final_size: Math.max(0, activeFile.sizeBytes - 2048),
               success: true,
@@ -278,6 +302,7 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
         inputPath: activeFile.path,
         options: pdfMetadataStripOptions,
         destination: destinationConfig,
+        outputName: customOutputName,
       });
 
       const summary: BatchSummary = {
@@ -333,9 +358,10 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
   },
 
   executePdfSecurity: async (): Promise<boolean> => {
-    const { files, activePreviewIndex, pdfSecurityOptions, destinationConfig, t } = get();
+    const { files, activePreviewIndex, pdfSecurityOptions, pdfOutputNames, destinationConfig, t } = get();
     const activeFile = files[activePreviewIndex];
     if (!activeFile || activeFile.fileType !== 'pdf') return false;
+    const customOutputName = pdfOutputNames.security?.trim() || null;
 
     if (!pdfSecurityOptions.password) {
       get().showAppToast(t.pdfSecurityEmptyPasswordError, undefined, 'error');
@@ -381,7 +407,7 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
           operation: 'pdf_security',
           items: [
             {
-              file_name: activeFile.name.replace(/\.pdf$/i, `${suffix}.pdf`),
+              file_name: expandDemoPdfName(customOutputName ?? undefined, `{nom}${suffix}.pdf`, activeFile.name),
               original_size: activeFile.sizeBytes,
               final_size: activeFile.sizeBytes,
               success: true,
@@ -405,11 +431,13 @@ export const createPdfToolsSlice = (set: StoreSet, get: StoreGet) => ({
               allow_modify: pdfSecurityOptions.allow_modify,
             },
             destination: destinationConfig,
+            outputName: customOutputName,
           })
         : await invoke<PdfPageImageResult>('unlock_pdf_with_password', {
             inputPath: activeFile.path,
             password: pdfSecurityOptions.password,
             destination: destinationConfig,
+            outputName: customOutputName,
           });
 
       const summary: BatchSummary = {

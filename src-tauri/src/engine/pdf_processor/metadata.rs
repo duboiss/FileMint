@@ -3,7 +3,9 @@ use lopdf::{Document, Object, ObjectId};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-use super::{load_pdf_document, resolve_pdf_image_target_dir, PdfPageImageResult};
+use super::{
+    load_pdf_document, resolve_pdf_image_target_dir, resolve_pdf_output_stem, PdfPageImageResult,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PdfMetadataField {
@@ -177,6 +179,7 @@ pub fn strip_pdf_metadata(
     input_path: &Path,
     options: &PdfMetadataStripOptions,
     destination: &super::super::file_manager::DestinationConfig,
+    output_name: Option<&str>,
 ) -> Result<PdfPageImageResult> {
     let mut doc = load_pdf_document(input_path)?;
     if doc.is_encrypted() {
@@ -265,12 +268,7 @@ pub fn strip_pdf_metadata(
     doc.prune_objects();
 
     let target_dir = resolve_pdf_image_target_dir(input_path, destination)?;
-    let stem = input_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .ok_or_else(|| anyhow!("Nom de fichier PDF invalide"))?;
-
-    let base_name = format!("{}_nettoye", stem);
+    let base_name = resolve_pdf_output_stem(input_path, "_nettoye", output_name)?;
     let mut candidate = target_dir.join(format!("{}.pdf", base_name));
     if !destination.overwrite_existing {
         let mut counter = 1;

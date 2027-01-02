@@ -206,6 +206,8 @@ export interface FileMintState {
   setPdfMetadataStripOptions: (options: Partial<PdfMetadataStripOptions>) => void;
   executePdfMetadataStrip: () => Promise<boolean>;
   pdfOrganizePages: PdfOrganizePageItem[];
+  pdfOutputNames: Partial<Record<PdfToolMode, string>>;
+  setPdfOutputName: (mode: PdfToolMode, name: string | undefined) => void;
   initPdfOrganizePages: (totalPages: number) => void;
   insertPdfOrganizePages: (sourcePath: string, sourceName: string, pageCount: number) => void;
   resetPdfOrganizePages: () => void;

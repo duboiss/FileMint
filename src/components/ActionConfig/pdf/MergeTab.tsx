@@ -2,10 +2,11 @@ import { AlertCircle } from '../../icons';
 import { useFileMintStore } from '../../../store/useFileMintStore';
 import { ToolIntro } from '../Controls';
 import { OrderedFiles, orderedFiles } from '../OrderedFiles';
+import { PdfOutputNameField } from './PdfOutputNameField';
 
 export function MergeTab() {
   const {
-    files, pdfMergeOrder, setPdfMergeOrder, reorderPdfMerge, pdfMergeOutputName, setPdfMergeOutputName, t,
+    files, pdfMergeOrder, setPdfMergeOrder, reorderPdfMerge, t,
   } = useFileMintStore();
   const pdfs = orderedFiles(files.filter((file) => file.fileType === 'pdf'), pdfMergeOrder);
 
@@ -27,20 +28,7 @@ export function MergeTab() {
         </p>
       )}
       <OrderedFiles files={pdfs} label={t.pdfMergeOrderTitle} onMove={move} />
-      <label className="fm-label">
-        {t.pdfMergeOutputNameLabel}
-        <input
-          type="text"
-          className="fm-input mt-1.5"
-          value={pdfMergeOutputName}
-          onChange={(event) => setPdfMergeOutputName(event.target.value)}
-          placeholder={t.pdfMergeOutputNamePlaceholder}
-        />
-      </label>
-      <p className="fm-note">
-        {t.namingVariablesLabel} <code className="text-(--fm-accent)">{'{nom}'}</code> ={' '}
-        {pdfs[0]?.name.replace(/\.[^/.]+$/, '') || 'PDF'}
-      </p>
+      <PdfOutputNameField mode="merge" defaultValue={t.pdfMergeOutputNamePlaceholder} />
     </div>
   );
 }
